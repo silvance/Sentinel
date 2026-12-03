@@ -50,6 +50,14 @@ HERE.txt` beside it says so in six lines. The day files only point at the origin
 Nobody needs to open the `Sentinel` folder to watch. (SSDs last written by 0.3.21 or earlier have the day
 files in `Sentinel\<camera>\Playlists\` instead.)
 
+**If the date and time are shown (0.3.30, an option that is off unless the site switched it on).** In VLC a
+date and time appear at the bottom of the picture while a day plays. The player puts them there from small
+text files in `1 - Watch the recordings\Date and time (used by the day files)`; they are the times in
+Sentinel's recording log and are **not part of the recording**. The V key hides them. The recording files in
+`Sentinel` are the same with or without them, and the check in step 5 does not look at these text files
+(it reports only `.ts` and `.framehash.txt` files that no list names). `How to watch.txt` on the SSD says the
+same. They show only in VLC, and only while the folder is kept beside `Sentinel` as copied.
+
 ## On the laptop (agent)
 
 1. Plug the returned SSD in. (With the Sabrent dock: Swap and safely remove first and take the drive in use

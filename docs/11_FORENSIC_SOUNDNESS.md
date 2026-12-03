@@ -71,6 +71,23 @@ with a limit stated; **Open** = not done.
 | G6 | **Crypto modules are not FIPS 140-3 validated.** SHA-256 comes from Python's `hashlib` (OpenSSL, not in a validated mode); Ed25519 is Sentinel's own implementation, checked against the RFC 8032 test values. | The algorithms are FIPS-approved, but the modules are not validated. This matters only if a policy requires validated modules for integrity hashing. | Ask whether the receiving agency requires FIPS 140-3 validated modules. If so, that is a packaging change (a validated OpenSSL provider). | Agency, then developer |
 | G7 | **No chain-of-custody form is generated.** | Exports record the operator, time, hashes and chain head, but not the hand-over from person to person. | Use the agency's own custody form (for the Army, DA Form 4137) with the export's `SHA256SUMS.txt` hash and batch ID written on it. | Admin / agency |
 
+### An option that adds something for viewing (0.3.30)
+
+From 0.3.30 the day files on an archive drive can make VLC show the date and time as a caption while a day is
+played (`[archive] day_clock`; docs/branches/design-archive-drive.md, last section). It is **off unless
+switched on**, and the decision belongs to the field office, because a time that the recorder supplies is the
+recorder's statement and not the camera's. What matters for this assessment:
+
+* The controls on the recordings themselves are not touched. No recording is changed, copied or re-encoded;
+  the caption is drawn by the player from text files that are in no index and no checksum list. The same
+  bytes and hashes with and without it.
+* The caption shows the recording log's start and end times of each recording, so it inherits G1 in full: it
+  is the computer's clock, and it reads to the second whether or not the clock was right. A recording whose
+  times the log marks as uncertain is captioned `(approximate)`.
+* It is a viewing aid. A time taken from it for a report should be written as "per the recorder's log", and
+  checked against the index (`archive_index.csv`) when it matters.
+* It was looked at in VLC 3.0.23 with test recordings only (not the real camera, not the archive SSDs).
+
 ## 5. Suggested wording
 
 For an SOP or a statement about the recordings:

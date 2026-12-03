@@ -524,6 +524,32 @@ def test_storage_page_saves_erase_policy(app: QApplication, tmp_path: Path, monk
     w.close()
 
 
+def test_storage_page_date_and_time_in_the_day_files_is_off_until_ticked(app: QApplication, tmp_path: Path,
+                                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    """0.3.30: showing the date and time when a day is played from the archive drive is an option that is
+    off (owner decision 2026-12-02: the field office decides). Saving the page for another reason does not
+    switch it on."""
+    monkeypatch.setattr(base, "restart_recorder", lambda p, c: "Restarted.")
+    w = _window(app, tmp_path, admin=True)
+    page = w.pages["storage"]
+    assert not page.clock_on.isChecked() and "date and time" in page.clock_on.text()
+    page.swap_days.setValue(4)
+    page.save()
+    _drain(app, 0.3)
+    assert load_config(w.ctx.cfg_path).archive.day_clock is False
+    page.clock_on.setChecked(True)
+    page.save()
+    _drain(app, 0.3)
+    assert load_config(w.ctx.cfg_path).archive.day_clock is True
+    page.load()
+    assert page.clock_on.isChecked()
+    page.clock_on.setChecked(False)
+    page.save()
+    _drain(app, 0.3)
+    assert load_config(w.ctx.cfg_path).archive.day_clock is False
+    w.close()
+
+
 def _laptop_drive(monkeypatch: pytest.MonkeyPatch, total: float = 512e9, free: float = 480e9) -> None:
     monkeypatch.setattr(settings_pages.StoragePage, "_recording_drive", lambda self: (int(total), int(free)))
 

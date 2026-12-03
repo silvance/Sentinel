@@ -126,6 +126,14 @@ has to be pressed for that, and recording is not interrupted.</p>
 <li>On a drive last written by a version before 0.3.22 the day files are in the folder Sentinel, then the
     camera's folder, then Playlists.</li>
 </ul>
+<p><b>If a date and time are shown at the bottom of the picture.</b> This is an option that the person who
+looks after the system can switch on; it is off unless they did. The player puts the date and time there
+while it plays. They are the times in Sentinel's recording log. They are not part of the recording: the
+recording files are exactly as the camera sent them. Press <b>V</b> to hide them or to show them again. They
+are shown only in VLC media player. A line in the player's list is then a stretch of recordings that follow
+each other without a break, with the time it starts and ends; to go to a time of day, move along the line
+and read the time shown. If the date and time end in "(approximate)", the recording log marks the times of
+that recording as uncertain, for example because the computer's clock was changed.</p>
 <p>The <b class="ui">Recordings</b> page of the Sentinel window shows when there are recordings, where
 there are gaps and why, and when there was motion. It does not play video.</p>
 <p>To give recordings to a reviewer, a <b>review drive</b> is made on the <b class="ui">Export</b> page
@@ -180,7 +188,11 @@ administrator's password.</p>
     room: it deletes the oldest recordings first, only as many as needed, and only recordings that are
     already on an archive drive which has been taken out. On the Status page, <b class="ui">Details</b> shows
     this under <b class="ui">Kept on this computer</b>, and the days of recording left count what can still
-    be deleted.</td></tr>
+    be deleted.
+    <b class="ui">Show the date and time when a day is played from the archive drive</b> is off unless
+    ticked; tick it only when the office has agreed to it. The day files on the archive drive then make VLC
+    show the date and time from the recording log at the bottom of the picture (part 4). The recordings are
+    not changed and no copies are made.</td></tr>
 <tr><td>Drives</td><td><b class="ui">Erase and set up…</b> prepares a new archive drive and gives it its name.
     <b class="ui">Return to service…</b> empties a drive that came back from the office, and only after the
     office has copied it and checked the copy.</td></tr>
@@ -225,6 +237,14 @@ versions.</p>
 
 <h2 style="page-break-before: always">8. What changed</h2>
 <p>Changes that matter to the people who use the recorder, newest first.</p>
+<h3>0.3.30</h3>
+<ul>
+<li>New, and off unless the person who looks after the system switches it on: when a day is played from an
+    archive drive in VLC media player, the date and time can be shown at the bottom of the picture. The
+    player puts them there from Sentinel's recording log; the recordings themselves are not changed, and V
+    hides the date and time. See parts 4 and 6.</li>
+<li>Nothing else changes on the screen.</li>
+</ul>
 <h3>0.3.29</h3>
 <ul>
 <li>For the person who looks after the system: START-A-NEW-RECORDING-LOG.cmd can no longer end without being

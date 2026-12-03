@@ -33,12 +33,13 @@ import csv
 import io
 import json
 import posixpath
+from collections.abc import Mapping
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from ..clock import parse_iso_utc
 from ..export.layout import local_text, to_local
-from . import layout
+from . import dayclock, layout
 
 FORMAT = "sentinel-archive-index"
 FORMAT_VERSION = 2
@@ -107,17 +108,48 @@ If Windows asks which program to use, choose VLC media player (Windows Media Pla
 These day files only point at the original recordings in the folder "Sentinel" next to this
 folder; they hold no video themselves and are not evidence. They work only while both folders
 are kept side by side, so copy the whole drive, never this folder alone.
+"""
+
+# The same note when the day files show the date and time (0.3.30, [archive] day_clock).
+HOWTO_CLOCK_TEXT = """HOW TO WATCH THE RECORDINGS
+===========================
+
+Each file in this folder is one day. Double-click a day and the whole day plays in order.
+If Windows asks which program to use, choose VLC media player. These day files are made for
+VLC: the date and time are shown only in VLC, and another player may not play them at all.
+Without VLC, the recordings can be opened one by one from the folder "Sentinel".
+
+* The names are the local date and the weekday, then the camera.
+* The date and time at the bottom of the picture are put there by the player while it plays.
+  They are the times in Sentinel's recording log. They are NOT part of the recording: the
+  recording files are exactly as the camera sent them. Press V to hide the date and time or to
+  show them again. If they end in "(approximate)", the recording log marks the times of that
+  recording as uncertain, for example because the computer's clock was changed.
+* In the player's list a line is a stretch of recordings that follow each other without a break,
+  with its local start and end time. To go to a time of day, move along the line; the date and
+  time shown tell you where you are. A line without the date and time is a recording Sentinel
+  has not prepared yet, or could not prepare.
+* A day that is not here has no recordings on this drive. Times without a recording inside a day
+  are listed in the folder "Sentinel", under the camera, in INDEX, in the file gaps.csv.
+* The newest hour appears here once its file is finished and has been copied and checked.
+
+These day files, and the folder "Date and time (used by the day files)", only point at the
+original recordings in the folder "Sentinel" next to this folder; they hold no video themselves
+and are not evidence. They work only while both folders are kept side by side, so copy the whole
+drive, never this folder alone.
 
 Do not move, rename or delete anything on this drive.
 """
 
 
-def people_files() -> dict[str, bytes]:
-    """{relative path: bytes} of the two notes for people at the top of the drive."""
+def people_files(day_clock: bool = False) -> dict[str, bytes]:
+    """{relative path: bytes} of the two notes for people at the top of the drive. ``day_clock``: the day
+    files show the date and time (0.3.30), and the note on how to watch says so."""
     def text(s: str) -> bytes:
         return s.replace("\n", "\r\n").encode("ascii")
 
-    return {layout.START_HERE: text(START_HERE_TEXT), layout.WATCH_HOWTO: text(HOWTO_TEXT)}
+    return {layout.START_HERE: text(START_HERE_TEXT),
+            layout.WATCH_HOWTO: text(HOWTO_CLOCK_TEXT if day_clock else HOWTO_TEXT)}
 
 
 def _local(iso: str | None, tz: ZoneInfo) -> str | None:
@@ -248,13 +280,21 @@ def build_index(*, camera_id: str, generation: int, generated_utc: str, ledger_i
     return files
 
 
-def build_playlists(camera_id: str, entries: list[dict[str, Any]], tz: ZoneInfo) -> dict[str, bytes]:
+def build_playlists(camera_id: str, entries: list[dict[str, Any]], tz: ZoneInfo,
+                    clock: Mapping[str, dayclock.ClockInfo] | None = None) -> dict[str, bytes]:
     """{relative path: bytes}: one ``.m3u`` per local day (display time zone) listing that day's verified
     originals on this drive in time order (owner request 2026-11-11), in the folder for people at the top
     of the drive, named by date and weekday (0.3.22). Quarantined (damaged) recordings and files without a
     start time are left out. Paths inside are relative to the playlist, with ``/`` separators; the text is
-    ASCII. Entries: index entries or ledger rows with path, kind, start_utc, end_utc, duration_s."""
+    ASCII. Entries: index entries or ledger rows with path, kind, start_utc, end_utc, duration_s.
+
+    ``clock`` (0.3.30, :mod:`dayclock`): what is known about the recordings prepared for showing the date and
+    time, by path. With it, recordings that follow each other without a break become one line of the day
+    file, played through lists (also returned here) that make VLC show the date and time as a caption. A
+    recording that is not in ``clock`` keeps its own line and plays as it always did. None: every day file
+    is exactly as it was before 0.3.30."""
     days: dict[str, list[tuple[float, str, str, float]]] = {}
+    spans: dict[str, tuple[str, str | None, str]] = {}    # path: local start, local end, zone
     seen: set[str] = set()
     for e in entries:
         if e.get("kind") != layout.KIND_ORIGINAL or not e.get("start_utc") or not e.get("path"):
@@ -272,15 +312,33 @@ def build_playlists(camera_id: str, entries: list[dict[str, Any]], tz: ZoneInfo)
         if end is not None:
             title += "-" + to_local(end, tz).strftime("%H:%M:%S")
         title += f" {a.tzname()}"
+        spans[e["path"]] = (a.strftime("%H:%M:%S"),
+                            to_local(end, tz).strftime("%H:%M:%S") if end is not None else None, str(a.tzname()))
         dur = float(e.get("duration_s") or ((end - start) if end is not None else 0) or 0)
         days.setdefault(a.strftime("%Y-%m-%d"), []).append((start, e["path"], title, dur))
     out: dict[str, bytes] = {}
     pdir = layout.playlist_dir(camera_id)
     for day, items in sorted(days.items()):
         lines = ["#EXTM3U", f"#PLAYLIST:{layout.safe(camera_id)} {day} ({tz.key})"]
-        for _start, path, title, dur in sorted(items):
-            lines.append(f"#EXTINF:{max(0, round(dur))},{camera_id} {day} {title}")
-            lines.append(posixpath.relpath(path, pdir))
+        ordered = sorted(items)
+        groups = dayclock.group_stretches([(it, clock.get(it[1]) if clock else None) for it in ordered])
+        for group in groups:
+            (_start, path, title, dur), info = group[0]
+            if info is None:
+                lines.append(f"#EXTINF:{max(0, round(dur))},{camera_id} {day} {title}")
+                lines.append(posixpath.relpath(path, pdir))
+                continue
+            master, lists = dayclock.stretch_files([(it[1], inf) for it, inf in group if inf is not None])
+            out.update(lists)
+            last = group[-1][0]
+            if len(group) > 1:                              # from the first recording's start to the last one's end
+                begin, _end, zone = spans[path]
+                finish = spans[last[1]][1]
+                title = f"{begin}-{finish} {zone}" if finish else f"{begin} {zone}"
+            total = sum(it[3] for it, _inf in group)
+            lines.append(f"#EXTINF:{max(0, round(total))},{camera_id} {day} {title}")
+            lines.append(dayclock.VLC_OPTION)
+            lines.append(posixpath.relpath(master, pdir))
         text = "\r\n".join(lines) + "\r\n"
         out[layout.playlist_rel_path(camera_id, day)] = text.encode("ascii", "replace")
     return out

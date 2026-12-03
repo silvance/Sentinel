@@ -1198,6 +1198,14 @@ class StoragePage(SettingsPage):
         f.addRow(self.arc_on)
         self.backlog = self._dspin(1, 720, " hours", "Alarm (A-004) when recordings wait longer than this to be copied")
         f.addRow("Alarm when not copied for", self.backlog)
+        # The date and time in the day files (0.3.30). Off unless switched on: see sentinel/archive/dayclock.py.
+        self.clock_on = self.editor(QCheckBox("Show the date and time when a day is played from the archive drive"))
+        f.addRow(self.clock_on)
+        f.addRow("", Note("The day files on the archive drive then make VLC show the date and time, to the second, "
+                          "at the bottom of the picture. Nothing is drawn into the recordings and no copies are "
+                          "made: the recording files stay exactly as the camera sent them, and the V key in VLC "
+                          "hides the date and time. The times are those in the recording log. Each recording is "
+                          "read once more after it has been copied and checked."))
         self.body.addWidget(capped(arc))
         ret = QGroupBox("Recordings on this computer")
         r = form(ret)
@@ -1255,6 +1263,7 @@ class StoragePage(SettingsPage):
             return
         self.arc_on.setChecked(cfg.archive.enabled)
         self.backlog.setValue(cfg.archive.backlog_alert_hours)
+        self.clock_on.setChecked(cfg.archive.day_clock)
         self.ret_on.setChecked(cfg.retention.enabled)
         from ...retention.manager import floor_bytes_for
 
@@ -1328,7 +1337,8 @@ class StoragePage(SettingsPage):
     def tables(self) -> dict[str, dict[str, Any]]:
         raw = self.raw()
         archive = dict(raw.get("archive", {}))
-        archive.update(enabled=self.arc_on.isChecked(), backlog_alert_hours=round(self.backlog.value(), 1))
+        archive.update(enabled=self.arc_on.isChecked(), backlog_alert_hours=round(self.backlog.value(), 1),
+                       day_clock=self.clock_on.isChecked())
         retention = dict(raw.get("retention", {}))
         retention.update(enabled=self.ret_on.isChecked(), keep_recent_hours=round(self.keep.value(), 1),
                          expected_swap_days=round(self.swap_days.value(), 1), margin_gb=round(self.margin.value(), 1))

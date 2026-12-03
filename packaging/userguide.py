@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -257,15 +258,35 @@ class _Qt:
     """Qt needs an application object to lay text out. One that is already there is used; one made here is
     taken away again, so that a program (or a test run) that makes its own afterwards is not handed this one."""
 
+    # One made here draws without a screen ("offscreen"), with the fonts of Windows, which is also how the test
+    # run draws the guide (the window tests set that up). 0.3.30: drawn for the screen of this PC the guide
+    # came out one page longer than in the test run, by three lines at the foot of page 1, and the test that
+    # compares the two page counts failed in a full run while it passed on its own.
+    ENV = ("QT_QPA_PLATFORM", "QT_QPA_FONTDIR")
+
     def __enter__(self) -> None:
         from PySide6.QtGui import QGuiApplication
 
-        self.made = None if QGuiApplication.instance() is not None else QGuiApplication(["userguide"])
+        self.made = None
+        self.env: dict[str, str | None] = {}
+        if QGuiApplication.instance() is not None:
+            return
+        self.env = {k: os.environ.get(k) for k in self.ENV}
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        if sys.platform == "win32" and not os.environ.get("QT_QPA_FONTDIR"):
+            os.environ["QT_QPA_FONTDIR"] = str(Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts")
+        self.made = QGuiApplication(["userguide"])
 
     def __exit__(self, *exc: object) -> None:
         if self.made is not None:
             self.made.shutdown()
             self.made = None
+        for k, v in self.env.items():           # what a program started afterwards finds is what it was
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self.env = {}
 
 
 def render(body: str, pdf: Path, for_version: str) -> int:

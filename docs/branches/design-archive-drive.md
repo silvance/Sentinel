@@ -374,3 +374,121 @@ the worker writes the folder, the notes and the playlists and rewrites none that
 by an earlier version are replaced and nothing else in that folder is touched), `test_archive_return.py` (no
 day file points at nothing after a return; the notes stay). **Not tried:** on a real drive in Explorer, or
 opening a playlist in VLC or Windows Media Player from the new folder (docs/09 step 5.6).
+
+## The date and time while a day is played (field request 2026-12-02, 0.3.30, off unless switched on)
+
+The agents asked for a clear date and time on the screen while they watch recordings, to compare what they
+see with other records. The camera's picture carries none that can be relied on at a glance.
+
+**Owner decision, 2026-12-02.** Sentinel was built to record what the camera sends and nothing else. A date
+and time that Sentinel supplies, even only for viewing, is something Sentinel adds, and it invites questions
+about the recorder that the camera's own picture does not. So: it is built, it is an option
+(`[archive] day_clock`, Settings › Storage), it is **off** until the field office has decided, and the hashed
+recordings are never changed. An earlier attempt on the same day (a second, smaller copy of each recording
+with the time drawn into the picture) was removed again: it made new video files that could be mistaken for
+the recordings.
+
+### What it is
+
+With the option on, the day files in `1 - Watch the recordings` are written so that **the player** shows the
+date and time, to the second, as a caption at the bottom of the picture: `2026-12-02  14:03:27 EST`. Nothing
+is drawn into any video and no video is copied. The recordings on the drive are the same bytes with the same
+hashes as without the option; the V key in VLC hides the caption and shows it again.
+
+    1 - Watch the recordings\
+        2026-12-02 Wednesday - CAM01.m3u                       the day, as before
+        Date and time (used by the day files)\CAM01\2026-12-02\
+            130000Z_140000Z_ff5104be.m3u8                      per unbroken stretch of recordings: three lists
+            130000Z_140000Z_ff5104be.video.m3u8                  the recordings, as byte ranges of about 10 s
+            130000Z_140000Z_ff5104be.times.m3u8                  their caption files
+            times\
+                130000Z_140000Z_ff5104be.vtt                   per recording: one caption for every second
+                130000Z_140000Z_ff5104be.clock.json            per recording: where its key pictures are
+        How to watch.txt                                       says what the date and time are, and are not
+    Sentinel\                                                  unchanged
+
+For a one-hour recording of 1.8 GB the files are about 210 KB together. They are text. They are in no index,
+no checksum list and no table of the recording log; the office check (docs/10 step 5) looks only at `*.ts`
+and `*.framehash.txt` and does not see them. The recording log gets one line per drive and start
+(`day_clock_written`) saying that this computer wrote day files that show the date and time.
+
+**Where the time comes from.** The captions are the start and end times of each recording in the recording
+log, spread evenly over the recording's pictures, shown in the display time zone with its abbreviation (so
+the hour that comes twice in autumn reads `01:30:00 EDT` and then `01:30:00 EST`). They are exactly as right
+as those times are, which is the computer's clock (docs/11, G1). Each caption file is tied to its recording's
+own time stamps (`X-TIMESTAMP-MAP`), so a pause in the camera's stream inside a recording does not shift what
+follows it. The captions end in `(approximate)` when the recording log marks the recording's times as
+uncertain (the computer's clock was changed during the run), when the recording's length and its times differ
+by more than 2 %, or when its end is not after its start.
+
+### How it works, and why in this form
+
+All measured on 2026-12-02 with VLC 3.0.23 on Windows 11, test recordings made with FFmpeg's segment muxer the
+way the recorder cuts its files (stream copy, MPEG-TS, time stamps running on through a run).
+
+* A caption file beside a recording does not work: with any subtitle file loaded, VLC does not play these
+  MPEG-TS recordings at all, and the option that would make it (`demux=avformat`) is refused in a playlist as
+  unsafe.
+* A caption track of an **HLS list** over the unchanged `.ts` files does work. VLC does not switch such a
+  track on by itself, whatever the list says; the day file does it with `#EXTVLCOPT:sub-track=0` on the line
+  before the stretch. So the viewer double-clicks a day as before and chooses nothing.
+* The caption files are one folder below the lists. A `.vtt` of the same name beside the list is picked up by
+  VLC by itself as one more caption track, ahead of the real one, with no tie to the recording's time stamps.
+  It shows nothing, and it is the track `sub-track=0` then switches on. (Found when the first day file the
+  worker wrote played without a caption.)
+* A whole one-hour recording as one HLS piece does not work: VLC loaded the piece into memory (1.9 GB) and
+  every jump landed on the start of the hour. Listed as byte ranges of about ten seconds, each beginning at
+  the programme table before a key picture, VLC used about 165 MB and jumps landed on the right second. That
+  is why each recording is read once more (FFprobe, packet list only, at low priority) after it is copied and
+  checked: to find its key pictures. Two one-hour recordings took 13 s together, copy and check included.
+* A restart of the recorder inside one list stopped VLC (`#EXT-X-DISCONTINUITY`), so each unbroken stretch of
+  recordings is its own line of the day file, titled with its start and end. Recordings follow on when they
+  are consecutive files of one run and their time stamps carry on within a second.
+* MPEG-TS time stamps start again every 26.5 hours of recording. VLC follows that inside a recording and
+  from one recording to the next; FFprobe reports the file that holds the point with a negative start, which
+  the caption file's tie allows for.
+
+The worker prepares recordings only when nothing waits to be copied, newest first, from the file on this
+computer or, where that is gone, from the checked copy on the drive. A stop or a swap ends the read at once.
+With less than 50 MB free beyond the reserve nothing is written. A recording that cannot be prepared is
+logged once per drive and start (`day_clock_failed`, a warning, no alarm) and plays as it always did, without
+the caption. Return to service removes the files with the recordings they belong to. Switched off again, the
+day files are written plain at the next index; the small files stay on the drive, unused, until it is
+returned to service. As before, a day file lists a new recording from the next index on (hourly and at a
+swap).
+
+### What it is not
+
+* Not part of the recording, and not evidence. `How to watch.txt` on the drive says so, and says where the
+  times come from.
+* Not a statement by the camera. It is Sentinel's recording log, shown by the player.
+* Only in VLC. Without VLC the recordings are opened from the `Sentinel` folder as before, and whether another
+  player plays these day files at all was not tried. If the office uses another player, leave the option off.
+* Not validated. It was looked at in one version of one player with test recordings.
+
+Looked at on the screen, in day files the archive worker itself wrote: two one-hour recordings as one line,
+jumps to 55 min, 1 h 30 min (the second recording) and back to 20 min, each showing the second that the test
+picture's own running timer showed; three recordings across the 26.5-hour point; a second run as a second
+line.
+
+Tests: `tests/unit/test_day_clock.py` (the caption text and its spread over a recording, the tie to the time
+stamps, the pieces, what is kept per recording and that damaged files of it are not used, which recordings
+form a stretch, the lists and the day files, that no caption file lies beside a list, the worker: off by
+default, after every copy and newest first, failure once and no alarm, swap and stop, nearly full drive,
+switched on later, power cut, return to service), `tests/integration/test_day_clock_ffprobe.py` (real
+recordings read with FFprobe; every piece cut out by its byte range starts with a key picture at the time the
+list says), `tests/unit/test_gui_app.py` (the setting is off until ticked).
+
+**Not tried:** a recording from the real camera; H.265; a VLC other than 3.0.23; the USB archive drives; a
+whole real day; VLC on the office's computers. Before the option is switched on at the site: docs/09 step 5.7.
+
+Full suite on 0.3.30 (2026-12-02, this PC): 1824 passed, 2 skipped, 1 failed, with the timing test
+`test_absorbed_freeze_is_still_a_gap_under_drift` left out as before. The one failure is
+`test_continuous_recording_segments_are_contiguous_hashed_sealed`, a test of the recorder (which 0.3.30 does
+not touch) that wants no warning at all and got `time_correction_limited` (docs/03, "Pictures lost to damaged
+camera data": this PC does that on some evenings whatever the version). Run in turn straight afterwards it
+failed 6 times of 6 on 0.3.30 and 5 times of 6 on the unchanged commit before (a8d64f4). A first full run had
+also failed `test_service_host_preshutdown_stops_recorder_gracefully` (a locked status file; it passed in the
+second run) and the user guide's page count: the PDF made on its own was drawn for this PC's screen and came
+out a page longer than the same text drawn inside the test run. `packaging/userguide.py` now draws without a
+screen in both cases.

@@ -161,6 +161,11 @@ class ArchiveConfig:
     verify_attempts: int = 3                  # read-back failures per file before alerting and skipping it
     not_running_critical_after_s: float = 1800.0  # archive process down this long => A-007 becomes critical
     capacity_warning_days: float = 5.0        # A-009 when the attached drive holds less than this at the measured rate
+    # The date and time while a day is played (0.3.30, sentinel/archive/dayclock.py): the day files on the
+    # archive drive make VLC show it as a caption over the recordings as they are. Nothing is drawn into any
+    # video and no video is copied. Off unless switched on (the owner's decision, see that module).
+    day_clock: bool = False
+    day_clock_piece_s: float = 10.0           # the day files list each recording in pieces of about this length
 
 
 @dataclass(frozen=True)
@@ -368,6 +373,8 @@ def _validate_rest(cfg: AppConfig) -> None:
         raise ConfigError("[archive] require 1 <= chunk_mib <= 64 and fsync_every_mib >= chunk_mib")
     if arc.verify_attempts < 1:
         raise ConfigError("[archive] verify_attempts must be at least 1")
+    if not 2.0 <= arc.day_clock_piece_s <= 30.0:
+        raise ConfigError("[archive] day_clock_piece_s must be between 2 and 30")
     for name in ("max_rate_mb_s", "index_every_s", "backlog_alert_hours", "poll_interval_s", "swap_max_wait_s",
                  "not_running_critical_after_s"):
         if getattr(arc, name) <= 0:

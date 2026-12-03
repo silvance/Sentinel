@@ -74,6 +74,22 @@ FRAMEHASH_SUFFIX = ".framehash.txt"
 PLAYLIST_SUFFIX = ".m3u"
 WATCH_DIR = "1 - Watch the recordings"   # at the top of the drive: one playlist per day
 WATCH_HOWTO = f"{WATCH_DIR}/How to watch.txt"
+# The date and time while a day is played (0.3.30, sentinel/archive/dayclock.py): small text files the day
+# files use, written only when [archive] day_clock is on. The folder's name says what it is for, because
+# someone will see it. Per recording: its captions and where its key pictures are. Per unbroken stretch of
+# recordings: three lists, named after the stretch's first recording.
+# The per-recording files are one folder further down than the lists. VLC looks beside whatever it plays for a
+# subtitle file of the same name and adds it as a track of its own, ahead of the one the list names; that
+# stray track has no tie to the recording's time stamps and shows nothing, and it was the one switched on
+# (measured 2026-12-02, VLC 3.0.23). VLC does not look in a folder of this name.
+CLOCK_DIR = f"{WATCH_DIR}/Date and time (used by the day files)"
+CLOCK_EACH = "times"
+CLOCK_VTT = ".vtt"
+CLOCK_INFO = ".clock.json"
+CLOCK_MASTER = ".m3u8"
+CLOCK_VIDEO = ".video.m3u8"
+CLOCK_TIMES = ".times.m3u8"
+CLOCK_LIST_GLOB = "*.m3u8"                 # all three kinds of list
 START_HERE = "START HERE.txt"            # at the top of the drive
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
@@ -118,6 +134,23 @@ def base_rel_path(seg: Any) -> str:
 def media_rel_path(seg: Any) -> str:
     ext = "." + str(seg["rel_path"]).rsplit(".", 1)[-1] if "." in str(seg["rel_path"]).rsplit("/", 1)[-1] else ".ts"
     return base_rel_path(seg) + safe(ext)
+
+
+def clock_dir(camera_id: str) -> str:
+    return f"{CLOCK_DIR}/{safe(camera_id)}"
+
+
+def clock_rel_for(original_path: str, suffix: str) -> str | None:
+    """Where the day-clock file ``suffix`` of the original at ``original_path`` (as recorded for the copy on
+    this drive) belongs: the same camera, day folder and name under :data:`CLOCK_DIR`, the per-recording
+    files in :data:`CLOCK_EACH` below that. None for a path that is not an original in a camera's day folder
+    (quarantined recordings are not in the day files)."""
+    parts = str(original_path).replace("\\", "/").split("/")
+    if len(parts) != 4 or parts[0] != ROOT or parts[2] in (QUARANTINE, FINGERPRINTS, "INDEX", PLAYLISTS):
+        return None
+    stem = parts[3].rsplit(".", 1)[0] if "." in parts[3] else parts[3]
+    each = f"{CLOCK_EACH}/" if suffix in (CLOCK_VTT, CLOCK_INFO) else ""
+    return f"{CLOCK_DIR}/{parts[1]}/{parts[2]}/{each}{stem}{suffix}"
 
 
 def framehash_rel_path(seg: Any) -> str:

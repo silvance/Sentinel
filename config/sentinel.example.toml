@@ -89,6 +89,10 @@ backlog_alert_hours = 24           # "not yet archived" longer than this => crit
 reserve_free_mb = 1024             # never fill the archive drive beyond this
 index_every_s = 3600               # rewrite the drive's index after this much copied footage
 swap_max_wait_s = 120              # on "Swap", finish the file in flight only if it takes <= this
+day_clock = false                  # 0.3.30: the day files make VLC show the date and time (from the recording
+                                   #   log) as a caption while a day is played. The recordings are not changed.
+                                   #   Off unless switched on (owner decision 2026-12-02: the field office decides)
+# day_clock_piece_s = 10           # the day files list each recording in pieces of about this length (2-30)
 
 # Removal of ARCHIVED recordings from this computer when its storage runs low.
 # ON for deployment by owner decision (2026-11-10; drives swapped every 3-5 days); the code

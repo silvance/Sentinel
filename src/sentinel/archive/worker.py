@@ -74,6 +74,7 @@ from ..export.target import (ExportTarget, ManualRemovalFallback, SafeRemover, T
                              protected_volume_conflicts, system_paths)
 from ..platform import get_platform
 from ..platform.base import InstanceLockError
+from . import dayclock
 from . import index as idx
 from . import layout
 from .io import MIB, Aborted, ArchiveIO, Throttle
@@ -85,6 +86,8 @@ from .status import (ST_ABSENT, ST_ATTENTION, ST_COPYING, ST_FULL, ST_REMOVE_MAN
                      Condition, backlog_text, evaluate_alerts)
 
 log = logging.getLogger(__name__)
+CLOCK_MIN_FREE = 50_000_000          # no date-and-time files while the drive has less room than this beyond the reserve
+CLOCK_REWRITE_EVERY = 24             # while a backlog is prepared, the day files are rewritten every so many recordings
 
 CONTROL_DIR = "archive_control"
 SWAP_REQUEST = "swap.request"
@@ -138,6 +141,13 @@ class Attached:
     copies_this_attach: int = 0
     stale_index: bool = False       # index write failed; retry
     next_index_retry: float = 0.0
+    # The date and time in the day files (0.3.30): see ArchiveWorker._clock_step
+    playlist_entries: list[dict[str, Any]] | None = None    # what the day files were last written from
+    clock_info: dict[str, Any] = field(default_factory=dict)    # original's path: dayclock.ClockInfo (as on the drive)
+    clock_todo: list[dict[str, Any]] | None = None          # originals on this drive not prepared yet
+    clock_seen_copies: int = -1                             # copies_this_attach when clock_todo was last filled
+    clock_failed: set[str] = field(default_factory=set)     # recordings that could not be prepared (this attach)
+    clock_made: int = 0
 
 
 @dataclass
@@ -510,6 +520,11 @@ class ArchiveWorker:
         if not pending:
             if self.att.copies_since_index and self.mono() - self.att.last_index_mono >= self.acfg.index_every_s:
                 self._write_index("hourly")
+            # The date and time for the day files come last: only when every recording is copied and checked.
+            if self.att is not None and self.acfg.day_clock and self._clock_step():
+                return "copied" if self.att is not None else "absent"
+            if self.att is None:
+                return "absent"
             if self._skip or self.source_failed:
                 self._set(ST_ATTENTION, "Some recordings could not be copied to the archive drive.")
             else:
@@ -1078,6 +1093,18 @@ class ArchiveWorker:
         ``whole=False``: only the given transferred copies (the drive is in service; its index stays)."""
         cam = root / layout.ROOT / layout.safe(self.camera_id)
         targets = [root / x for x in paths]
+        # The date-and-time files (0.3.30) of the recordings that go: nothing may point at a deleted recording.
+        for x in paths:
+            for suffix in (layout.CLOCK_INFO, layout.CLOCK_VTT, layout.CLOCK_MASTER, layout.CLOCK_VIDEO,
+                           layout.CLOCK_TIMES):
+                rel = layout.clock_rel_for(x, suffix)
+                if rel is not None:
+                    targets.append(root / rel)
+            if self.att is not None:
+                self.att.clock_info.pop(x, None)
+        cdir = root / layout.clock_dir(self.camera_id)
+        if whole and cdir.is_dir():
+            targets += [x for x in cdir.rglob("*") if x.is_file()]
         if whole:
             targets += [root / x for x in self.index_names.values()]
             targets.append(root / layout.chain_heads_path(self.camera_id))
@@ -1100,10 +1127,17 @@ class ArchiveWorker:
                 continue
             except OSError:
                 failed.append(p.relative_to(root).as_posix())
-        if whole and cam.is_dir():
-            for d in sorted((x for x in cam.rglob("*") if x.is_dir()), key=lambda x: len(x.parts), reverse=True):
+        for top in ([cam, cdir, root / layout.CLOCK_DIR] if whole else [cdir]):
+            if not top.is_dir():
+                continue
+            for d in sorted((x for x in top.rglob("*") if x.is_dir()), key=lambda x: len(x.parts), reverse=True):
                 try:
                     d.rmdir()               # only empty folders
+                except OSError:
+                    pass
+            if top != cam:
+                try:
+                    top.rmdir()
                 except OSError:
                     pass
         return deleted, failed
@@ -1416,6 +1450,155 @@ class ArchiveWorker:
                                               "detail": detail})
                 return
 
+    # ================================================================== date and time in the day files (0.3.30)
+    def _clock_load(self, root: Path, path: str) -> Any:
+        """What the drive holds for showing the date and time over the original at ``path``: a
+        :class:`dayclock.ClockInfo`, or None when the recording is not (completely) prepared."""
+        att = self.att
+        if att is not None and path in att.clock_info:
+            return att.clock_info[path]
+        rel, vtt = layout.clock_rel_for(path, layout.CLOCK_INFO), layout.clock_rel_for(path, layout.CLOCK_VTT)
+        if rel is None or vtt is None:
+            return None
+        try:
+            data = self._read_drive_file(root / rel)
+            if data is None or not (root / vtt).is_file():
+                return None
+        except OSError:
+            return None
+        info = dayclock.ClockInfo.from_bytes(data)
+        if info is not None and att is not None:
+            att.clock_info[path] = info
+        return info
+
+    def _clock_infos(self, root: Path, entries: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """For the day files: the prepared recordings among ``entries``. None while the setting is off (the
+        day files are then written exactly as before 0.3.30)."""
+        if not self.acfg.day_clock:
+            return None
+        out = {}
+        for e in entries:
+            if e.get("kind") != layout.KIND_ORIGINAL or not e.get("path"):
+                continue
+            info = self._clock_load(root, e["path"])
+            if info is not None and info.size == int(e.get("size_bytes") or info.size):
+                out[e["path"]] = info
+        return out
+
+    def _clock_refill(self) -> None:
+        """Originals on the attached drive that are not prepared yet, newest last (the days people are about
+        to watch are taken first). Looked up again only after more recordings were copied."""
+        att = self.att
+        assert att is not None and self.al is not None
+        root = Path(att.target.root)
+        todo = []
+        for c in self.al.copies_on(att.drive_id):
+            if c["kind"] != layout.KIND_ORIGINAL or not c["start_utc"] or not c["end_utc"]:
+                continue
+            if c["segment_id"] in att.clock_failed or layout.clock_rel_for(c["path"], layout.CLOCK_INFO) is None:
+                continue
+            if self._clock_load(root, c["path"]) is not None:
+                continue
+            todo.append(dict(c))
+        todo.sort(key=lambda c: c["start_utc"])              # pop() takes the newest
+        att.clock_todo = todo
+        att.clock_seen_copies = att.copies_this_attach
+
+    def _clock_abort(self) -> bool:
+        """Stop reading a recording at once for a stop or a swap: nobody waits for the day files."""
+        self._heartbeat()
+        if self._stop.is_set():
+            return True
+        if not self._swap.is_set():
+            self._poll_swap_in_flight()
+        return self._swap.is_set()
+
+    def _clock_step(self) -> bool:
+        """Prepare one recording for showing the date and time, if one is due. True: something was done (look
+        again without waiting). Writes two small text files beside the day files; the recording is only read."""
+        att = self.att
+        assert att is not None and self.al is not None and self.ledger is not None
+        if att.clock_todo is None or (not att.clock_todo and att.clock_seen_copies != att.copies_this_attach):
+            self._clock_refill()
+        if not att.clock_todo:
+            return False
+        root = Path(att.target.root)
+        try:
+            if self.io.free_bytes(root) < self.reserve + CLOCK_MIN_FREE:
+                return False                                # the room that is left is for recordings
+        except OSError:
+            return False
+        c = att.clock_todo.pop()
+        rows = self.ledger.query("SELECT * FROM segments WHERE segment_id=?", (c["segment_id"],))
+        if not rows:
+            return True
+        seg = rows[0]
+        src = self.cfg.spool_path / seg["rel_path"]
+        if seg["local_deleted_utc"] or not src.exists():
+            src = root / c["path"]                          # the checked copy on the drive itself
+        vtt_rel = layout.clock_rel_for(c["path"], layout.CLOCK_VTT)
+        info_rel = layout.clock_rel_for(c["path"], layout.CLOCK_INFO)
+        assert vtt_rel is not None and info_rel is not None
+        self._set(ST_UP_TO_DATE, "Archive drive connected. All recordings are copied. Preparing the date and time "
+                                 f"for the day files ({len(att.clock_todo) + 1} to go).")
+        self._publish(force=True)
+        try:
+            scan = dayclock.scan_recording(ffprobe=self.cfg.tools.ffprobe, src=src,
+                                           work_dir=self.cfg.data_path / "clock_tmp", should_abort=self._clock_abort,
+                                           popen_kwargs=get_platform().low_priority_popen_kwargs())
+            pieces = dayclock.cut_pieces(scan, src, self.acfg.day_clock_piece_s)
+            size = sum(x.length for x in pieces)
+            if seg["size_bytes"] is not None and size != int(seg["size_bytes"]):
+                raise dayclock.ClockError(f"the file read is {size} bytes, the recording log says {seg['size_bytes']}")
+            vtt, approximate = dayclock.build_vtt(
+                start_epoch=parse_iso_utc(seg["start_utc"]), end_epoch=parse_iso_utc(seg["end_utc"]),
+                first_pts_s=scan.first_pts_s, media_duration_s=scan.duration_s, tz=self.tz,
+                approximate=bool(seg["clock_anomaly"]))
+            info = dayclock.ClockInfo(seg["segment_id"], seg["run_id"], int(seg["seq"]), scan.first_pts_s,
+                                      scan.duration_s, size, approximate, pieces)
+            self.io.makedirs((root / vtt_rel).parent)
+            verify = lambda p: self._read_hash(p)[0]  # noqa: E731
+            self.io.replace_file(root / vtt_rel, vtt.encode("ascii"), verify=verify)
+            self.io.replace_file(root / info_rel, info.to_bytes(), verify=verify)     # last: it says "complete"
+        except dayclock.ClockAborted:
+            att.clock_todo.append(c)
+            log.info("preparing the date and time of %s abandoned (%s)", c["path"],
+                     "stop" if self._stop.is_set() else "swap")
+            return True
+        except (dayclock.ClockError, OSError, ValueError) as exc:
+            if not self.io.root_present(root):
+                self._detached(unexpected=True)
+                self._set(ST_ABSENT, MSG_REMOVED)
+                return True
+            first = not att.clock_failed
+            att.clock_failed.add(c["segment_id"])
+            log.warning("the date and time of %s could not be prepared: %s", c["path"], exc)
+            if first:           # once per drive and start: the day file plays it without the caption; no alarm
+                self._event("warning", "day_clock_failed", "A recording could not be prepared for showing the date "
+                            "and time; it is copied and checked, and plays without them",
+                            {"segment_id": c["segment_id"], "path": c["path"],
+                             "error": f"{type(exc).__name__}: {exc}"[:500]})
+            self._publish(force=True)
+            return True
+        att.clock_info[c["path"]] = info
+        att.clock_made += 1
+        log.info("date and time prepared for %s: %d pieces, %d pictures, %.1f s%s", c["path"], len(pieces),
+                 scan.frames, scan.duration_s, ", approximate" if approximate else "")
+        if att.clock_made == 1:
+            # One line in the recording log per drive and start, so the log shows that this computer wrote day
+            # files that show the date and time. The files themselves are not evidence and are not listed.
+            self._event("info", "day_clock_written", "The day files on the archive drive are written so that the "
+                        "player shows the date and time; the recordings are not changed",
+                        {"drive_id": att.drive_id, "piece_s": self.acfg.day_clock_piece_s,
+                         "display_timezone": self.tz.key, "first": c["path"]})
+        # The day files: at once for the newest recordings, in steps while a long backlog is worked off.
+        if att.playlist_entries is not None and (not att.clock_todo or att.clock_made % CLOCK_REWRITE_EVERY == 0):
+            self._write_playlists(root, att.playlist_entries)
+        if not att.clock_todo:
+            self.message = "Archive drive connected. All recordings are copied."
+        self._publish(force=True)
+        return True
+
     def _drive_error(self, exc: OSError) -> bool:
         """Classify an error on the archive drive. True if handled (removed / full)."""
         att = self.att
@@ -1688,7 +1871,8 @@ class ArchiveWorker:
         att.stale_index = False
         log.info("archive index generation %d written to %s (%s, %d files)", gen, att.drive_id, reason, len(copies))
         self._anchor_on_drive(root, reason)
-        self._write_playlists(root, [dict(c) for c in copies] + carried)
+        att.playlist_entries = [dict(c) for c in copies] + carried
+        self._write_playlists(root, att.playlist_entries)
         return True
 
     def _write_playlists(self, root: Path, entries: list[dict[str, Any]]) -> None:
@@ -1698,15 +1882,34 @@ class ArchiveWorker:
         try:
             # The way in for people (0.3.22): the folder at the top of the drive, with its two notes, is there
             # from the first index on, also while the drive holds no recording yet.
-            files = {**idx.people_files(), **idx.build_playlists(self.camera_id, entries, self.tz)}
+            clock = self._clock_infos(root, entries)
+            files = {**idx.people_files(clock is not None),
+                     **idx.build_playlists(self.camera_id, entries, self.tz, clock)}
             self.io.makedirs(root / layout.playlist_dir(self.camera_id))
             for rel, data in files.items():
                 if self._read_drive_file(root / rel) == data:
                     continue
                 self.io.replace_file(root / rel, data, verify=lambda p: self._read_hash(p)[0])
             self._remove_old_playlists(root)
+            if clock is not None:
+                self._remove_old_clock_lists(root, set(files))
         except Exception as exc:  # noqa: BLE001 - playlists are a convenience
             log.warning("could not write the archive playlists: %s", exc)
+
+    def _remove_old_clock_lists(self, root: Path, current: set[str]) -> None:
+        """A stretch's lists are named after its first recording. When that changes (a recording arrives
+        late, or is prepared after the ones that follow it), the lists under the old name point at nothing a
+        day file uses; they go. Only this camera's ``.m3u8`` files in the date-and-time folder are deleted."""
+        top = root / layout.clock_dir(self.camera_id)
+        if not top.is_dir():
+            return
+        for p in top.rglob(layout.CLOCK_LIST_GLOB):
+            if p.is_file() and p.relative_to(root).as_posix() not in current:
+                try:
+                    os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+                    p.unlink()
+                except OSError:
+                    pass
 
     def _remove_old_playlists(self, root: Path) -> None:
         """Until 0.3.21 the playlists were in Sentinel/<camera>/Playlists/. Two sets would send people back to
@@ -1821,6 +2024,10 @@ class ArchiveWorker:
                                 "path": p["path"], "created_utc": p["created_utc"]} for p in problems[:20]],
                       "source_unreadable": sorted(self.source_failed)[:20], "unusable_reason": self.unusable_reason,
                       "other_drives": [r for _root, r in (self._last_scan[0].ignored if self._last_scan[0] else [])][:10]},
+            day_clock=None if not self.acfg.day_clock else {
+                "ready": len(self.att.clock_info) if self.att else 0,
+                "to_go": len(self.att.clock_todo) if self.att and self.att.clock_todo is not None else None,
+                "failed": len(self.att.clock_failed) if self.att else 0},
             priority=self.priority, cpu_process_s=round(time.process_time(), 2))
 
     def _drives_status(self) -> list[dict[str, Any]]:
