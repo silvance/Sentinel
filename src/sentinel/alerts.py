@@ -133,8 +133,11 @@ CATALOG: dict[str, AlertDef] = {d.code: d for d in [
     AlertDef("P-003", "Waiting for motion",
              "Outside the recording hours, recording starts by itself when motion is detected. "
              "No action is needed.", False),
-    AlertDef("W-001", "Motion detection is not working, so the recorder records all the time",
-             "Recording continues. " + SUPPORT, False),
+    # In any period since 0.3.31 (before: only in a motion period): the detector also marks motion for the
+    # people who review the recordings, and that stops with it.
+    AlertDef("W-001", "Motion detection is not working",
+             "Recording continues. Where the recorder would wait for motion it records all the time instead, and "
+             "motion is not marked in the recordings until this is put right. " + SUPPORT, False),
     # Motion was seen but the recording that should follow failed (review 2026-11-10: this was
     # shown as "Waiting for motion ... No action is needed").
     AlertDef("W-002", "Motion was detected but could not be recorded", SUPPORT, True),

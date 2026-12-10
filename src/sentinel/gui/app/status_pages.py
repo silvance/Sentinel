@@ -87,6 +87,26 @@ def kept_text(ret: Any) -> str:
     return (f"recordings since {oldest}; " if oldest else "") + level
 
 
+def motion_row(mo: dict[str, Any]) -> tuple[str, str]:
+    """Status > Details > Motion: (text, "ok" or "warning"). A status file written before 0.3.31 has no
+    "scheduled" key and a motion section only with a schedule, so it reads as scheduled."""
+    scheduled = mo.get("scheduled", True)
+    mode = mo.get("mode_now", "—")
+    starting = bool(mo.get("warming_up"))
+    broken = mo.get("healthy") is False and not starting
+    if broken:
+        state = ("detector not working: recording all the time" if mode == "motion" else
+                 "detector not working" if mode == "pause" else
+                 "detector not working: motion is not being marked in the recordings")
+    elif starting:
+        state = "starting"
+    elif mo.get("waiting"):
+        state = "waiting for motion"
+    else:
+        state = "watching" if scheduled else "watching; motion is marked in the recordings"
+    return (f"{state}; now: {mode}" if scheduled else state), ("warning" if broken else "ok")
+
+
 class StatusPage(Page):
     """Operational overview (layout refinement 2026-11-10): a compact status header, then two columns
     sized by their content: alerts and details on the left, the live view on the right. Nothing is
@@ -544,10 +564,7 @@ class StatusPage(Page):
         elif stopped:
             self._set("motion", "not watching while the recorder is stopped")
         else:
-            broken = mo.get("healthy") is False
-            state = ("waiting for motion" if mo.get("waiting") else
-                     "detector not working (recording all the time)" if broken else "watching")
-            self._set("motion", f"{state}; now: {mo.get('mode_now', '—')}", "warning" if broken else "ok")
+            self._set("motion", *motion_row(mo))
         qt = mo.get("quiet") if isinstance(mo.get("quiet"), dict) else None
         if qt is None:
             self._set("quiet", "off")

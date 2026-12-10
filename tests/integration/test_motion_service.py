@@ -22,77 +22,92 @@ MOTION_ALWAYS = {"enabled": True, "timezone": "UTC", "default": "motion"}
 KEEP = 10.0
 
 
+def start_up_recording_ends(h: Harness, t0: float) -> dict:
+    """Since 0.3.31 a recorder that starts in a motion period records first: what moved before the detector
+    was watching is not known, so it records until KEEP after detection began (review 2026-12-07; before, it
+    went straight to "Watching for motion" and a restart dropped the running timer). Waits for that recording
+    to end and for the status "Watching for motion"; returns that status."""
+    wait_for(lambda: len(h.runs()) == 1 and h.runs()[0]["end_reason"] == "motion_idle", 40,
+             what="the start-up recording ended")
+    ended = time.time() - t0
+    assert KEEP <= ended <= KEEP + 20.0, ended
+    assert h.events("motion_record") == []                # it did not begin with a motion, and does not say so
+    return wait_for(lambda: (s := h.status()).get("overall") == "WATCHING" and s, 30, what="WATCHING")
+
+
 def test_records_only_around_motion_and_restarts_the_timer(tmp_path: Path) -> None:
-    # Motion 20-26 s, a pause shorter than the timer, motion again 30-33 s: ONE recording that
-    # lasts until ~33 + KEEP. Then nothing until the end.
-    with SimulatedCamera(fps=15, motion=[(20, 26), (30, 33)]) as cam:
+    # The start-up recording, then: motion 40-46 s, a pause shorter than the timer, motion again 50-53 s:
+    # ONE recording that lasts until ~53 + KEEP. Then nothing until the end.
+    with SimulatedCamera(fps=15, motion=[(40, 46), (50, 53)]) as cam:
         t0 = time.time()
         h = Harness(tmp_path, cam.url, schedule=MOTION_ALWAYS,
                     motion={"keep_recording_s": KEEP, "min_frames": 2}).start()
         try:
-            st = wait_for(lambda: (s := h.status()).get("overall") == "WATCHING" and s, 30, what="WATCHING")
+            st = start_up_recording_ends(h, t0)
             assert [a["code"] for a in st["alerts"] if a["code"] != "Z-001"] == ["P-003"]
-            assert h.runs() == []                                     # still scene: nothing recorded
-            wait_for(lambda: len(h.runs()) == 1, 40, what="recording started by motion")
+            assert len(h.runs()) == 1                                 # still scene: nothing more recorded
+            wait_for(lambda: len(h.runs()) == 2, 40, what="recording started by motion")
             started = time.time() - t0
-            assert 20.0 <= started <= 28.0, started
-            wait_for(lambda: h.runs() and h.runs()[0]["end_reason"] == "motion_idle", 60, what="recording stopped")
+            assert 40.0 <= started <= 48.0, started
+            wait_for(lambda: h.runs()[1]["end_reason"] == "motion_idle", 60, what="recording stopped")
             stopped = time.time() - t0
-            # Timer restarted by the second motion: stops ~KEEP after 33 s, not ~KEEP after 26 s.
-            assert 33.0 + KEEP - 1.0 <= stopped <= 33.0 + KEEP + 8.0, stopped
+            # Timer restarted by the second motion: stops ~KEEP after 53 s, not ~KEEP after 46 s.
+            assert 53.0 + KEEP - 1.0 <= stopped <= 53.0 + KEEP + 8.0, stopped
             wait_for(lambda: h.status().get("overall") == "WATCHING", 20, what="WATCHING again")
             time.sleep(4.0)
-            assert len(h.runs()) == 1
+            assert len(h.runs()) == 2
         finally:
             h.stop()
     runs = h.runs()
-    assert len(runs) == 1 and runs[0]["end_reason"] == "motion_idle"
-    segs = [s for s in h.segments() if s["run_id"] == runs[0]["run_id"]]
-    assert segs and {s["state"] for s in segs} == {"FINALIZED"}             # closed normally, sealed
+    assert [r["end_reason"] for r in runs] == ["motion_idle", "motion_idle"]
+    for run in runs:
+        segs = [s for s in h.segments() if s["run_id"] == run["run_id"]]
+        assert segs and {s["state"] for s in segs} == {"FINALIZED"}         # closed normally, sealed
     rec = h.events("motion_record")
     assert len(rec) == 1 and json.loads(rec[0]["detail"])["why"] == "motion_detected"
-    assert len(h.events("motion_standby")) >= 2                            # at start, and after the run
+    assert len(h.events("motion_standby")) >= 2                            # after each of the two recordings
     gaps = [g for g in h.gaps() if g["reason"] == "motion_idle"]
-    assert len(gaps) == 1 and gaps[0]["end_utc"] is None                    # open: still waiting at stop
-    assert parse_iso_utc(gaps[0]["start_utc"]) >= parse_iso_utc(runs[0]["launched_utc"])
+    assert len(gaps) == 2 and gaps[0]["end_utc"] is not None and gaps[1]["end_utc"] is None   # still waiting at stop
+    assert parse_iso_utc(gaps[1]["start_utc"]) >= parse_iso_utc(runs[1]["launched_utc"])
     assert not [e for e in h.events() if e["severity"] == "error"]
 
 
 def test_no_motion_for_too_long_records_all_the_time_until_motion_is_seen(tmp_path: Path) -> None:
     """Owner request 2026-11-18: a detector that gets pictures but sees no motion for the set time may no
     longer notice movement, so the recorder records all the time (W-003) until motion is seen again.
-    Still scene; the limit is 15 s of watching (0.00018 days), every day counts; a box moves at 50-55 s."""
-    quiet_days = 15.0 / 86400.0
-    with SimulatedCamera(fps=15, motion=[(50, 55)]) as cam:
+    Still scene; the limit is 30 s of watching (0.00035 days), every day counts; a box moves at 70-75 s.
+    The start-up recording comes first and ends well before the limit."""
+    quiet_days = 30.0 / 86400.0
+    with SimulatedCamera(fps=15, motion=[(70, 75)]) as cam:
         t0 = time.time()
         h = Harness(tmp_path, cam.url, schedule=MOTION_ALWAYS,
                     motion={"keep_recording_s": KEEP, "min_frames": 2, "no_motion_days": quiet_days,
                             "no_motion_count_days": ["daily"]}).start()
         try:
-            st = wait_for(lambda: (s := h.status()).get("overall") == "WATCHING" and s, 30, what="WATCHING")
+            st = start_up_recording_ends(h, t0)
             assert st["motion"]["quiet"]["active"] is False and "allowed" in st["motion"]["quiet"]["text"]
-            assert h.runs() == []                                     # still scene: nothing recorded yet
-            wait_for(lambda: len(h.runs()) == 1, 40, what="recording started by the fail safe")
+            assert len(h.runs()) == 1                                 # still scene: nothing more recorded yet
+            wait_for(lambda: len(h.runs()) == 2, 40, what="recording started by the fail safe")
             started = time.time() - t0
-            assert 14.0 <= started <= 30.0, started                   # after ~15 s of watching, well before 50 s
+            assert 29.0 <= started <= 48.0, started                   # after ~30 s of watching, well before 70 s
             st = wait_for(lambda: (s := h.status()).get("overall") == "RECORDING" and s, 30, what="RECORDING")
             assert "W-003" in [a["code"] for a in st["alerts"]] and st["motion"]["quiet"]["active"] is True
             assert st["motion"]["quiet"]["text"].startswith("ON: no motion seen in")
-            assert time.time() - t0 < 48.0, "the fail safe must be recording before the box moves"
+            assert time.time() - t0 < 68.0, "the fail safe must be recording before the box moves"
             # The box moves: the detector works after all. Back to recording on motion only.
             wait_for(lambda: h.events("motion_quiet_ended"), 40, what="fail safe switched off by motion")
             ended = time.time() - t0
-            assert 49.0 <= ended <= 62.0, ended
-            wait_for(lambda: h.runs()[0]["end_reason"] == "motion_idle", 40, what="recording stopped after the motion")
+            assert 69.0 <= ended <= 82.0, ended
+            wait_for(lambda: h.runs()[1]["end_reason"] == "motion_idle", 40, what="recording stopped after the motion")
             stopped = time.time() - t0
-            assert 55.0 + KEEP - 1.0 <= stopped <= 55.0 + KEEP + 8.0, stopped
+            assert 75.0 + KEEP - 1.0 <= stopped <= 75.0 + KEEP + 8.0, stopped
             st = wait_for(lambda: (s := h.status()).get("overall") == "WATCHING" and s, 20, what="WATCHING again")
             assert "W-003" not in [a["code"] for a in st["alerts"]] and st["motion"]["quiet"]["active"] is False
         finally:
             h.stop()
     runs = h.runs()
-    assert len(runs) == 1 and runs[0]["end_reason"] == "motion_idle"         # one recording, closed normally
-    segs = [s for s in h.segments() if s["run_id"] == runs[0]["run_id"]]
+    assert [r["end_reason"] for r in runs] == ["motion_idle", "motion_idle"]   # start-up, then the fail safe's
+    segs = [s for s in h.segments() if s["run_id"] == runs[1]["run_id"]]
     assert segs and {s["state"] for s in segs} == {"FINALIZED"}
     rec = h.events("motion_record")
     assert len(rec) == 1 and json.loads(rec[0]["detail"])["why"] == "no_motion_fail_safe"
@@ -100,9 +115,9 @@ def test_no_motion_for_too_long_records_all_the_time_until_motion_is_seen(tmp_pa
     assert len(on) == 1 and on[0]["severity"] == "warning"
     detail = json.loads(on[0]["detail"])
     assert detail["count_days"] == ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-    assert 15.0 <= detail["watched_without_motion_s"] <= 20.0 and detail["last_motion_utc"] is None
+    assert 30.0 <= detail["watched_without_motion_s"] <= 35.0 and detail["last_motion_utc"] is None
     off = json.loads(h.events("motion_quiet_ended")[0]["detail"])
-    assert t0 + 49.0 <= parse_iso_utc(off["last_motion_utc"]) <= t0 + 60.0
+    assert t0 + 69.0 <= parse_iso_utc(off["last_motion_utc"]) <= t0 + 80.0
     assert not [e for e in h.events() if e["severity"] == "error"]
     # The count is kept for the next start of the recorder.
     saved = json.loads((h.cfg.data_path / "motion_quiet.json").read_text("utf-8"))
@@ -112,32 +127,32 @@ def test_no_motion_for_too_long_records_all_the_time_until_motion_is_seen(tmp_pa
 def test_the_room_light_being_switched_starts_a_recording_at_once(tmp_path: Path) -> None:
     """Owner request 2026-11-18 (0.3.22): the room has one light switch, so the light going on or off means
     someone is there. With [motion] light_aware the change of the whole picture is motion at once. Still scene,
-    nothing moves; the light goes on at 20 s and off at 45 s of the camera's stream. Each is one changed
+    nothing moves; the light goes on at 40 s and off at 65 s of the camera's stream (after the start-up recording). Each is one changed
     picture, which "2 frames in a row" alone does not count as motion."""
-    with SimulatedCamera(fps=15, motion=[], light=[(20, 45)]) as cam:
+    with SimulatedCamera(fps=15, motion=[], light=[(40, 65)]) as cam:
         t0 = time.time()
         h = Harness(tmp_path, cam.url, schedule=MOTION_ALWAYS,
                     motion={"keep_recording_s": KEEP, "min_frames": 2, "light_aware": True}).start()
         try:
-            wait_for(lambda: h.status().get("overall") == "WATCHING", 30, what="WATCHING")
-            assert h.runs() == []                                     # still scene, light off: nothing recorded
-            wait_for(lambda: len(h.runs()) == 1, 40, what="recording started by the light going on")
+            start_up_recording_ends(h, t0)
+            assert len(h.runs()) == 1                                 # still scene, light off: nothing more
+            wait_for(lambda: len(h.runs()) == 2, 40, what="recording started by the light going on")
             on = time.time() - t0
-            assert 20.0 <= on <= 28.0, on
-            wait_for(lambda: h.runs()[0]["end_reason"] == "motion_idle", 40, what="first recording stopped")
+            assert 40.0 <= on <= 48.0, on
+            wait_for(lambda: h.runs()[1]["end_reason"] == "motion_idle", 40, what="first recording stopped")
             stopped = time.time() - t0
-            assert 20.0 + KEEP - 1.0 <= stopped <= 20.0 + KEEP + 10.0, stopped
-            wait_for(lambda: len(h.runs()) == 2, 40, what="recording started by the light going off")
+            assert 40.0 + KEEP - 1.0 <= stopped <= 40.0 + KEEP + 10.0, stopped
+            wait_for(lambda: len(h.runs()) == 3, 40, what="recording started by the light going off")
             off = time.time() - t0
-            assert 45.0 <= off <= 53.0, off
+            assert 65.0 <= off <= 73.0, off
             # the status file follows within a moment
             st = wait_for(lambda: (s := h.status())["motion"]["light_count"] == 2 and s, 10, what="both light changes")
             assert st["motion"]["scene_motion_count"] == 0            # the light, not movement in the room
-            wait_for(lambda: h.runs()[1]["end_reason"] == "motion_idle", 40, what="second recording stopped")
+            wait_for(lambda: h.runs()[2]["end_reason"] == "motion_idle", 40, what="second recording stopped")
         finally:
             h.stop()
     runs = h.runs()
-    assert [r["end_reason"] for r in runs] == ["motion_idle", "motion_idle"]
+    assert [r["end_reason"] for r in runs] == ["motion_idle", "motion_idle", "motion_idle"]
     for r in runs:
         segs = [s for s in h.segments() if s["run_id"] == r["run_id"]]
         assert segs and {s["state"] for s in segs} == {"FINALIZED"}
@@ -156,7 +171,9 @@ def test_working_hours_record_without_motion(tmp_path: Path) -> None:
         h = Harness(tmp_path, cam.url, schedule=hours, motion={"keep_recording_s": KEEP}).start()
         try:
             h.wait_sealed(2, timeout=40)
-            assert h.status()["overall"] == "RECORDING"
+            # The status file is written every half second and can still say STARTING at the moment the
+            # second file is sealed (seen 2026-12-08, also with 0.3.30 unchanged: 2 runs of 3).
+            wait_for(lambda: h.status()["overall"] == "RECORDING", 5, what="RECORDING")
         finally:
             h.stop()
     assert {r["end_reason"] for r in h.runs()} == {"graceful_stop"}
@@ -217,3 +234,67 @@ def test_motion_markers_reach_the_review_drive(tmp_path: Path) -> None:
 
     tl = load_timeline(h.cfg.data_path / "sentinel.db", h.cfg.camera.id, time.time())
     assert len(tl.motion) == 2
+
+
+# ---------------------------------------------------------------------- review 2026-12-07 (0.3.31)
+def test_a_restart_in_a_motion_period_records_first(tmp_path: Path) -> None:
+    """The recorder is restarted in a motion period (a settings save, an update, a restart of the computer).
+    What moved meanwhile is not known, so it records at once and until KEEP after detection began. Before
+    0.3.31 the new recorder went straight to "Watching for motion": with keep_recording_s 40 and the last
+    motion 7 s before the restart, nothing more was recorded (measured 2026-12-07)."""
+    with SimulatedCamera(fps=15, motion=[]) as cam:
+        h = Harness(tmp_path, cam.url, schedule=MOTION_ALWAYS, motion={"keep_recording_s": KEEP})
+        h.start()
+        try:
+            wait_for(lambda: h.status().get("overall") == "RECORDING", 30, what="RECORDING after the first start")
+        finally:
+            h.stop()
+        assert [r["end_reason"] for r in h.runs()] == ["graceful_stop"]
+        t1 = time.time()
+        h2 = Harness(tmp_path, cam.url, schedule=MOTION_ALWAYS, motion={"keep_recording_s": KEEP}).start()
+        try:
+            wait_for(lambda: len(h2.runs()) == 2, 15, what="recording again right after the restart")
+            assert time.time() - t1 < 8.0
+            assert h2.events("motion_standby") == []                  # never "no motion: recording stopped" first
+            wait_for(lambda: h2.runs()[1]["end_reason"] == "motion_idle", 60, what="the recording after the restart ended")
+            assert KEEP <= time.time() - t1 <= KEEP + 20.0
+            st = wait_for(lambda: (s := h2.status()).get("overall") == "WATCHING" and s, 20, what="WATCHING")
+            assert st["motion"]["healthy"] is True and st["motion"]["watching_began_recently"] is False
+        finally:
+            h2.stop()
+    assert not [e for e in h2.events() if e["severity"] == "error"]
+
+
+def test_a_detector_without_pictures_is_reported_without_a_schedule(tmp_path: Path) -> None:
+    """Markers and no schedule is what first-run setup writes: the detector runs to mark motion for the
+    reviewers. Before 0.3.31 its failure showed nothing at all: status "Motion: not in use", no alert, no
+    entry in the recording log, and no markers. The detector is broken here by pointing it at a command that
+    fails, then put right."""
+    import sys
+
+    with SimulatedCamera(fps=15, motion=[]) as cam:
+        h = Harness(tmp_path, cam.url, motion={"markers": True, "unhealthy_after_s": 5}).start()
+        try:
+            st = wait_for(lambda: (s := h.status()).get("motion", {}).get("healthy") and s, 30, what="detector working")
+            assert st["motion"]["scheduled"] is False and st["motion"]["mode_now"] == "record"
+            assert st["motion"]["markers"] is True and "W-001" not in [a["code"] for a in st["alerts"]]
+            det = h.svc.motion
+            good = list(det.argv)
+            det.argv = [sys.executable, "-c", "import sys; sys.exit(1)"]
+            det._kill()
+            st = wait_for(lambda: (s := h.status()) and "W-001" in [a["code"] for a in s["alerts"]] and s, 30,
+                          what="W-001")
+            assert st["overall"] == "RECORDING" and st["motion"]["healthy"] is False
+            down = wait_for(lambda: h.events("motion_detector_down"), 10, what="the recording-log entry")
+            assert len(down) == 1 and down[0]["severity"] == "warning"
+            detail = json.loads(down[0]["detail"])
+            assert detail["schedule_now"] == "record" and detail["source"] == "main stream key frames"
+            assert h.events("motion_detector_up") == []
+            det.argv = good                                           # put right: it comes back by itself
+            up = wait_for(lambda: h.events("motion_detector_up"), 60, what="working again")
+            assert len(up) == 1 and json.loads(up[0]["detail"])["not_working_s"] >= 5.0
+            wait_for(lambda: "W-001" not in [a["code"] for a in h.status()["alerts"]], 10, what="W-001 gone")
+            assert len(h.events("motion_detector_down")) == 1         # said once
+        finally:
+            h.stop()
+    assert {r["end_reason"] for r in h.runs()} == {"graceful_stop"}   # the recording itself never stopped

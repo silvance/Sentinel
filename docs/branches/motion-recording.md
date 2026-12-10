@@ -63,10 +63,25 @@ until walking through is always MOTION and the empty scene never is). Holidays: 
 * **Motion.** Within a fraction of a second of a confirmed detection the recorder starts
   recording again (event `motion_record`, with the detection time) and keeps recording until
   `keep_recording_s` has passed since the last motion; motion while recording restarts the timer.
-* **Fail safe.** If the detector gets no pictures for `unhealthy_after_s` (15 s), the recorder
-  records all the time and the status shows **W-001** "Motion detection is not working, so the
-  recorder records all the time". A schedule or detector state that cannot be evaluated also
-  records. At service start the detector has 15 s to deliver its first picture before this applies.
+* **Fail safe.** The detector is working only while pictures arrive in a steady run that can confirm
+  motion: at least `min_frames` + 1 pictures from one FFmpeg, over at least a second, with no silence
+  longer than 8 s between two of them (0.3.31; before, any one picture in the last 15 s was enough). When
+  it has not been working for `unhealthy_after_s` (15 s), the recorder records all the time and the status
+  shows **W-001** "Motion detection is not working". A schedule or detector state that cannot be evaluated
+  also records.
+* **What is not known is recorded (0.3.31).** A recorder that starts in a motion period records at once,
+  and until `keep_recording_s` after its detector began to watch; the same after the detector comes back
+  from a time without pictures. What moved meanwhile cannot be known, so it is treated like a motion.
+  Each start of the recorder in a motion period therefore gives one recording of about `keep_recording_s`
+  (the recording log shows it after the `service_start` entry, with no `motion_record` entry before it).
+  At start the detector has 30 s (twice `unhealthy_after_s`) before W-001 is shown; it is recorded all the
+  same in that time.
+* **A detector that is not working is reported in every period (0.3.31).** W-001 is shown whenever the
+  detector is in use (a motion period in the schedule, or markers) and video is being recorded, not only
+  in a motion period; the recording log gets `motion_detector_down` and `motion_detector_up`, so it shows
+  for which time motion could not be marked; Status › Details › Motion says what is lost ("recording all
+  the time", or "motion is not being marked in the recordings"). With markers and no schedule, that row
+  no longer says "not in use".
 * Working-hours (`record`) and `pause` periods behave as before; the detector keeps running in
   them (so a motion period starts with a warm detector).
 
@@ -160,10 +175,18 @@ directly under the lens. That costs one recording of `keep_recording_s`, and los
 ## Limits (read before relying on it)
 
 * **Recording starts a few seconds after motion begins.** Detection takes about 0.5–1 s on the
-  second stream (`min_frames` analysed frames), 2 s or more on main-stream key frames; then the
+  second stream (`min_frames` analysed frames). On main-stream key frames it takes **two to three
+  key-frame intervals**: FFmpeg hands each key-frame picture over only when the next key frame arrives
+  (measured 2026-12-07 with FFmpeg 9.0.2: with key frames 2 s apart a picture arrived 1.5 to 2 s after
+  the camera sent it; no FFmpeg option was found that removes this), and `min_frames = 2` needs three
+  pictures. That is 4 to 6 s with key frames 2 s apart and 8 to 12 s with 4 s; someone in view for less
+  is detected after they have left. Use the second stream where the camera has one. Then the
   recorder connects to the main stream and FFmpeg waits for its next key frame (up to the camera's
   key-frame interval, which should be ≤ 2 s). Nothing from before the trigger is kept (no
   pre-recording buffer). Someone moving quickly through the edge of the picture can be missed.
+* **Key frames more than 8 s apart** (main-stream key frames only): the detector then never counts as
+  working, so the recorder records all the time and shows W-001 (0.3.31; before, it switched between
+  recording and waiting). Detection could not be in time with such a stream anyway.
 * Sentinel's detector, not the camera's built-in one, is used: it works with any camera and is
   tested here with the simulated camera. The camera's ONVIF motion events could be added later,
   after the bench test on the real camera.
@@ -180,9 +203,9 @@ directly under the lens. That costs one recording of `keep_recording_s`, and los
   restart, fail safe (no pictures → record), the supervisor's record/wait decision, schedule action
   "motion", P-003 / W-001 wording, unique alert codes.
 * `tests/integration/test_motion_service.py` (real recorder, simulated camera with a still noisy
-  scene and a box that moves at set times): nothing recorded while still; motion starts ONE
-  recording; a second motion within the timer extends it; it stops `keep_recording_s` after the
-  last motion; files sealed; one `motion_idle` gap; working hours record without motion.
+  scene and a box that moves at set times): after the start-up recording (0.3.31), nothing recorded
+  while still; motion starts ONE recording; a second motion within the timer extends it; it stops
+  `keep_recording_s` after the last motion; files sealed; working hours record without motion.
 * `tests/unit/test_motion_quiet.py` (0.3.21): the no-motion count (what counts, the limit, motion setting
   it back, a long gap between two looks, kept across restarts, an unreadable or unwritable count), the
   recorder's step with days off and weekends, W-003 only while video is recorded. Window tests: the option
@@ -230,9 +253,72 @@ directly under the lens. That costs one recording of `keep_recording_s`, and los
   part of the picture) and the settling time; the live test's `LIGHT`. Window test: the option on the Motion
   page (nothing written while off). `tests/integration/test_motion_service.py::
   test_the_room_light_being_switched_starts_a_recording_at_once` (real recorder; the simulated camera's
-  still scene made brighter in one step at 20 s and darker again at 45 s): two recordings, each started by
+  still scene made brighter in one step at 40 s and darker again at 65 s): two recordings, each started by
   the light. **Not tried:** on the real camera and room; with real daylight; how this camera's exposure
   behaves when the light is switched.
 * Measured with the simulator (key frames, 1 per second, `min_frames = 2`): detection ≈ 2.7 s after
   the box started moving; `Sentinel.exe motion-test` output: 0.00 % for the still scene, 6–12 % with
   the box.
+
+## Review 2026-12-07 (0.3.31)
+
+Four reviewers looked at motion detection (the picture comparison; the detector as a long-running process;
+how the recorder uses it; settings, screen and documents). Each finding below was re-run or read against
+the code before it was accepted. All of it was done with the simulated camera and synthetic video, on one
+development computer. **Not tried:** the real camera, RTSP, the laptop, the Windows services.
+
+Fixed in 0.3.31:
+
+| Found | Before | Now |
+|---|---|---|
+| A recorder restart in a motion period dropped the running `keep_recording_s` | `keep_recording_s` 40, last motion 7 s before the restart: the new recorder went to "Watching for motion" and recorded nothing more. With motion going on, a hole of about 7 s | Records at once, and until `keep_recording_s` after detection began (measured: recording again 0.5 s after the restart) |
+| A recording made because the detector had no pictures stopped at its first picture | The fail-safe recording ended the moment the detector came back, before it could compare two pictures | Goes on for `keep_recording_s` after the detector is back |
+| A detection stream that kept dropping looked healthy and could not confirm motion | Connection dropped every 2.5 s for 45 s with something moving all the time: 17 restarts, never "not working", one motion confirmed, not recording at the end | Same run: not working in 349 of 448 looks, recording at the end, W-001 |
+| Pictures FFmpeg hands over as it gives up on a frozen stream counted as new | With `unhealthy_after_s` 5: fail safe on at 4.8 s, off again at 10.3 s, then on again. With 15: on after 25 s | On at 4.8 s and stays on |
+| FFmpeg's decoder threads delayed every picture | A second stream of 2 pictures a second arrived 7.6 s late on a 20-processor computer (the delay grows with the number of processors) | `-threads 1`: 0.06 s |
+| A detector without pictures was reported only in a motion period | With markers and no schedule (what first-run setup writes): status "Motion: not in use", no alert, no recording-log entry, no markers. Probably why no W-001 was seen on 2026-11-18 (docs/branches/field-report-2026-11-18-motion.md, "Not known") | W-001 in every period, `motion_detector_down` / `motion_detector_up` in the recording log, and the status row says what is lost |
+
+Measured again after the change with the reviewers' own experiments, not only with the new tests.
+
+**Left as it is, and known:**
+
+* The pictures FFmpeg hands over as it gives up can still hold motion, and that motion is then timed at the
+  moment they arrive: a motion marker can end up to 10 s late after a frozen stream (seen: a period ending at
+  22.2 s although pictures stopped at 12.0 s). It errs towards a longer marker and a longer recording.
+* The export does not yet say for which time the detector was not working; the recording log does.
+
+**Found and not yet fixed** (none is in an earlier review):
+
+* *Lighting option* (off by default): a light switch that changes less than `light_change_percent` of the
+  picture is cancelled out completely. 55 % changed: motion with the option off, nothing with it on.
+* *Gap records:* three motion recordings back to back leave a gap record that ends before it starts, and the
+  middle recording shows as a gap on the timeline and in the export summary. Needs two immediate restarts in a
+  row (forced in the experiment by scripting the detector's answer).
+* *Export:* a short motion that ends before its recording has connected is in the recording log only; the
+  recording it started shows "—" under Motion.
+* *Motion page:* values set by hand in the settings file are changed without a word when the page is saved
+  (`no_motion_days` 45 becomes 30; 0.01, which the bench test tells you to set, becomes 0.5).
+* *Live test:* it prints the figure of the last picture of each second, not the highest of that second, so
+  "changed 0.00 %  MOTION" can appear; the bench test says to tune from that figure.
+* *Bench test 4a.7* cannot pass in the dated motion period that 4a.3 sets up: time inside a dated period
+  never counts towards the no-motion fail safe.
+* *docs/00 R1* still says "Continuous recording (not motion/event-only)", and docs/02 has no entry for
+  recording only on motion.
+* Lower: the detector's reader thread does not come back if it ends with an error (the fail safe holds,
+  markers stop); a step of the computer's clock during motion gives a wrong marker; the second stream path
+  accepts an account written into it (`...?user=...&password=...`) and the status file would show it; the
+  detector's FFmpeg is not ended with a hard-killed recorder; the retry delay stays at its longest after a
+  camera outage; the second-stream command is never run through a real FFmpeg in the tests.
+
+Tests for the fixes: `tests/unit/test_review_2026_12_07_motion.py` (the steady run of pictures, the burst
+from a frozen stream, the dropping stream, recording after a start and after an outage, one decoder
+thread, W-001 and the two recording-log entries in every period, the status row), and in
+`tests/integration/test_motion_service.py` a restart in a motion period and a detector without pictures
+with no schedule (real recorder, simulated camera). The three existing end-to-end tests now expect the
+start-up recording; `test_working_hours_record_without_motion` waits for the status file, which trails the
+sealed files by up to half a second (it failed two runs of three with 0.3.30 unchanged on 2026-12-08).
+
+Full suite on the first development computer, 2026-12-08, on these changes: 1842 passed, 2 skipped (symbolic
+links need a privilege; the signing test needs a package the test environment does not have), 1 deselected
+(`test_absorbed_freeze_is_still_a_gap_under_drift`, as before), in 28 min 36 s. Again on 2026-12-10 with the
+last-minute clip added (docs/branches/camera-tools.md): 1849 passed, 2 skipped, 1 deselected, in 30 min 10 s.

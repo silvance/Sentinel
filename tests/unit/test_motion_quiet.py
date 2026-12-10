@@ -191,7 +191,8 @@ class Clock:
 def test_the_detector_records_while_the_fail_safe_is_on() -> None:
     c = Clock()
     d = MotionDetector("ffmpeg", "rtsp://h/s", MotionConfig(keep_recording_s=60, unhealthy_after_s=15), clock=c, mono=c)
-    d.started_mono = d.last_frame_mono = c.t
+    # working (a steady run of pictures), and watching for longer than keep_recording_s (0.3.31)
+    d.started_mono = d.last_frame_mono = d.last_good_mono = c.t
     assert d.healthy() and d.recording_wanted() is False and d.snapshot()["forced"] is False
     d.force_record = True
     assert d.recording_wanted() is True and d.snapshot()["forced"] is True

@@ -45,6 +45,35 @@ H.264 and AAC; a camera without sound; a camera that is not there), a window tes
 **Not tried:** on the real camera; G.711 sound (the simulated camera cannot send it); the "silent" case with
 a real stream; which player Windows opens on the laptop.
 
+## The last minute of the recording (0.3.31, owner request 2026-12-10)
+
+Settings › Camera › **Play the last minute of the recording** (unlocked), or `Sentinel.exe last-minute
+[--seconds N]` (5 to 300, default 60); `sentinel/lastminute.py`.
+
+Why: a recording file is finished only at the end of its 15 minutes or hour, and copied to the archive drive
+after that, so seeing what the recorder really writes meant waiting. **Test picture and sound** does not show
+it: that is a connection of its own to the camera.
+
+What it does: takes the recording file written to last under `<spool>/<camera>/` (while the recorder records,
+the one it is writing), and has FFmpeg read its last N seconds (`-sseof`, from the key frame at or before that
+point; the whole file when it is shorter) into an MP4 in the user's temporary folder. The video is copied as
+recorded; sound, if any, becomes AAC so that any player opens it. It says which file, whether the recorder is
+still writing it (written to in the last 15 s) or when it ended, and what is in the clip. The window opens the
+clip at once and deletes it when the Camera page is left, as it does the test clip.
+
+* **The recording is not changed**: FFmpeg only reads it, and the recorder goes on writing (FFmpeg opens files
+  on Windows with sharing allowed). Measured 2026-12-10 with the simulated camera and 15-minute files: the cut
+  took 0.1 to 0.2 s; the file went on growing and was sealed and checked as usual afterwards; nothing about
+  the clip is in the recording log.
+* **The clip is not evidence** and never enters the recordings, the recording log or an archive drive.
+* Administrator only (like the picture-and-sound test): it shows the scene.
+
+Tests: `tests/unit/test_last_minute.py` (which file, the command, what it says, the limits),
+`tests/unit/test_gui_app.py::test_camera_page_plays_the_last_minute_and_forgets_the_clip`,
+`tests/integration/test_last_minute_clip.py` (real recorder and FFmpeg, file still being written).
+**Not tried:** on the laptop, with the real camera, with sound, with H.265, under the Windows services (where
+the recordings folder may not be readable from the window's account: it then says so).
+
 ## ONVIF probe (read-only)
 
 Owner question: the camera's own page can set motion, zoom and so on; can Sentinel? Answer given: reading,

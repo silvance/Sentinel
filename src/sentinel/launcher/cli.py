@@ -17,6 +17,7 @@ Technician / support commands (same executable):
                                                        recording-log chain head / tamper check (administrator)
     Sentinel.exe motion-test [--seconds N]             show what counts as motion (tune [motion])
     Sentinel.exe av-test [--seconds N]                 record a few seconds; say what picture and sound arrived
+    Sentinel.exe last-minute [--seconds N]             the last minute of the newest recording, as a clip to play
     Sentinel.exe onvif-probe [--port N] [--user NAME]  ask the camera about itself over ONVIF (read-only)
     Sentinel.exe stop [--timeout S] [--config FILE]    graceful stop of the background recorder
     Sentinel.exe status [--json] | check-config | diagnostics [--out DIR] | schedule [--days N]
@@ -437,6 +438,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seconds", type=float, default=60.0)
     p = add("av-test", "record a few seconds from the camera and say what picture and sound arrived (technician)")
     p.add_argument("--seconds", type=float, default=10.0)
+    p = add("last-minute", "copy the last minute of the newest recording into a clip to play; changes nothing "
+                           "(technician)")
+    p.add_argument("--seconds", type=float, default=60.0)
     p = add("onvif-probe", "ask the camera what it says about itself over ONVIF; changes nothing (technician)")
     p.add_argument("--host", help="camera address (default: the camera in the configuration)")
     p.add_argument("--port", type=int, help="ONVIF port (default: tries 80, 8080, 8000, 8899, 2020)")
@@ -523,7 +527,7 @@ def main(argv: list[str] | None = None) -> int:
         from ..motion import run_motion_test
 
         return run_motion_test(cfg, args.seconds)
-    if args.cmd in ("onvif-probe", "av-test"):
+    if args.cmd in ("onvif-probe", "av-test", "last-minute"):
         cfg_path = _resolve(args.config)
         if cfg_path is None:
             print("No configuration file found (run 'setup' first).")
@@ -537,6 +541,10 @@ def main(argv: list[str] | None = None) -> int:
             from ..avtest import run_av_test
 
             return run_av_test(cfg, args.seconds)
+        if args.cmd == "last-minute":
+            from ..lastminute import run_last_minute
+
+            return run_last_minute(cfg, args.seconds)
         from ..onvif import run_probe
 
         return run_probe(cfg, host=args.host, port=args.port, user=args.user, out_file=args.out)

@@ -53,7 +53,7 @@ class Measurements:
     resumed_s: float | None = None              # seconds since a scheduled pause ended (reconnect grace)
     camera_pending: bool = False                # set up with "camera later"; no camera yet (P-002)
     motion_idle: bool = False                   # motion period, waiting for motion (planned; P-003)
-    motion_broken: bool = False                 # motion period but the detector gets no pictures (W-001)
+    motion_broken: bool = False                 # the detector is in use and gets no usable pictures (W-001)
     motion_record_failures: int = 0             # recordings after motion that got no video, in a row (W-002)
     motion_quiet: bool = False                  # no motion for the set number of counted days: records (W-003)
     audio_missing: bool = False                 # sound is switched on but the recording holds none (N-001)

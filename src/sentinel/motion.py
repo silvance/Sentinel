@@ -26,9 +26,13 @@ how many points changed by more than ``pixel_threshold`` since the previous fram
 noise). Detection is Sentinel's own, so it works the same with any camera and is tested here with
 the simulated camera; it is not the camera's built-in motion detection.
 
-Fail safe. If the detector gets no frames for ``unhealthy_after_s`` (camera second stream
-unreachable, FFmpeg failing), :meth:`MotionDetector.recording_wanted` says "record": a broken
-detector never stops recording; the status shows W-001.
+Fail safe. The detector is working only while pictures arrive in a steady run that can confirm motion
+(``STEADY_MIN_S``; a picture now and then is not enough). When they have not for ``unhealthy_after_s``
+(camera second stream unreachable or dropping again and again, FFmpeg failing),
+:meth:`MotionDetector.recording_wanted` says "record": a broken detector never stops recording. The status
+shows W-001 and the recording log gets ``motion_detector_down`` / ``motion_detector_up``, in a motion period or
+not (without the detector, motion is not marked either). What is not known is recorded too (0.3.31): the
+detector's first seconds, and ``keep_recording_s`` after detection started or came back.
 
 No-motion fail safe (``no_motion_days``, off by default; 0.3.21). A detector that still gets pictures
 but no longer notices movement (camera moved or covered, a frozen second stream, settings too coarse)
@@ -47,7 +51,9 @@ the picture shows that the detector still notices movement (``scene_motion_count
 
 Honest limits (also in docs/branches/motion-recording.md): recording starts a few seconds after
 motion begins (detection, then connecting to the main stream and waiting for its next key frame);
-nothing before the trigger is kept. Slow movement, small objects far away, darkness and the
+nothing before the trigger is kept. On main-stream key frames FFmpeg hands each picture over only when the
+next key frame arrives, so motion is confirmed two to three key-frame intervals after it begins (measured
+2026-12-07; no FFmpeg option was found that removes this): use the second stream where the camera has one. Slow movement, small objects far away, darkness and the
 camera's day/night switch can be missed or cause false triggers; tune on site with
 ``Sentinel.exe motion-test`` and the bench test (docs/09).
 """
@@ -86,6 +92,13 @@ QUIET_SAVE_EVERY_S = 60.0
 # time still belong to the light change (they do not show that the detector notices movement).
 LIGHT_SETTLE_S = 3.0
 GAIN_LIMITS = (0.25, 4.0)     # brightness ratios outside this are not "the same picture, brighter"
+# The detector is working only while pictures arrive in a steady run (0.3.31): at least min_frames + 1 of them
+# from one FFmpeg (fewer cannot confirm motion), spread over at least STEADY_MIN_S, with no silence longer than
+# STEADY_GAP_MAX_S (or unhealthy_after_s, if that is shorter) between two of them. STEADY_GAP_MAX_S is below the
+# 10 s after which FFmpeg gives up on a silent stream (detector_argv): the pictures it hands over as it ends are
+# then never taken for a stream that works again.
+STEADY_MIN_S = 1.0
+STEADY_GAP_MAX_S = 8.0
 
 
 class MotionConfigError(ValueError):
@@ -203,6 +216,11 @@ def detector_argv(ffmpeg: str, url: str, m: MotionConfig, transport: str = "tcp"
         argv += ["-rtsp_transport", transport, "-timeout", io_us]
     elif scheme == "tcp":
         argv += ["-rw_timeout", io_us]
+    # One decoder thread. FFmpeg otherwise decodes with one thread per processor (up to 16) and hands each
+    # picture over only when that many later ones have arrived: measured 2026-12-07 with FFmpeg 9.0.2 on a
+    # 20-processor computer, a second stream of 2 pictures a second arrived 7.6 s late, and 0.06 s late with
+    # one thread. It also leaves fewer old pictures to be handed over when FFmpeg gives up on a frozen stream.
+    argv += ["-threads", "1"]
     if not m.stream_path:
         argv += ["-skip_frame", "nokey"]        # main stream: decode key frames only (cheap)
     if input_format:
@@ -356,40 +374,64 @@ class MotionDetector:
         self.light_count = 0                            # changes of the whole picture (each counted once)
         self.last_light_epoch: float | None = None
         self.last_trigger = ""                          # what began the latest motion: "movement" or "light"
+        # Working or not (0.3.31; see STEADY_MIN_S). ``last_good_mono``: the last picture of a steady run long
+        # enough to confirm motion. ``watching_since_mono``: when such a run last began after a time without one
+        # (the start, or an outage): what happened before it is not known (see recording_wanted).
+        self._steady = 0
+        self._steady_from = 0.0
+        self._steady_need = int(m.min_frames) + 1
+        self._steady_gap_s = min(float(m.unhealthy_after_s), STEADY_GAP_MAX_S)
+        self.last_good_mono: float | None = None
+        self.watching_since_mono: float | None = None
 
     # -------------------------------------------------------------- state (thread-safe)
     def healthy(self) -> bool:
+        """Pictures are arriving in a steady run that can confirm motion (0.3.31). Before, any one picture in
+        the last unhealthy_after_s was enough: a stream that kept dropping after a picture or two looked
+        healthy and could never confirm motion, and the pictures FFmpeg hands over as it gives up on a frozen
+        stream counted as new ones (review 2026-12-07)."""
         with self._lock:
-            if self.started_mono is None:
-                return False
-            ref = self.last_frame_mono if self.last_frame_mono is not None else self.started_mono
-            return self.mono() - ref <= self.m.unhealthy_after_s and self.last_frame_mono is not None
+            return self.last_good_mono is not None and self.mono() - self.last_good_mono <= self.m.unhealthy_after_s
 
     def warming_up(self) -> bool:
-        """Just started, no frame yet, still within the allowance (not yet a fault)."""
+        """Just started, no steady run of pictures yet, still within the allowance: not yet a fault (no alert).
+        The allowance is twice unhealthy_after_s: on main-stream key frames the first run takes three key
+        frames. It decides only what is reported; a detector that is starting is recorded for all the same."""
         with self._lock:
-            return (self.started_mono is not None and self.last_frame_mono is None
-                    and self.mono() - self.started_mono <= self.m.unhealthy_after_s)
+            return (self.started_mono is not None and self.last_good_mono is None
+                    and self.mono() - self.started_mono <= 2 * self.m.unhealthy_after_s)
 
     def seconds_since_motion(self) -> float | None:
         with self._lock:
             return None if self.last_motion_mono is None else self.mono() - self.last_motion_mono
 
+    def watching_began_recently(self) -> bool:
+        """Detection started, or came back after an outage, less than keep_recording_s ago."""
+        with self._lock:
+            since = self.watching_since_mono
+            return since is not None and self.mono() - since <= self.m.keep_recording_s
+
     def recording_wanted(self) -> bool:
-        """Record now? Yes within keep_recording_s of the last motion, and whenever the detector is
-        not working (fail safe) or has seen no motion for too long (``force_record``, QuietWatch). In
-        its first seconds (no frame yet, within unhealthy_after_s) it is not yet known; the answer is
-        then no, and turns into yes if no frame arrives in time."""
+        """Record now? Yes within keep_recording_s of the last motion; whenever the detector is not working,
+        which includes its first seconds (fail safe); when it has seen no motion for too long
+        (``force_record``, QuietWatch); and for keep_recording_s after detection started or came back.
+
+        The last of these is new in 0.3.31. What moved while nothing was watching is not known, so that time
+        is treated like a motion. Before, a detector that had just started answered "no": a recorder
+        restarted in a motion period (a settings save, an update, a restart of the computer) dropped the
+        running keep_recording_s and recorded nothing until the next motion was confirmed, and a recording
+        made because the detector had no pictures stopped at its first picture (review 2026-12-07)."""
         since = self.seconds_since_motion()
         if since is not None and since <= self.m.keep_recording_s:
             return True
         if self.force_record:
             return True
-        return not self.healthy() and not self.warming_up()
+        return not self.healthy() or self.watching_began_recently()
 
     def snapshot(self) -> dict[str, Any]:
         since = self.seconds_since_motion()
         return {"healthy": self.healthy(), "warming_up": self.warming_up(),
+                "watching_began_recently": self.watching_began_recently(),
                 "last_motion_epoch": self.last_motion_epoch,
                 "seconds_since_motion": None if since is None else round(since, 1),
                 "keep_recording_s": self.m.keep_recording_s, "motion_count": self.motion_count,
@@ -463,11 +505,28 @@ class MotionDetector:
                         delay)
             self._stop.wait(delay)
 
+    def _new_ffmpeg(self) -> None:
+        """A new FFmpeg begins: nothing to compare its first picture with, and its pictures are a new run
+        (a stream that drops after a picture or two, again and again, never becomes a working detector)."""
+        self.analyzer.reset()
+        with self._lock:
+            self._steady = 0
+
     def _on_frame(self, frame: bytes) -> None:
         """One analysed picture: motion or not, and whether it is a change of the whole picture."""
         now_mono, now = self.mono(), self.clock()
         with self._lock:
+            last = self.last_frame_mono
+            if self._steady == 0 or last is None or now_mono - last > self._steady_gap_s:
+                self._steady, self._steady_from = 1, now_mono          # a new run of pictures begins here
+            else:
+                self._steady += 1
             self.last_frame_mono = now_mono
+            if self._steady >= self._steady_need and now_mono - self._steady_from >= STEADY_MIN_S:
+                good = self.last_good_mono
+                if good is None or now_mono - good > self.m.unhealthy_after_s:
+                    self.watching_since_mono = now_mono                # detection starts, or is back
+                self.last_good_mono = now_mono
         confirmed = self.analyzer.feed(frame, now_mono)
         self._track(now, confirmed)
         if self.analyzer.light_started:
@@ -495,7 +554,7 @@ class MotionDetector:
 
     def _run_ffmpeg(self) -> bool:
         """One FFmpeg lifetime. True if any frame arrived."""
-        self.analyzer.reset()
+        self._new_ffmpeg()
         got = False
         kw: dict[str, Any] = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE,
                               **self.popen_kwargs}

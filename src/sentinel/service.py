@@ -42,7 +42,7 @@ from . import __version__
 from .alerts import Severity, make_alert
 from .clock import Clock, SystemClock, iso_utc, parse_iso_utc
 from .config import AppConfig, ConfigError, check_tools, load_config
-from .credentials import CredentialError, load_credentials, register_secret, url_with_credentials
+from .credentials import CredentialError, load_credentials, redact, register_secret, url_with_credentials
 from .db import Ledger, LedgerClosed
 from .diagnostics import build_report
 from .ledgerchain import ANCHOR_LOG_NAME, ChainHead, append_anchor, current_chain_head
@@ -170,6 +170,7 @@ class RecorderService:
         self.motion: MotionDetector | None = None
         # [motion] no_motion_days: record all the time once the detector has seen nothing for too long.
         self.quiet: QuietWatch | None = None
+        self._detector_down_epoch: float | None = None     # since when the detector is not working (logged)
         self.preview: Any = None                 # sentinel.preview.PreviewWorker (live view on demand)
         # Unattended laptop: keep Windows from idle-sleeping, check the power plan (sentinel.power).
         self.keep_awake: KeepAwake | None = None
@@ -388,14 +389,60 @@ class RecorderService:
             log.exception("the no-motion fail safe could not be evaluated")
 
     def _motion_broken(self) -> bool:
-        """W-001: a motion period is in force but the detector gets no pictures (it then records)."""
-        m, s = self.motion, self.schedule
-        if m is None or s is None:
+        """W-001: the detector is in use and gets no usable pictures. In a motion period the recorder then
+        records all the time; in any period motion is no longer marked for reviewers. Before 0.3.31 this was
+        said only in a motion period: with markers and no schedule (what first-run setup writes), or in the
+        recording hours, a detector without pictures showed no alert at all (review 2026-12-07)."""
+        m = self.motion
+        if m is None:
             return False
         try:
-            return s.mode_at(self.clock.wall()) == "motion" and not m.healthy() and not m.warming_up()
+            return not m.healthy() and not m.warming_up()
         except Exception:
             return False
+
+    def _mode_now(self) -> str:
+        """What the schedule says now ("record" without a schedule)."""
+        try:
+            return self.schedule.mode_at(self.clock.wall()) if self.schedule is not None else "record"
+        except Exception:
+            return "record"
+
+    def _watch_detector(self) -> None:
+        """One recording-log entry when the detector stops working and one when it works again: the log then
+        shows for which time motion could not be marked or acted on. Never stops the recording loop."""
+        m = self.motion
+        if m is None or self.ledger is None:
+            return
+        try:
+            broken = self._motion_broken()
+            if broken == (self._detector_down_epoch is not None):
+                return
+            wall = self.clock.wall()
+            source = "second stream" if self.cfg.motion.stream_path else "main stream key frames"
+            if broken:
+                self._detector_down_epoch = wall
+                # FFmpeg's last line, for the person who puts it right. The detector has redacted it; once
+                # more here, and cut short, because the recording log is kept and handed on.
+                why = redact(str(m.last_error or ""))[:200] or None
+                log.warning("motion detection is not working (%s; %s)", source, why or "no pictures")
+                self.ledger.add_event(
+                    "warning", "motion", "motion_detector_down",
+                    "Motion detection is not working: motion is not marked, and where the schedule says record on "
+                    "motion the recorder records all the time",
+                    {"source": source, "schedule_now": self._mode_now(), "restarts": m.restarts,
+                     "last_error": why})
+            else:
+                since, self._detector_down_epoch = self._detector_down_epoch, None
+                log.info("motion detection is working again")
+                self.ledger.add_event(
+                    "audit", "motion", "motion_detector_up", "Motion detection is working again",
+                    {"source": source, "not_working_since_utc": iso_utc(since) if since else None,
+                     "not_working_s": round(max(0.0, wall - since), 1) if since else None})
+        except LedgerClosed:
+            pass
+        except Exception:
+            log.exception("the state of motion detection could not be logged")
 
     def _audit_start(self) -> None:
         assert self.ledger is not None
@@ -424,6 +471,7 @@ class RecorderService:
         now = self.clock.mono()
         self._check_clock(now)
         self._watch_quiet()
+        self._watch_detector()
         if now >= self._next_power_check:
             self._next_power_check = now + POWER_CHECK_INTERVAL_S
             self._check_power()
@@ -819,8 +867,11 @@ class RecorderService:
                             "next_change_text": self.schedule.format_local(nxt) if nxt else None,
                             # three modes: ask the schedule (review 2026-11-10: was "pause"/"record" only)
                             "next_change_is": self.schedule.mode_at(nxt) if nxt else None}
-        if self.motion is not None and self.schedule is not None:
-            doc.motion = {**self.motion.snapshot(), "mode_now": self.schedule.mode_at(self.clock.wall()),
+        if self.motion is not None:
+            # Also without a schedule (0.3.31): the detector then runs for the reviewers' markers, and the
+            # status said "Motion: not in use" (review 2026-12-07). "scheduled" tells the two uses apart.
+            doc.motion = {**self.motion.snapshot(), "mode_now": self._mode_now(),
+                          "scheduled": self.schedule is not None, "markers": bool(cfg.motion.markers),
                           "waiting": motion_idle,
                           "source": f"second stream {cfg.motion.stream_path}" if cfg.motion.stream_path
                           else "main stream key frames"}

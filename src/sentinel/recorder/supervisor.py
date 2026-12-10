@@ -435,6 +435,7 @@ class RecordingSupervisor:
                and snap["seconds_since_motion"] <= self.cfg.motion.keep_recording_s
                else "detector_not_working" if m is not None and not m.healthy()
                else "no_motion_fail_safe" if m is not None and getattr(m, "force_record", False)
+               else "detection_resumed" if snap.get("watching_began_recently")
                else "schedule_changed")
         log.info("recording again (%s)", why)
         try:
@@ -443,6 +444,8 @@ class RecordingSupervisor:
                                    "detector_not_working": "Motion detection not working: recording (fail safe)",
                                    "no_motion_fail_safe": "No motion seen for a long time: recording all the time "
                                                           "(fail safe)",
+                                   "detection_resumed": "Motion detection started or came back: recording, "
+                                                        "because what moved meanwhile is not known",
                                    "schedule_changed": "Recording schedule changed: recording"}[why],
                                   {"why": why, "waiting_since_utc": iso_utc(wall),
                                    # "light": the whole picture changed at once (the room light); "movement"

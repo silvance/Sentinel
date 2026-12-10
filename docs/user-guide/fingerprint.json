@@ -1,7 +1,7 @@
 {
   "what": "what 'Sentinel User Guide.pdf' was made from; python packaging/userguide.py --check compares",
-  "version": "0.3.30",
-  "inputs_sha256": "6af364a2c9c1e19cd594c23a27bebc5dc6363018569771829a1f8886587def67",
-  "pdf_sha256": "45ef103d2500c7aab4002bf611e02b43eb4c994e874231af8ab6796b2081576e",
-  "pages": 13
+  "version": "0.3.31",
+  "inputs_sha256": "8521647f122b679ba995b45fa4b439d6624263a62210814fe71f2e2f4328c6f3",
+  "pdf_sha256": "bbf52af2262a941465d217048db96c448324b504c834ef8fe3a8a9509f27023b",
+  "pages": 14
 }

@@ -224,7 +224,26 @@ class CameraPage(SettingsPage):
         av.addWidget(self.av_result, 1)
         self.body.addLayout(av)
         self.av_clip: Any = None
-        self._av_forget()                        # a clip left by an earlier session goes now
+        # Owner request 2026-12-10: what the recorder really writes, without waiting for the file to be finished
+        # (sentinel.lastminute). A copy of the newest recording's last minute; the recording is not changed.
+        lm = QHBoxLayout()
+        self.lm_btn = self.editor(icon_button("Play the last minute of the recording", "play", ctx.palette.text))
+        self.lm_btn.setToolTip("Copies the last minute of the newest recording file, also while it is still being "
+                               "recorded, and plays the copy. The recording is not changed; the copy is not "
+                               "evidence and goes when you leave this page.")
+        self.lm_btn.clicked.connect(self.last_minute)
+        lm.addWidget(self.lm_btn)
+        self.lm_play = QPushButton("Play it again")
+        self.lm_play.setVisible(False)
+        self.lm_play.clicked.connect(self._lm_play)
+        lm.addWidget(self.lm_play)
+        self.lm_result = QLabel()
+        self.lm_result.setWordWrap(True)
+        self.lm_result.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        lm.addWidget(self.lm_result, 1)
+        self.body.addLayout(lm)
+        self.lm_clip: Any = None
+        self._av_forget()                        # clips left by an earlier session go now
         from .liveview import LiveView
 
         lbox = QGroupBox("Live view (main stream, from the recorder, with the saved settings)")
@@ -248,10 +267,16 @@ class CameraPage(SettingsPage):
         """The test clip shows the scene, with sound, outside the recordings: it goes when the page is left."""
         from ... import avtest
 
+        from ... import lastminute
+
         if self.av_clip is not None or avtest.clip_path().exists():
             avtest.delete_clip()
         self.av_clip = None
         self.av_play.setVisible(False)
+        if self.lm_clip is not None or lastminute.clip_path().exists():
+            lastminute.delete_clip()
+        self.lm_clip = None
+        self.lm_play.setVisible(False)
 
     def av_test(self) -> None:
         cfg = self.cfg
@@ -300,9 +325,51 @@ class CameraPage(SettingsPage):
         if not open_with_its_program(self.av_clip):
             self.av_result.setText(self.av_result.text() + f"\nNo program opened the clip. It is at {self.av_clip}")
 
+    def last_minute(self) -> None:
+        """Copy the last minute of the newest recording and open it in the computer's video player."""
+        cfg = self.cfg
+        if cfg is None:
+            return
+        from ... import lastminute
+
+        lastminute.delete_clip()
+        self.lm_clip = None
+        self.lm_play.setVisible(False)
+        self.lm_btn.setEnabled(False)
+        self.lm_result.setText("Copying the last minute of the recording…")
+        lines: list[str] = []
+        folder = cfg.spool_path / cfg.camera.id
+        task = Task(lambda: lastminute.last_minute(cfg.tools.ffmpeg, cfg.tools.ffprobe, folder,
+                                                   lastminute.DEFAULT_SECONDS, lines.append), self)
+
+        def done(res: object, err: object) -> None:
+            self.lm_btn.setEnabled(self.ctx.admin and not self.pending.isChecked())
+            if err is not None:
+                self.lm_result.setText(f"The clip could not be made: {err}")
+                return
+            code, clip = res  # type: ignore[misc]
+            shown = [ln for ln in lines if not ln.startswith(("Clip:", "It is a copy"))]
+            self.lm_result.setText(("✔ " if code == 0 else "✖ ") + "\n".join(shown or lines))
+            self.lm_result.setObjectName("ok" if code == 0 else "critical")
+            self.lm_result.style().polish(self.lm_result)
+            self.lm_clip = clip
+            self.lm_play.setVisible(clip is not None)
+            if clip is not None:
+                self._lm_play()
+
+        task.done.connect(done)
+        self._tasks.append(task)
+        task.start()
+
+    def _lm_play(self) -> None:
+        if self.lm_clip is None:
+            return
+        if not open_with_its_program(self.lm_clip):
+            self.lm_result.setText(self.lm_result.text() + f"\nNo program opened the clip. It is at {self.lm_clip}")
+
     def _pending_changed(self, on: bool) -> None:
         for w in (self.host, self.port, self.path, self.transport, self.user, self.password, self.test_btn,
-                  self.audio, self.audio_format, self.av_btn):
+                  self.audio, self.audio_format, self.av_btn, self.lm_btn):
             w.setEnabled(self.ctx.admin and not on)
 
     def load(self) -> None:

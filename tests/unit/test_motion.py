@@ -69,6 +69,8 @@ def test_detection_url_and_command() -> None:
     sub = detector_argv("ffmpeg", url, MotionConfig(stream_path="stream2", analysis_fps=4))
     assert "-skip_frame" not in sub and "fps=4,scale=160:120,format=gray" in sub
     main = detector_argv("ffmpeg", url, MotionConfig())
+    for argv in (sub, main):                 # one decoder thread, given before the input it applies to (0.3.31)
+        assert argv[argv.index("-threads") + 1] == "1" and argv.index("-threads") < argv.index("-i")
     assert main[main.index("-skip_frame") + 1] == "nokey" and main[main.index("-fps_mode") + 1] == "passthrough"
     assert main[main.index("-rtsp_transport") + 1] == "tcp"
 
@@ -114,33 +116,35 @@ def _detector(m: MotionConfig) -> tuple[MotionDetector, Clock]:
     return d, c
 
 
+def pictures(d: MotionDetector, c: Clock, seconds: float, every: float = 0.25) -> None:
+    """Still pictures arriving steadily for this long (no motion in them)."""
+    for _ in range(round(seconds / every)):
+        c.t += every
+        d._on_frame(frame(100))
+
+
 def test_timer_restarts_with_every_motion() -> None:
     d, c = _detector(MotionConfig(keep_recording_s=60, unhealthy_after_s=15))
-    assert d.recording_wanted() is False                  # just started, no picture yet: not known, wait
-    c.t += 1
-    d.last_frame_mono = c.t
-    assert d.recording_wanted() is False                  # pictures, no motion
+    pictures(d, c, 70)                                    # working for longer than keep_recording_s, no motion
+    assert d.healthy() and d.recording_wanted() is False
     d.last_motion_mono = c.t
-    c.t += 59
-    d.last_frame_mono = c.t
+    pictures(d, c, 59)
     assert d.recording_wanted() is True
     d.last_motion_mono = c.t                              # new motion restarts the timer
-    c.t += 59
-    d.last_frame_mono = c.t
+    pictures(d, c, 59)
     assert d.recording_wanted() is True
-    c.t += 2
-    d.last_frame_mono = c.t
+    pictures(d, c, 2)
     assert d.recording_wanted() is False
 
 
 def test_broken_detector_records(tmp_path: Path) -> None:
-    d, c = _detector(MotionConfig(unhealthy_after_s=15))
-    c.t += 16                                             # never got a picture
+    d, c = _detector(MotionConfig(unhealthy_after_s=15, keep_recording_s=60))
+    c.t += 31                                             # never got a picture, and the allowance is over
     assert d.healthy() is False and d.warming_up() is False and d.recording_wanted() is True
-    d.last_frame_mono = c.t
-    assert d.recording_wanted() is False
+    pictures(d, c, 70)
+    assert d.healthy() and d.recording_wanted() is False
     c.t += 16                                             # pictures stopped
-    assert d.recording_wanted() is True
+    assert d.healthy() is False and d.recording_wanted() is True
 
 
 def _sup(schedule: object, motion: object, tmp_path: Path) -> RecordingSupervisor:
@@ -204,7 +208,8 @@ def test_broken_detector_is_a_warning_while_recording() -> None:
     d = evaluate(base_measurements(motion_broken=True), stall_timeout_s=6, segment_seconds=300,
                  connect_timeout_s=10, escalate_after_s=180)
     assert d.overall is OverallStatus.RECORDING and [a.code for a in d.alerts] == ["W-001"]
-    assert d.alerts[0].message.startswith("Error W-001: Motion detection is not working, so the recorder records")
+    assert d.alerts[0].message.startswith("Error W-001: Motion detection is not working. Recording continues.")
+    assert "records all the time" in d.alerts[0].message and "not marked" in d.alerts[0].message
 
 
 def test_alert_codes_are_unique() -> None:

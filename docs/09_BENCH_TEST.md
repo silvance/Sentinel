@@ -37,6 +37,7 @@ administrator"** in `C:\Program Files\Sentinel`. `CFG` means `C:\ProgramData\Sen
 | 1.6 | `net localgroup "Sentinel Operators" <operator account> /add` for each operator account (Command Prompt as administrator). | Command completed successfully. | |
 | 1.7 | Sign in as an operator and open Sentinel. | Window title ends "[read-only]"; settings fields greyed; **Unlock settings…** shown. | |
 | 1.8 | If the camera was added later: Settings › Camera, fill in the camera, **Test connection**, **Save and restart recorder**. | "The camera answered: …"; "Saved. The recorder was restarted with the new settings." | |
+| 1.8b | (0.3.31) Once it has recorded for two minutes: Settings › Camera › **Play the last minute of the recording** (unlocked). | The video player opens a copy of the last minute; the line beside the button says "…which the recorder is writing now". Status still "Recording normally". | |
 | 1.9 | System › Service › **Check service** (or `SentinelService.exe status --config CFG`). | Service RUNNING; folders OK; credentials "DPAPI-protected; permissions: OK"; time synchronisation "yes" (or noted why not). | |
 
 ## 2. The operator screen
@@ -81,10 +82,11 @@ length and reason, and nothing else.
 |---|---|---|---|
 | 4a.1 | `Sentinel.exe motion-test --seconds 120` in daylight: stand still out of view, then walk through. | Empty scene never MOTION; walking through always MOTION. Settings noted. | |
 | 4a.2 | Same at night / lights off (IR). | As 4a.1; note the IR switch (it may trigger once). | |
-| 4a.3 | Set a 30-minute `[[schedule.dates]]` motion period starting now; restart the service; stay out of view 5 min. | "Watching for motion", P-003; nothing recorded. | |
+| 4a.3 | Set a 30-minute `[[schedule.dates]]` motion period starting now; restart the service; stay out of view 5 min. | Since 0.3.31 it records first, for about `keep_recording_s` (what moved before the detector was watching is not known). Then "Watching for motion", P-003; nothing more recorded. | |
 | 4a.4 | Walk through once, note the clock time; leave. | Recording starts; check the first frame: how many seconds after you entered? Record it. | |
 | 4a.5 | Walk through again before `keep_recording_s` ends. | Same recording continues; stops `keep_recording_s` after your last movement. | |
-| 4a.6 | Unplug the camera for 1 minute during the motion period. | W-001 and/or R-alerts; after reconnecting, back to watching. | |
+| 4a.6 | Unplug the camera for 1 minute during the motion period. | W-001 and/or R-alerts; after reconnecting it records for `keep_recording_s` (0.3.31), then back to watching. Recording log (System › Recording log): `motion_detector_down`, then `motion_detector_up`. | |
+| 4a.6b | (0.3.31) Outside a motion period (or with no schedule and motion markers on): Settings › Motion › Second stream path, set a path the camera does not have; save. Wait one minute. Put the right path back. | Recording continues. W-001 "Motion detection is not working"; Status › Details › Motion: "detector not working: motion is not being marked in the recordings". After the right path: W-001 goes. | |
 | 4a.7 | No-motion fail safe (0.3.21; only if Settings › Motion › "If no motion is seen for a long time" will be used). In the settings file set `no_motion_days = 0.01` (about 15 minutes) and `no_motion_count_days = ["daily"]` under `[motion]`; restart; cover the lens or stay out of view during a motion period. | Status › No-motion fail-safe counts up ("no motion for 9 min of the 14 min allowed"). At the limit: recording starts, W-003. Uncover the lens / walk through: W-003 goes, recording stops `keep_recording_s` later. Set the real values again afterwards (Motion page). | |
 | 4a.8 | Lighting (0.3.22; only if Settings › Motion › Lighting will be used). Tick it, save, start the live test, switch the room light off and on; repeat in daylight and in the dark. Then watch the empty room for five minutes in changing daylight. | Each switch: a line with `LIGHT` and `MOTION` in the same second. Empty room: no `MOTION`; note the highest "changed" figure. In a motion period, switching the light starts a recording at once (recording log: `motion_record`, trigger "light"). | |
 

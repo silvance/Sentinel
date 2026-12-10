@@ -177,7 +177,9 @@ administrator's password.</p>
 <tr><td>Settings, Camera</td><td><b class="ui">Test connection</b> says whether the camera answers and
     whether it sends sound. <b class="ui">Test picture and sound</b> records ten seconds, says what arrived
     and how loud the sound was, and plays the clip (<b class="ui">Play the test clip</b>); the clip is not
-    kept. <b class="ui">Record the camera's sound with the video</b> switches sound recording on; do this
+    kept. <b class="ui">Play the last minute of the recording</b> plays a copy of the last minute of what the
+    recorder is writing, without waiting for the file to be finished; the recording is not changed, and the
+    copy is not evidence and is not kept. <b class="ui">Record the camera's sound with the video</b> switches sound recording on; do this
     only where recording sound is authorised.</td></tr>
 <tr><td>Settings, Motion</td><td><b class="ui">Start test with the saved settings</b> shows, once a second,
     how much of the picture changed and whether that counts as motion. Lighting: the room light being
@@ -237,6 +239,21 @@ versions.</p>
 
 <h2 style="page-break-before: always">8. What changed</h2>
 <p>Changes that matter to the people who use the recorder, newest first.</p>
+<h3>0.3.31</h3>
+<ul>
+<li>Outside the recording hours, the recorder now records for a short while each time it starts, and each
+    time its motion detection comes back after a fault. What moved meanwhile cannot be known, so it is
+    recorded. After that the screen shows <b class="ui">Watching for motion</b> as before.</li>
+<li>Code W-001 now reads "Motion detection is not working", and it is shown at any time of day, not only
+    outside the recording hours. Recording continues; motion is not marked in the recordings until it is
+    put right.</li>
+<li>For the person who looks after the system: Settings, Camera, <b class="ui">Play the last minute of the
+    recording</b>, to see what the recorder is writing now without waiting for the file to be finished. It
+    plays a copy; the recording is not changed.</li>
+<li>For the person who looks after the system: motion detection notices a fault it could miss before (a
+    camera connection that keeps dropping), and it reacts faster. The recording log says when motion
+    detection stopped working and when it worked again.</li>
+</ul>
 <h3>0.3.30</h3>
 <ul>
 <li>New, and off unless the person who looks after the system switches it on: when a day is played from an

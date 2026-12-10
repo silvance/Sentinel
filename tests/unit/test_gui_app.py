@@ -2157,6 +2157,58 @@ def test_camera_page_tests_picture_and_sound_and_forgets_the_clip(app: QApplicat
     assert not clip.exists() and page.av_play.isHidden()
     w.close()
 
+# ---------------------------------------------------------------------- the last minute of the recording (0.3.31)
+def test_camera_page_plays_the_last_minute_and_forgets_the_clip(app: QApplication, tmp_path: Path,
+                                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    from sentinel import lastminute
+
+    monkeypatch.setattr(lastminute.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    clip = lastminute.clip_path()
+    clip.parent.mkdir(parents=True)
+    clip.write_bytes(b"left by an earlier session")
+    calls: list[tuple] = []
+
+    def fake(ffmpeg: str, ffprobe: str, folder: Path, seconds: float, out: Any) -> tuple[int, Path]:
+        calls.append((folder, seconds))
+        clip.parent.mkdir(parents=True, exist_ok=True)
+        clip.write_bytes(b"clip")
+        for line in ("From 20261208T210943Z-81e5cd2a/seg_000001.ts, which the recorder is writing now.",
+                     "Picture: H.264, 2560x1440, 15 pictures a second; 59.4 s in the clip (891 pictures).",
+                     "Sound: none in the recording.", f"Clip: {clip}",
+                     "It is a copy, not evidence; the recording itself is not changed. The next one replaces it."):
+            out(line)
+        return 0, clip
+
+    monkeypatch.setattr(lastminute, "last_minute", fake)
+    opened: list[str] = []
+    monkeypatch.setattr(settings_pages, "open_with_its_program", lambda p: opened.append(str(p)) or True)
+    w = _window(app, tmp_path / "w", admin=False)
+    page = w.pages["camera"]
+    assert not page.lm_btn.isEnabled()                        # the administrator's, like the picture-and-sound test
+    w.close()
+    w = _window(app, tmp_path / "w2", admin=True)
+    assert not clip.exists()                                  # a clip left behind goes when the window opens
+    w.navigate("camera")
+    page = w.pages["camera"]
+    assert page.lm_btn.isEnabled() and page.lm_btn.text().strip() == "Play the last minute of the recording"
+    assert page.lm_play.isHidden()
+    page.last_minute()
+    end = time.monotonic() + 5.0
+    while page.lm_play.isHidden() and time.monotonic() < end:
+        _drain(app, 0.05)
+    text = page.lm_result.text()
+    assert text.startswith("✔ From 20261208T210943Z-81e5cd2a/seg_000001.ts, which the recorder is writing now.")
+    assert "59.4 s in the clip" in text and "Clip:" not in text and "not evidence" not in text
+    cfg = w.ctx.cfg
+    assert calls == [(cfg.spool_path / cfg.camera.id, 60.0)]
+    assert opened == [str(clip)]                              # it plays at once
+    page.lm_play.click()
+    assert opened == [str(clip)] * 2
+    w.navigate("status")                                      # leaving the page: the clip does not stay
+    app.processEvents()
+    assert not clip.exists() and page.lm_play.isHidden()
+    w.close()
+
 # ---------------------------------------------------------------------- user guide (0.3.23)
 def test_help_opens_the_user_guide(app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     opened: list[str] = []

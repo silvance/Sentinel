@@ -45,6 +45,8 @@ For the installing technician
   (Command Prompt in this folder): Sentinel.exe about [--verify], check-config,
   status, diagnostics, stop, setup [--camera-later], set-camera, schedule,
   motion-test, av-test (ten seconds of picture and sound from the camera),
+  last-minute (a copy of the last minute of the newest recording, to play; the
+  recording is not changed),
   onvif-probe (what the camera says about itself; changes nothing),
   drives list|prepare|eject, archive ..., export run|status,
   ledger head|verify (recording-log chain head for the custody form at every

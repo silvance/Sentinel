@@ -116,7 +116,9 @@ def test_setup_secret_on_windows_is_dpapi_and_readable_by_the_service_loader(tmp
     secret = tmp_path / "camera.secret"
     lsetup.write_secret(secret, "viewer", "Pa\"ss\\w0rd")
     raw = secret.read_bytes()
-    assert raw.startswith(DPAPI_MAGIC) and b"Pa" not in raw            # no plaintext on disk
+    # No plaintext on disk. The pieces looked for are long enough not to turn up in the base64 text by chance:
+    # the two letters "Pa" did, in 18 of 300 files written (measured 2026-12-05), and the test failed with them.
+    assert raw.startswith(DPAPI_MAGIC) and b"w0rd" not in raw and b"viewer" not in raw
     creds = load_credentials(secret)
     assert (creds.username, creds.password, creds.protection) == ("viewer", "Pa\"ss\\w0rd", "dpapi")
     assert lsetup.secret_problems(secret) == []                        # still private from creation

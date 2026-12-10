@@ -146,7 +146,8 @@ end = "24:00"                      # an end before the start runs past midnight
 # Motion-triggered recording, used where the schedule says action = "motion" (sentinel/motion.py).
 # Recording starts when motion is seen and continues for keep_recording_s after the LAST motion
 # (each new motion restarts the timer). Recording starts a few seconds after motion begins; nothing
-# before it is kept. If detection stops working, the recorder records all the time (W-001).
+# before it is kept. If detection stops working, the recorder records all the time (W-001). It also records
+# when it starts in a motion period and when detection comes back, for keep_recording_s (0.3.31).
 # Tune on site with: Sentinel.exe motion-test   (walk through the scene while it runs)
 [motion]
 markers = true                     # log motion during recordings for reviewers (export summary, timeline)
