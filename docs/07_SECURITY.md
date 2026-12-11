@@ -115,14 +115,21 @@ The head `(sequence, hash, UTC)` is copied to:
 of another recording log: a drive shared with another recording computer, or a drive reused after a
 fresh installation (it keeps its old `chain_heads.log`). When a drive is checked (`--anchors-from`),
 heads that name another log are not compared and never count as confirming this log:
-* saved before this log was started, or found under another camera's folder or manifest: a note;
+* found under another camera's folder or manifest, or heads of an earlier log that this log
+  records replacing (its `recording_log_started` event, written by *Start a new recording log*,
+  names that log in `previous_log` and the ones before it in `earlier_logs`): a note;
 * otherwise: **NOT CONFIRMED** (exit status 2). This computer's own earlier heads name another log
   only if the log was rebuilt from its first entry, which a key-less chain cannot tell apart from a
-  second computer writing to the same drive.
-Older lines (no `chain=`) are compared as before; one that does not match is noted if it was saved
-before this log was started (or under another camera's folder), and otherwise reported as
-NOT CONFIRMED with "may come from another recording computer or an earlier installation, or the log
-was rewritten" rather than ALTERED. A head that names this log and does not match is ALTERED, as
+  second computer writing to the same drive, or from an earlier installation that used it.
+  (Review 2026-12-10: heads saved *before* this log was started used to be only a note. A log whose
+  chain was emptied and rebuilt by the recorder then passed as INTACT against the very drive that held
+  its true heads. A drive reused after a fresh installation is now NOT CONFIRMED, never INTACT.)
+Older lines (no `chain=`) are compared as before; one that does not match is noted if it is under
+another camera's folder, or was saved before this log replaced an earlier one and is not past that
+log's last entry; otherwise it is reported as NOT CONFIRMED with "may come from another recording
+computer or an earlier installation, or the log was rewritten" rather than ALTERED. A link is only
+believed from a `recording_log_started` event written into the chain as it happened, never from one
+adopted when a chain was (re)started. A head that names this log and does not match is ALTERED, as
 always. Heads kept on this computer and `--expect-head` are always compared, whatever log they name.
 The `chain` value is a label, not evidence: a head is only ever confirmed by its hash.
 

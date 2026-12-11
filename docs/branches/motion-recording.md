@@ -291,9 +291,10 @@ Measured again after the change with the reviewers' own experiments, not only wi
 
 * *Lighting option* (off by default): a light switch that changes less than `light_change_percent` of the
   picture is cancelled out completely. 55 % changed: motion with the option off, nothing with it on.
-* *Gap records:* three motion recordings back to back leave a gap record that ends before it starts, and the
-  middle recording shows as a gap on the timeline and in the export summary. Needs two immediate restarts in a
-  row (forced in the experiment by scripting the detector's answer).
+* ~~*Gap records:* three motion recordings back to back leave a gap record that ends before it starts, and the
+  middle recording shows as a gap on the timeline and in the export summary.~~ Fixed after the code review of
+  2026-12-10 (docs/REVIEW-2026-12-10.md, row 3): the change of gap reason ran ahead of the files still being
+  sealed; it now waits its turn in the finaliser's queue.
 * *Export:* a short motion that ends before its recording has connected is in the recording log only; the
   recording it started shows "—" under Motion.
 * *Motion page:* values set by hand in the settings file are changed without a word when the page is saved

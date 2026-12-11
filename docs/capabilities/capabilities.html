@@ -1,0 +1,233 @@
+<h1>Sentinel camera recorder</h1>
+<p class="sub">What it does &nbsp;&middot;&nbsp; Sentinel 0.3.31 &nbsp;&middot;&nbsp; December 2026</p>
+
+<table class="box" width="100%" cellpadding="8"><tr><td>
+<p><b>In short.</b> Sentinel records one IP camera around the clock on a Windows computer, without anyone
+watching it. It keeps the video exactly as the camera sends it, fingerprints every file the moment it is
+finished, writes down every gap and its reason in a log that shows tampering, and copies the recordings to
+removable archive drives that the office can copy without any special software. It runs on its own for
+weeks, repairs most faults by itself, and says in plain words, with a code, when a person is needed.</p>
+<p><b>Status.</b> In use at one site since November 2026. 1849 automated tests pass against a simulated
+camera. Sentinel is <b>not forensically validated</b>; part 9 lists what has and has not been tried.</p>
+</td></tr></table>
+
+<h2>1. Recording</h2>
+<ul>
+<li><b>One camera, all the time.</b> Records an IP camera over RTSP (H.264 or H.265). The video is copied as
+    the camera sends it and is never re-encoded.</li>
+<li><b>Files on the clock.</b> One file per clock hour (14:00 to 15:00), or 15 or 30 minutes if chosen. Each
+    file continues exactly where the last one stopped.</li>
+<li><b>Keeps going by itself.</b> Reconnects after a lost camera, a frozen stream, a crash of the recording
+    program or of Sentinel itself, a full disk or a clock change, and keeps retrying for as long as it takes.
+    Recording continues with the window closed, while the computer is locked, and with nobody signed in when
+    it runs as a Windows service.</li>
+<li><b>An unattended laptop stays awake.</b> Sentinel keeps the computer from sleeping while it records and
+    warns (H-001) if Windows is set to sleep anyway.</li>
+<li><b>Sound only when switched on.</b> Off by default; switching it on is a deliberate step where recording
+    sound is authorised. The sound is converted to AAC so that it plays everywhere, and that is stated as
+    a conversion wherever it matters.</li>
+<li><b>Recording schedule.</b> Periods to record, pause or record on motion only, by weekday and time, plus
+    days off and holidays. One choice sets up &ldquo;work hours Monday to Friday 07:00&ndash;18:00, motion at
+    other times&rdquo;. Planned pauses are shown as planned, not as faults.</li>
+</ul>
+
+<h3>Motion</h3>
+<ul>
+<li><b>Sentinel's own motion detection,</b> so it works with any camera, including one with no motion
+    detection of its own. It compares small grey pictures from the camera's low-resolution second stream
+    (four a second) or the main stream's key frames, and counts how much of the picture changed.</li>
+<li><b>Record on motion</b> outside the set hours: recording starts when motion is seen and continues for a
+    set time after the last motion (120 seconds unless changed). Every new motion restarts that time.</li>
+<li><b>Motion markers for reviewers.</b> Each stretch of motion is written to the recording log. The
+    timeline shows it, and review drives list it as &ldquo;time into this video&rdquo;.</li>
+<li><b>Fail safes.</b> If detection stops working, the recorder records all the time and shows W-001. When
+    it starts, or when detection comes back after a fault, it records for the set time first, because what
+    moved meanwhile cannot be known. An optional check records all the time (W-003) after a set number of
+    days without any motion, in case the camera was moved or covered.</li>
+<li><b>Lighting option</b> (off by default): the room light being switched counts as motion at once.</li>
+<li><b>Tuning:</b> a live test shows, once a second, how much of the picture changed and whether it counts
+    as motion.</li>
+</ul>
+
+<h2>2. Keeping the recordings trustworthy</h2>
+<ul>
+<li><b>Every file is fingerprinted and sealed</b> as soon as it is finished:
+    <ul>
+    <li>checked that it reads as video;</li>
+    <li>given a SHA-256 hash of the file;</li>
+    <li>made read-only.</li>
+    </ul>
+    Later, at low priority, each file also gets a hash of its decoded pictures and a list with a hash of every
+    single picture.</li>
+<li><b>A recording log that shows tampering.</b> Every recording, gap and event is an entry in a log in which
+    each entry is linked to the one before by a SHA-256 hash chain. Copies of the latest link are written to
+    every archive drive and review drive, so a later change to the log can be detected
+    (<span class="ui">ledger verify</span>).</li>
+<li><b>Gaps are never hidden.</b> Every interruption is recorded with its reason, for example camera lost,
+    planned pause, waiting for motion or computer restarted, including pictures the recording program
+    dropped silently. Pictures lost to damaged camera data are marked. An interrupted recording is never
+    presented as continuous.</li>
+<li><b>Ongoing checks.</b> The stored recordings are hashed again on a rolling basis. A changed or missing
+    file is reported (V-001 and related codes), and there is no way to clear that message.</li>
+<li><b>Time is documented.</b> Times are the moment each picture arrived at the computer, kept in UTC. The
+    log records:
+    <ul>
+    <li>whether Windows' clock was synchronised;</li>
+    <li>the difference between the camera's and the computer's clocks;</li>
+    <li>every clock change.</li>
+    </ul>
+    Recordings made while the clock was changed are flagged.</li>
+<li><b>Who and what are recorded.</b> Each recording run notes the Sentinel and FFmpeg versions. Exports
+    note the person who made them. Administrative steps (setting up a drive, removing recordings, starting a
+    new log) are log entries.</li>
+<li><b>Notes.</b> People at the recorder can write down what happened and why. A saved note cannot be
+    changed or deleted, and notes are part of the diagnostic report.</li>
+<li><b>From testing to real use.</b> One supervised step (<span class="ui">START-A-NEW-RECORDING-LOG</span>)
+    removes test recordings in the supported way. The old log is set aside, never deleted, and the new log's
+    first entry records the step.</li>
+</ul>
+
+<h2>3. Archive drives</h2>
+<ul>
+<li><b>Automatic copies.</b> Every finished recording is copied to an external archive drive about once an
+    hour. Each copy is read back and checked against the original's hash before it counts. Drives carry
+    names (SSD_1, SSD_2, &hellip;) that match their stickers.</li>
+<li><b>Two drives, no interruption.</b> With two archive drives plugged in, copying moves to the second one
+    by itself when the first is full. Recording never writes to a removable drive, so a drive problem never
+    stops recording.</li>
+<li><b>Safe changeover.</b> <span class="ui">Swap and safely remove</span> finishes copying, checks the
+    drive, writes its index, and then names the one drive that may be unplugged. A drive pulled out too
+    early loses nothing: the recordings are still on the computer and copying resumes.</li>
+<li><b>Easy to watch.</b> Each drive has a folder <span class="ui">1 - Watch the recordings</span> with one
+    file per day. Double-clicking it plays the whole day in VLC, hour after hour. Optionally, and off unless
+    switched on, VLC shows the date and time from the recording log at the bottom of the picture. The
+    recordings themselves are not changed for that.</li>
+<li><b>Office transfer without special software.</b> The office copies the whole drive with Windows and
+    checks the copy against the drive's own hash list with one PowerShell command. Only after that is the
+    drive emptied, on the recorder, with <span class="ui">Return to service</span>, and the log records
+    where the recordings went.</li>
+<li><b>Space on the computer.</b> The computer keeps its own copy as long as it has room. When free space
+    falls below a set level (150 GB unless changed), it deletes the oldest recordings first, only as many as
+    needed, and only those already on an archive drive that has been taken away. Each removal is a log
+    entry.</li>
+<li><b>Careful with drives.</b>
+    <ul>
+    <li>Sentinel never formats a drive by itself, and never touches a disk it cannot identify.</li>
+    <li>Setting up a new drive (<span class="ui">Erase and set up&hellip;</span>) needs an administrator and a
+        typed confirmation.</li>
+    <li>A drive that holds Sentinel recordings is never erased.</li>
+    </ul></li>
+</ul>
+
+<h2>4. Giving recordings to reviewers</h2>
+<ul>
+<li><b>Review drives.</b> <span class="ui">Export new recordings</span> writes a review drive with:
+    <ul>
+    <li>the original recordings, unchanged;</li>
+    <li>MP4 copies made from them without re-encoding, which play in any player;</li>
+    <li>a hash list (<span class="ui">SHA256SUMS.txt</span>);</li>
+    <li>a manifest (JSON and CSV);</li>
+    <li>a readable summary of what is covered, every gap with its reason, the motion markers, who made the
+        export, and the recording log's latest link.</li>
+    </ul></li>
+<li><b>Checked before it is done.</b> Every file is read back and compared before the export counts as
+    complete. An export never deletes the recordings on the computer.</li>
+<li><b>Custody.</b> The export's hash and batch number go on the agency's own custody form; Sentinel does
+    not generate one.</li>
+</ul>
+
+<h2>5. The Sentinel window</h2>
+<ul>
+<li><b>Plain words first.</b> Large words at the top say what is happening: <span class="ui">Recording
+    normally</span>, <span class="ui">Watching for motion</span>, <span class="ui">Paused by schedule</span>,
+    <span class="ui">Recording interrupted</span>, <span class="ui">Recording stopped</span>. Below them
+    are alerts, the camera, the last file saved, storage and the archive drive.</li>
+<li><b>Messages with codes.</b> 58 messages in 16 groups, for example R for the camera, A for the archive
+    drive and V for checks. Each has a fixed meaning and urgency, and escalates to &ldquo;Contact technical
+    support and provide diagnostic report&rdquo; when automatic recovery does not succeed.</li>
+<li><b>Diagnostic report</b> in one click, for support. It contains no camera passwords.</li>
+<li><b>Recordings page.</b> A timeline of what was recorded, every gap and its reason, and motion. It does
+    not play video.</li>
+<li><b>Live view</b> of the camera: a still picture every few seconds, taken from the recorder.</li>
+<li><b>Two kinds of user.</b> People at the recorder see status and can lock the computer, write notes and
+    change archive drives. Settings change only after <span class="ui">Unlock settings</span> with a Windows
+    administrator's password. Light and dark appearance.</li>
+<li><b>Built-in user guide</b> (PDF), kept up to date with every version.</li>
+</ul>
+
+<h2>6. Tools for the person who looks after it</h2>
+<table class="grid" width="100%" cellpadding="4">
+<tr><th>Tool</th><th>What it does</th></tr>
+<tr><td>Test connection</td><td>Whether the camera answers, and whether it sends sound.</td></tr>
+<tr><td>Test picture and sound</td><td>Records ten seconds straight from the camera, says what picture and
+    sound arrived and how loud, and plays it. Not kept, not evidence.</td></tr>
+<tr><td>Play the last minute of the recording</td><td>Plays a copy of the last minute of the file being
+    recorded, without waiting for it to be finished. The recording is not changed; the copy is not
+    evidence.</td></tr>
+<tr><td>Motion test</td><td>Shows live what counts as motion, to tune the settings on site.</td></tr>
+<tr><td>ONVIF probe</td><td>Asks the camera the standard ONVIF questions about itself and writes the
+    answers down. It only asks, and changes nothing on the camera.</td></tr>
+<tr><td>Updates</td><td>One file per version, signed (Ed25519) and checked before use. It is installed beside
+    the running version and switched over; if the new version does not work, Sentinel goes back by itself.
+    The previous version can be restored by hand.</td></tr>
+<tr><td>Service install / repair</td><td>Sets Sentinel up as Windows services with locked-down folder
+    permissions, and shows the plan before doing anything.</td></tr>
+<tr><td>Settings history</td><td>Every saved settings change is kept, and the log notes each change.</td></tr>
+<tr><td>Command line</td><td>The main tasks are also <span class="ui">Sentinel.exe</span> commands, for
+    support and scripts.</td></tr>
+<tr><td>Set up in advance</td><td>The computer can be prepared before the camera exists; the camera is
+    added on site.</td></tr>
+</table>
+
+<h2>7. Security and privacy</h2>
+<ul>
+<li><b>Local only.</b> No internet connection is needed or made: no telemetry, no cloud, and no network
+    service that others can connect to. Sentinel only connects out to the camera.</li>
+<li><b>Camera password protected.</b> Kept in a separate file, encrypted with Windows DPAPI, readable only by
+    the recorder and administrators, and removed from every log line, message and report.</li>
+<li><b>Folders locked down</b> when installed as services:
+    <ul>
+    <li>the recorder runs under its own account without administrator rights;</li>
+    <li>people at the recorder can read the status but cannot change or delete recordings.</li>
+    </ul></li>
+<li><b>Nothing hidden.</b> Sentinel runs openly as a normal Windows program and service, and shows that it
+    is recording.</li>
+<li><b>Software.</b> Sentinel is open source (Apache 2.0). It bundles an LGPL build of FFmpeg, with all
+    licences and the source offer included in the program folder.</li>
+</ul>
+
+<h2>8. What it needs</h2>
+<ul>
+<li>A Windows computer (developed and tested on Windows 11): one program folder, started by
+    double-clicking <span class="ui">Sentinel.exe</span>. Nothing else needs to be installed.</li>
+<li>One IP camera with RTSP, on the same network, and a view-only camera account.</li>
+<li>Two or more external drives as archive drives, set up by Sentinel.</li>
+<li>VLC media player wherever recordings are watched.</li>
+<li>Optional: a time server the site allows, so that the computer's clock can be stated as synchronised.</li>
+</ul>
+
+<h2>9. Limits, and what has not been tried</h2>
+<ul>
+<li><b>Not forensically validated.</b> A self-assessment against NIST and SWGDE guidance on preserving digital
+    video lists the controls and what is still open. Validation is the receiving agency's own testing; a
+    bench-test checklist is provided as a starting point.</li>
+<li><b>One camera per computer.</b></li>
+<li><b>Motion recording starts a few seconds after the motion begins.</b> Nothing from before is kept: there is
+    no pre-recording. Slow movement, small objects far away and darkness can be missed. On the main stream's
+    key frames detection is slower; the camera's second stream is recommended.</li>
+<li><b>Sound is converted,</b> and the camera's original sound is not kept. The video is unaffected.</li>
+<li><b>The recording log's hash chain has no secret key.</b> It shows a change to the log, but someone with
+    administrator rights who rewrote the whole log and every copy of its latest link would not be detected.
+    The copies on drives that have left the computer are what make that hard.</li>
+<li><b>Not yet done on the deployed system</b> (at the time of writing):
+    <ul>
+    <li>the full acceptance test (72-hour soak with the real camera, unplugging, power cut, clock step);</li>
+    <li>installing the Windows services, without which the folder protections above are not in force;</li>
+    <li>synchronising the laptop's clock with a time source.</li>
+    </ul></li>
+<li><b>Tested mainly with a simulated camera.</b> The real camera, H.265 and the archive SSDs have been tried
+    only in part. A Linux build exists, but has been tried only under WSL.</li>
+</ul>
+<p class="small">Sentinel 0.3.31. The details behind each point are in the project's documents: user guide;
+docs/03 (recording and storage); docs/04 (drives and export); docs/07 (security); docs/10 (office transfer);
+docs/11 (forensic soundness self-assessment).</p>

@@ -237,6 +237,7 @@ def _loop_supervisor(tmp_path: Path, mode: str, motion: object, runs: int,
     sup.cam_dir = tmp_path / "spool"
     sup._tick = lambda: None
     sup.ledger = SimpleNamespace(switch_open_gap=lambda *a, **k: None, add_event=lambda *a, **k: None)
+    sup.finalizer = SimpleNamespace(submit=lambda _job: None)
     sup.storage = SimpleNamespace(sample=lambda: SimpleNamespace(level=SimpleNamespace(value="ok"), free_bytes=1))
     sup.backoff = Backoff(0.0, 0.0, 0.0)
     sup.audio_guard = AudioGuard("off")              # sound is not what these tests are about
@@ -313,7 +314,11 @@ def test_storage_critical_after_a_pause_ends_the_planned_gap(tmp_path: Path) -> 
         sup.storage = SimpleNamespace(sample=lambda: SimpleNamespace(level=SimpleNamespace(value="critical"),
                                                                      free_bytes=1))
         sup._wait = lambda _s: sup.stop_event.set()  # type: ignore[method-assign]
+        from sentinel.recorder.finalizer import Finalizer
+        sup.finalizer = Finalizer(sup.cfg, led, None, None, None)  # type: ignore[arg-type]
         sup.run_forever()
+        while sup.finalizer.pending():          # the gap switch waits in the finaliser's queue (review 2026-12-10)
+            sup.finalizer._run_job(sup.finalizer._q.get_nowait())
         gaps = [(g["reason"], g["start_utc"], g["end_utc"]) for g in led.gaps("CAM01")]
         assert gaps[0] == ("scheduled_pause", evening, T("06:00:00"))
         assert gaps[1] == ("storage_critical", T("06:00:00"), None)

@@ -15,7 +15,9 @@ no way to clear them.
    touched: the log says so, recording is started again and the command stops;
 3. deletes the recordings on this computer (the storage folder);
 4. empties the archive drives that are plugged in: Sentinel's own folders on them. The drive's marker, and
-   with it its name (SSD_1), stays, so it is still a set-up archive drive;
+   with it its name (SSD_1), stays, so it is still a set-up archive drive. (Review 2026-12-10) A drive that
+   also holds another camera's recordings keeps them: only this camera's folder, playlists and day files are
+   removed from it, and the shared files at its top stay;
 5. starts a new log whose first entry, ``recording_log_started``, says who did this, why, what was removed,
    and where the earlier log is;
 6. starts recording and archive copying again.
@@ -66,6 +68,8 @@ class DrivePlan:
     files: int = 0
     bytes: int = 0
     not_removed: list[str] = field(default_factory=list)
+    targets: list[str] = field(default_factory=list)          # what is removed from it
+    other_cameras: list[str] = field(default_factory=list)    # cameras whose recordings on it are kept
 
 
 @dataclass
@@ -77,6 +81,10 @@ class Plan:
     entries: int = 0                       # events in the log
     chain_seq: int | None = None
     chain_hash: str | None = None
+    # (review 2026-12-10) entry_hash of entry 0 of the log in use, and the logs it said it replaced: written into
+    # the new log, so that their fingerprints still on an archive drive are told from a rebuilt log's.
+    chain_id: str | None = None
+    earlier_logs: list[dict[str, Any]] = field(default_factory=list)
     drive_names: list[str] = field(default_factory=list)      # names given to drives so far (kept in use)
     # 0.3.29: a new recording log was started on this computer before (the log in use began with that step, or
     # a log set aside is in the data folder). What is listed now is then, most likely, real.
@@ -166,7 +174,7 @@ def _old_log_facts(db: Path, plan: Plan) -> None:
         plan.entries = int(led.query("SELECT COUNT(*) FROM events")[0][0] or 0)
         head = led.chain_head()
         if head is not None:
-            plan.chain_seq, plan.chain_hash = head.seq, head.hash
+            plan.chain_seq, plan.chain_hash, plan.chain_id = head.seq, head.hash, head.chain
         names: list[str] = []
         for r in led.query("SELECT detail FROM events WHERE category='drives' AND code IN ('drive_prepared', "
                            f"'drive_renamed', '{NAME_CARRIED}') ORDER BY event_id"):
@@ -178,6 +186,7 @@ def _old_log_facts(db: Path, plan: Plan) -> None:
                 if isinstance(d, dict) and d.get(key) and str(d[key]) not in names:
                     names.append(str(d[key]))
         plan.drive_names = names
+        plan.earlier_logs = []                  # counted again when the log is closed: never twice
         for r in led.query("SELECT ts_utc, detail FROM events WHERE code='recording_log_started' "
                            "ORDER BY event_id LIMIT 1"):
             plan.earlier_start_utc = str(r[0])
@@ -185,7 +194,12 @@ def _old_log_facts(db: Path, plan: Plan) -> None:
                 d = json.loads(r[1] or "{}")
                 plan.earlier_start_who = str(d.get("who") or "") or None if isinstance(d, dict) else None
             except ValueError:
-                pass
+                d = None
+            if isinstance(d, dict):
+                earlier = d.get("earlier_logs")
+                for prev in [d.get("previous_log"), *(earlier if isinstance(earlier, list) else [])]:
+                    if isinstance(prev, dict) and (prev.get("chain") or prev.get("chain_seq") is not None):
+                        plan.earlier_logs.append({k: prev.get(k) for k in ("chain", "chain_seq", "chain_hash")})
     finally:
         led.close()
 
@@ -232,14 +246,38 @@ def survey(cfg: AppConfig, *, locator: Any = None, empty_drives: bool = True,
                 continue
         d = DrivePlan(root=str(root), label=str(t.label or "unnamed archive drive"),
                       drive_uuid=str(t.identity.get("drive_uuid") or ""))
-        for name in DRIVE_ENTRIES:
-            p = root / name
-            if p.exists():
-                n, size = _tree(p)
-                d.files += n
-                d.bytes += size
+        targets, d.other_cameras = drive_targets(root, cfg.camera.id)
+        for p in targets:
+            n, size = _tree(p)
+            d.files += n
+            d.bytes += size
+        d.targets = [str(p) for p in targets]
         plan.drives.append(d)
     return plan
+
+
+def drive_targets(root: Path, camera_id: str) -> tuple[list[Path], list[str]]:
+    """What emptying the archive drive at ``root`` removes for this camera, and the other cameras whose
+    recordings on it are kept (review 2026-12-10: every camera folder used to be removed). A drive used by this
+    camera alone loses all of Sentinel's things on it, as before."""
+    top = root / layout.ROOT
+    mine = layout.safe(camera_id)
+    try:
+        others = sorted(c.name for c in top.iterdir() if c.is_dir() and not c.is_symlink() and c.name != mine)
+    except OSError:
+        others = []
+    if not others:
+        return [root / n for n in DRIVE_ENTRIES if (root / n).exists() or (root / n).is_symlink()], []
+    targets = [top / mine] if (top / mine).exists() else []
+    watch = root / layout.WATCH_DIR
+    try:
+        targets += sorted(p for p in watch.iterdir() if p.is_file() and p.name.endswith(layout.playlist_name_end(camera_id)))
+    except OSError:
+        pass
+    clock = root / layout.clock_dir(camera_id)
+    if clock.exists():
+        targets.append(clock)
+    return targets, others
 
 
 def _gb(n: int) -> str:
@@ -289,7 +327,9 @@ def describe(plan: Plan, cfg: AppConfig) -> list[str]:
             f"      {cfg.spool_path}"]
     if plan.drives:
         out.append("3. These archive drives are plugged in and are EMPTIED (they keep their names):")
-        out += [f"      {d.label}: {d.files} file(s), {_gb(d.bytes)}" for d in plan.drives]
+        out += [f"      {d.label}: {d.files} file(s), {_gb(d.bytes)}" +
+                (f" of camera {cfg.camera.id}; the recordings of {', '.join(d.other_cameras)} on it are KEPT"
+                 if d.other_cameras else "") for d in plan.drives]
     else:
         out.append("3. No archive drive is plugged in, so no drive is emptied.")
     for s in plan.skipped_drives:
@@ -425,7 +465,7 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
             finally:
                 led.close()
             if head is not None:
-                plan.chain_seq, plan.chain_hash = head.seq, head.hash
+                plan.chain_seq, plan.chain_hash, plan.chain_id = head.seq, head.hash, head.chain
             try:
                 _set_log_aside(db, dest)
             except OSError as exc:
@@ -484,8 +524,8 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
         for d in plan.drives:
             say(f"Emptying archive drive {d.label}...")
             try:
-                for name in DRIVE_ENTRIES:
-                    p = Path(d.root) / name
+                for target in d.targets:
+                    p = Path(target)
                     if p.exists() or p.is_symlink():
                         d.not_removed += _remove(p)
             except Exception as exc:  # noqa: BLE001 - see above
@@ -506,7 +546,8 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
                           "A new recording log was started; the earlier one was closed and set aside",
                           {"who": who, "windows_user": user, "reason": reason, "app_version": __version__,
                            "previous_log": {"set_aside_to": set_aside, "chain_seq": plan.chain_seq,
-                                            "chain_hash": plan.chain_hash, "recordings": plan.recordings,
+                                            "chain_hash": plan.chain_hash, "chain": plan.chain_id,
+                                            "recordings": plan.recordings,
                                             "first_start_utc": plan.first_start_utc,
                                             "last_end_utc": plan.last_end_utc, "entries": plan.entries},
                            "removed_from_this_computer": {"files": plan.spool_files, "bytes": plan.spool_bytes,
@@ -514,10 +555,14 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
                                                           "not_removed_count": len(not_removed)},
                            "archive_drives_emptied": [{"label": d.label, "drive_uuid": d.drive_uuid,
                                                        "files": d.files, "bytes": d.bytes,
+                                                       "other_cameras_kept": d.other_cameras,
                                                        "not_removed": d.not_removed[:50],
                                                        "not_removed_count": len(d.not_removed)}
                                                       for d in plan.drives],
                            "archive_drives_not_emptied": plan.skipped_drives, "left_in_place": left,
+                           # the logs the earlier one replaced, so their fingerprints on a drive that was not
+                           # plugged in are still recognised (ledgerchain._Verifier._linked)
+                           "earlier_logs": plan.earlier_logs[:50],
                            # 0.3.29: said in so many words when this was not the first time on this computer
                            "done_before_on_this_computer": (
                                {"earlier_start_utc": plan.earlier_start_utc, "earlier_start_who": plan.earlier_start_who,

@@ -11,6 +11,7 @@ import pytest
 from gui_support import base_measurements
 from sentinel.clock import parse_iso_utc
 from sentinel.db import Ledger
+from sentinel.recorder.finalizer import Finalizer
 from sentinel.recorder.supervisor import LiveState, RecordingSupervisor
 from sentinel.service import seal_age
 from sentinel.status import evaluate
@@ -74,7 +75,15 @@ def _supervisor(ledger: Ledger, wall: float, pause: object = None) -> RecordingS
     sup.clock = SimpleNamespace(wall=lambda: wall, mono=lambda: 0.0)
     sup.live, sup.stop_event, sup._first_attempt = LiveState(), threading.Event(), True
     sup._pause_reason = lambda: pause  # type: ignore[method-assign]
+    # Review 2026-12-10: the change of gap reason goes through the finaliser's queue (GapSwitchJob); the real
+    # finaliser, not started, run to the end of its queue by _drain.
+    sup.finalizer = Finalizer(sup.cfg, ledger, None, None, None)  # type: ignore[arg-type]
     return sup
+
+
+def _drain(sup: RecordingSupervisor) -> None:
+    while sup.finalizer.pending():
+        sup.finalizer._run_job(sup.finalizer._q.get_nowait())
 
 
 def test_recorder_restarted_during_a_pause_records_the_time_it_was_not_running(ledger: Ledger) -> None:
@@ -86,7 +95,9 @@ def test_recorder_restarted_during_a_pause_records_the_time_it_was_not_running(l
     ledger.add_event("audit", "recorder", "service_start", "started")
     from sentinel.models import RunEndReason
 
-    _supervisor(ledger, parse_iso_utc(T("23:00:00")), RunEndReason.SCHEDULED_PAUSE)._reconcile_gap_at_start()
+    sup = _supervisor(ledger, parse_iso_utc(T("23:00:00")), RunEndReason.SCHEDULED_PAUSE)
+    sup._reconcile_gap_at_start()
+    _drain(sup)
     assert _gaps(ledger) == [("scheduled_pause", T("20:00:00"), T("22:00:00")),
                              ("recorder_not_running", T("22:00:00"), T("23:00:00")),
                              ("scheduled_pause", T("23:00:00"), None)]

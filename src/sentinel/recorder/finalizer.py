@@ -54,6 +54,20 @@ class GapJob:
     detail: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class GapSwitchJob:
+    """The reason for not recording changed at ``at_utc`` (Ledger.switch_open_gap). Review 2026-12-10: done by the
+    supervisor at once, it ran ahead of the files and gaps still queued here. The open gap it ended could then be
+    an earlier run's, which ended only after footage that was still waiting to be sealed: that footage was
+    logged as a planned gap, and the next gap ended before it began (a false clock change). In this queue it
+    is done only after everything that happened before it."""
+    camera_id: str
+    at_utc: str
+    new_reason: str | None
+    basis: str
+    from_reasons: frozenset[str] = frozenset()
+
+
 _STOP = object()
 
 
@@ -81,7 +95,10 @@ class Finalizer:
     def _key(job: SegmentJob | GapJob) -> str:
         return job.segment_id if isinstance(job, SegmentJob) else f"gap:{job.run_id}"
 
-    def submit(self, job: SegmentJob | GapJob) -> None:
+    def submit(self, job: SegmentJob | GapJob | GapSwitchJob) -> None:
+        if isinstance(job, GapSwitchJob):              # each one counts, in order: never merged
+            self._q.put(job)
+            return
         with self._qlock:
             if self._key(job) in self._queued:
                 return
@@ -135,6 +152,8 @@ class Finalizer:
                 self.process_segment(job.segment_id, job.kind)
             elif isinstance(job, GapJob):
                 self.process_gap(job)
+            elif isinstance(job, GapSwitchJob):
+                self.ledger.switch_open_gap(job.camera_id, job.at_utc, job.new_reason, job.basis, job.from_reasons)
         except Exception as exc:  # keep the worker alive; surface the failure loudly
             msg = f"{type(exc).__name__}: {exc}"
             log.exception("finalizer job failed: %r", job)

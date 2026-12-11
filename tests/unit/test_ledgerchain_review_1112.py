@@ -91,7 +91,9 @@ def test_another_cameras_log_on_a_shared_drive_is_not_reported_altered(tmp_path:
 
 
 def test_a_drive_reused_after_a_fresh_installation_is_not_reported_altered(tmp_path: Path) -> None:
-    """Old (pre-fix) lines written before this log was started, plus this log's own head."""
+    """Old (pre-fix) lines written before this log was started, plus this log's own head. Review 2026-12-10:
+    no longer only a note, because a log rebuilt from its first entry looks the same; NOT CONFIRMED (exit 2),
+    still never ALTERED (test_review_2026_12_10)."""
     led = _ledger(tmp_path / "sentinel.db")
     drive = tmp_path / "drive"
     log_path = drive / layout.chain_heads_path("CAM01")
@@ -102,9 +104,9 @@ def test_a_drive_reused_after_a_fresh_installation_is_not_reported_altered(tmp_p
     found, _ = lc.anchors_from(drive)
     rep = lc.verify_ledger(tmp_path / "sentinel.db", anchors=found, use_local_anchors=False,
                            drives=[str(drive)], camera_id="CAM01")
-    assert rep.ok and not rep.unconfirmed, rep.render_text()
+    assert rep.ok and {f.code for f in rep.unconfirmed} == {"anchor_mismatch", "log_truncated"}, rep.render_text()
     assert rep.drive_anchors_compared[str(drive)] == 1
-    assert any("before this log was started" in n for n in rep.notes)
+    assert lc.exit_status(rep) == 2 and "ALTERED" not in rep.render_text()
 
 
 def test_another_logs_fingerprint_saved_after_this_log_started_is_not_confirmed(tmp_path: Path) -> None:

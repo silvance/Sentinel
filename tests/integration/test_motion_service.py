@@ -298,3 +298,46 @@ def test_a_detector_without_pictures_is_reported_without_a_schedule(tmp_path: Pa
         finally:
             h.stop()
     assert {r["end_reason"] for r in h.runs()} == {"graceful_stop"}   # the recording itself never stopped
+
+
+def test_back_to_back_recordings_while_files_are_still_being_sealed(tmp_path: Path, monkeypatch) -> None:
+    """Review 2026-12-10. Sealing a file takes a while (an hour-long file is read in full). A recording that
+    starts while the files of the one before are still being sealed changed the gap reason at once, ahead of
+    those files: the earlier run's motion gap was ended at the third recording's start, so it spanned the
+    second recording's footage, and the next gap ended before it began (negative, "clock changed"). The change
+    now waits its turn in the same queue as the files."""
+    from sentinel.recorder.finalizer import Finalizer
+
+    slow, delayed = Finalizer.process_segment, set()
+
+    def process_segment(self, segment_id, kind):  # noqa: ANN001, ANN202
+        run = self.ledger.get_segment(segment_id)["run_id"]
+        if run not in delayed:                        # the first file of each recording: as long as an hour's
+            delayed.add(run)
+            time.sleep(15.0)
+        return slow(self, segment_id, kind)
+
+    monkeypatch.setattr(Finalizer, "process_segment", process_segment)
+    # Start-up recording to ~11 s; motion at 20 s records to ~31 s; motion at 34 s starts the third recording
+    # while the second one's files still wait to be sealed and the first one's gap is already open.
+    with SimulatedCamera(fps=15, motion=[(20, 21), (34, 35)]) as cam:
+        h = Harness(tmp_path, cam.url, schedule=MOTION_ALWAYS,
+                    motion={"keep_recording_s": KEEP, "min_frames": 2}).start()
+        try:
+            wait_for(lambda: len(h.runs()) == 3, 60, what="the third recording")
+            wait_for(lambda: h.runs()[2]["end_reason"] == "motion_idle", 40, what="the third recording ended")
+            wait_for(lambda: not h.q("SELECT 1 FROM segments WHERE state='ACTIVE' OR state='CLOSED'")
+                     and len([g for g in h.gaps() if g["reason"] == "motion_idle"]) == 3, 90,
+                     what="everything sealed")
+        finally:
+            h.stop()
+    segs = [s for s in h.segments() if s["start_utc"] and s["end_utc"]]
+    assert len({s["run_id"] for s in segs}) == 3
+    for g in h.gaps():
+        assert not g["clock_anomaly"], g
+        if g["end_utc"] is None:
+            continue
+        start, end = parse_iso_utc(g["start_utc"]), parse_iso_utc(g["end_utc"])
+        assert end >= start, g                                             # never a negative gap
+        for s in segs:                                                     # and never over footage
+            assert end <= parse_iso_utc(s["start_utc"]) + 0.5 or start >= parse_iso_utc(s["end_utc"]) - 0.5, (g, s)

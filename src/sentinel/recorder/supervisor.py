@@ -44,7 +44,7 @@ from ..platform.base import Platform
 from ..storage.monitor import StorageMonitor
 from . import audio as audio_mod
 from .ffmpeg_cmd import SEGMENT_LIST_NAME, build_record_argv, redacted_command
-from .finalizer import Finalizer, GapJob, SegmentJob
+from .finalizer import Finalizer, GapJob, GapSwitchJob, SegmentJob
 from .progress import ProgressParser
 from .segment_list import SegmentEntry, SegmentListReader, on_one_timeline
 from .timebase import (RELABEL_EVENT, TIME_METHOD, ClockStepDetector, DriftTracker, RunTimebase, StreamRelabel,
@@ -344,10 +344,13 @@ class RecordingSupervisor:
     def _switch_gap(self, new_reason: str | None, basis: str, from_reasons: frozenset[str] = frozenset(),
                     at_epoch: float | None = None) -> None:
         """Record in the ledger that the reason for not recording changed now (review 2026-11-10:
-        a camera outage after a pause was otherwise exported as "planned"). Never blocks recording."""
+        a camera outage after a pause was otherwise exported as "planned"). Never blocks recording.
+        Review 2026-12-10: through the finaliser's queue, so that it comes after the files and gaps of the
+        runs before it (GapSwitchJob); the time is taken now."""
         try:
-            self.ledger.switch_open_gap(self.cfg.camera.id, iso_utc(self.clock.wall() if at_epoch is None else at_epoch),
-                                        new_reason, basis, from_reasons)
+            self.finalizer.submit(GapSwitchJob(self.cfg.camera.id,
+                                               iso_utc(self.clock.wall() if at_epoch is None else at_epoch),
+                                               new_reason, basis, from_reasons))
         except Exception:
             log.exception("could not record the change of gap reason (%s)", basis)
 

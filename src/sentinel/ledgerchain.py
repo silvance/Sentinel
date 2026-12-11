@@ -1008,6 +1008,10 @@ class _Verifier:
         self.broken = False
         self.genesis: tuple[str, str] | None = None             # (entry_hash, utc) of entry 0: this log's identity
         self.set_aside: dict[tuple[str, str], int] = {}          # (drive, why) -> drive fingerprints not compared
+        # (review 2026-12-10) earlier logs this log says it replaced (recording_log_started), and drive
+        # fingerprints without a log name that did not match: decided once the whole chain has been read.
+        self.links: list[dict[str, Any]] = []
+        self.unlabelled: list[tuple[Anchor, int, str, str]] = []
 
     # ---------------------------------------------------------------- helpers
     @contextmanager
@@ -1036,12 +1040,50 @@ class _Verifier:
     # not compared is ever counted as confirming the log, and a log rebuilt from its first entry is never
     # reported INTACT on the strength of a drive:
     #   * a fingerprint naming THIS log, or any fingerprint kept on this computer: compared as always;
-    #   * a fingerprint naming another log: not compared. Saved before this log was started, or found under
-    #     another camera's folder / manifest -> a note (earlier installation, another computer); otherwise
-    #     NOT CONFIRMED (exit 2): this computer's own older fingerprints name another log only if the log
-    #     was rebuilt from its first entry;
-    #   * an older drive fingerprint (no log named) that does not match: saved before this log was started,
-    #     or another camera's -> a note; otherwise NOT CONFIRMED (another computer, or the log was rewritten).
+    #   * a fingerprint naming another log: not compared. Found under another camera's folder / manifest, or
+    #     of an earlier log this log records replacing ("Start a new recording log": recording_log_started,
+    #     previous_log / earlier_logs) -> a note; otherwise NOT CONFIRMED (exit 2);
+    #   * an older drive fingerprint (no log named) that does not match: another camera's, or saved before
+    #     this log replaced an earlier one and not past that log's last entry -> a note; otherwise NOT
+    #     CONFIRMED (another computer, or the log was rewritten).
+    # Review 2026-12-10: fingerprints of another log saved BEFORE this log was started used to be only a note
+    # ("an earlier installation"). A log whose chain was emptied and rebuilt by the recorder then passed as
+    # INTACT against the very drive that held its true fingerprints. Such fingerprints now count only when this
+    # log itself says which log it replaced; an earlier installation that used the same drive is NOT CONFIRMED.
+    def _note_link(self, data: dict[str, Any], utc: str) -> None:
+        try:
+            detail = json.loads(data.get("detail") or "{}")
+        except (TypeError, ValueError):
+            return
+        if not isinstance(detail, dict):
+            return
+        earlier = detail.get("earlier_logs")
+        for prev in [detail.get("previous_log"), *(earlier if isinstance(earlier, list) else [])]:
+            if not isinstance(prev, dict):
+                continue
+            chain = prev.get("chain") if re.fullmatch(r"[0-9a-f]{64}", str(prev.get("chain"))) else None
+            seq = prev.get("chain_seq") if type(prev.get("chain_seq")) is int else None
+            if chain is not None or seq is not None:
+                self.links.append({"chain": chain, "seq": seq, "utc": utc})
+
+    def _linked(self, a: Anchor) -> bool:
+        """``a`` is a fingerprint of an earlier log that this log records replacing."""
+        for link in self.links:
+            if a.chain is not None and link["chain"] is not None:
+                if a.chain == link["chain"]:
+                    return True
+                continue
+            # The link or the fingerprint does not name its log (written before either carried the name): it
+            # fits if it was saved before this log replaced that one and is not past that log's last entry.
+            if link["seq"] is None or a.seq > link["seq"] or not a.anchored_utc:
+                continue
+            try:
+                if parse_iso_utc(a.anchored_utc) <= parse_iso_utc(link["utc"]):
+                    return True
+            except (ValueError, TypeError, OverflowError):
+                continue
+        return False
+
     def _other_log(self, a: Anchor) -> bool:
         return a.drive is not None and a.chain is not None and self.genesis is not None and a.chain != self.genesis[0]
 
@@ -1069,13 +1111,10 @@ class _Verifier:
     def anchor_problem(self, a: Anchor, pos: int, code: str, msg: str) -> None:
         """A saved fingerprint of the log that does not fit it (mismatch or a longer log)."""
         if a.drive is not None and a.chain is None:
-            if self._before_this_log(a) or self._other_camera(a):
-                self._set_aside(a, "earlier" if self._before_this_log(a) else "camera")
-                return
-            self.rep.unconfirmed.append(Finding(pos, code, msg + " This fingerprint was saved by an older version that "
-                                                "did not record which recording log it belongs to: it may come from "
-                                                "another recording computer or an earlier installation, or the log was "
-                                                "rewritten."))
+            if self._other_camera(a):
+                self._set_aside(a, "camera")
+            else:
+                self.unlabelled.append((a, pos, code, msg))      # decided in other_log_anchors
             return
         self._drive_compared(a)
         self.find(pos, code, msg)
@@ -1083,17 +1122,32 @@ class _Verifier:
     def other_log_anchors(self) -> None:
         for a in self.anchors:
             if self._other_log(a):
-                self._set_aside(a, "earlier" if self._before_this_log(a) else
-                                "camera" if self._other_camera(a) else "later")
+                self._set_aside(a, "camera" if self._other_camera(a) else "previous" if self._linked(a) else
+                                "earlier" if self._before_this_log(a) else "later")
+        for a, pos, code, msg in self.unlabelled:
+            if self._linked(a):
+                self._set_aside(a, "previous")
+            else:
+                self.rep.unconfirmed.append(Finding(pos, code, msg + " This fingerprint was saved by an older version "
+                                                    "that did not record which recording log it belongs to: it may come "
+                                                    "from another recording computer or an earlier installation, or "
+                                                    "the log was rewritten."))
         started = self.genesis[1] if self.genesis else "?"
         for (drive, why), n in sorted(self.set_aside.items()):
-            if why == "earlier":
-                self.rep.notes.append(f"{n} saved fingerprint(s) on {drive} belong to another recording log saved "
-                                      f"before this log was started ({started}): an earlier installation or another "
-                                      "computer. They were not compared.")
+            if why == "previous":
+                self.rep.notes.append(f"{n} saved fingerprint(s) on {drive} belong to an earlier recording log that "
+                                      "this log records replacing (Start a new recording log). They were not "
+                                      "compared.")
             elif why == "camera":
                 self.rep.notes.append(f"{n} saved fingerprint(s) on {drive} belong to the recording log of another "
                                       f"camera (not {self.camera_id}). They were not compared.")
+            elif why == "earlier":
+                self.rep.unconfirmed.append(Finding(None, "anchor_other_log",
+                                                    f"{n} saved fingerprint(s) on {drive} belong to a different "
+                                                    f"recording log of this camera, saved before this log was started "
+                                                    f"({started}), and this log does not record replacing it: either "
+                                                    "an earlier installation used this drive, or this log was rebuilt "
+                                                    "from its first entry. They could not be compared."))
             else:
                 self.rep.unconfirmed.append(Finding(None, "anchor_other_log",
                                                     f"{n} saved fingerprint(s) on {drive} belong to a different "
@@ -1204,6 +1258,8 @@ class _Verifier:
                     # (review 2026-11-12) a value of a type the recorder never writes: a finding, never a crash
                     self.find(seq, "illegal_entry", f"Log entry {seq} holds values of a kind the recording software "
                                                     f"never writes ({type(exc).__name__}).")
+                if kind == "event" and isinstance(data, dict) and data.get("code") == "recording_log_started":
+                    self._note_link(data, str(rec["utc"]))       # written as it happened, never adopted
                 for a in by_seq.get(seq, []):
                     if self._other_log(a):
                         continue                                  # another recording log: see other_log_anchors

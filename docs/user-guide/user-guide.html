@@ -239,6 +239,20 @@ versions.</p>
 
 <h2 style="page-break-before: always">8. What changed</h2>
 <p>Changes that matter to the people who use the recorder, newest first.</p>
+<h3>0.3.32</h3>
+<ul>
+<li>For the person who looks after the system: an update whose new program cannot be started at all now goes
+    back to the version installed before by itself. Before, it stopped half way, and recording stayed off.</li>
+<li>For the person who looks after the system: <b class="ui">Start a new recording log</b> on an archive drive
+    that also holds another camera's recordings now empties only this camera's part of it. It says which
+    cameras' recordings are kept.</li>
+<li>For the office: the recording-log check against an archive drive is stricter. It no longer says
+    <b>INTACT</b> for a log that was rebuilt from its first entry. A drive used before a fresh installation of
+    Sentinel now gives <b>NOT CONFIRMED</b> rather than a note. A drive emptied by a new recording log is
+    recognised as before.</li>
+<li>Recordings made back to back while earlier files are still being sealed are no longer logged as a gap
+    in the recording log, the timeline or the export summary.</li>
+</ul>
 <h3>0.3.31</h3>
 <ul>
 <li>Outside the recording hours, the recorder now records for a short while each time it starts, and each

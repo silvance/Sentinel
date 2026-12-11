@@ -635,6 +635,19 @@ function End-Update {{
   Remove-Item -LiteralPath $state -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath $pidf -Force -ErrorAction SilentlyContinue
 }}
+# Review 2026-12-10: with $ErrorActionPreference = 'Stop', a Sentinel.exe that could not be started at all
+# (damaged, blocked by the antivirus) ended this script on the spot: no going back, and recording stayed off.
+# Every call to it goes through here; 9009 = it could not be started.
+function Run-Sentinel {{
+  try {{
+    & $exe @args | Out-Host
+    if ($null -eq $LASTEXITCODE) {{ return 1 }}
+    return $LASTEXITCODE
+  }} catch {{
+    Say ('Sentinel.exe could not be started: ' + $_.Exception.Message)
+    return 9009
+  }}
+}}
 function Stop-Services {{
   $rev = @($services); [array]::Reverse($rev)          # the archive copier first, then the recorder
   foreach ($s in $rev) {{ if ($s) {{ try {{ $null = & sc.exe stop $s }} catch {{}} }} }}
@@ -668,7 +681,7 @@ $deadline = (Get-Date).AddSeconds(60)
 while (@(Recorders).Count -gt 0 -and (Get-Date) -lt $deadline) {{ Start-Sleep -Seconds 1 }}
 if (@(Recorders).Count -gt 0) {{
   Say 'The recorder is still running; this is cancelled and recording continues on the installed version.'
-  & $exe update restart --state $state --outcome aborted --reason 'the recorder did not stop'
+  $null = Run-Sentinel update restart --state $state --outcome aborted --reason 'the recorder did not stop'
   {"Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue" if p.action == "update"
    else "# (no update file: $staged is the folder kept beside the program folder; it stays)"}
   End-Update
@@ -695,13 +708,12 @@ try {{
   if ((Test-Path -LiteralPath $prevOld) -and -not (Test-Path -LiteralPath $prev)) {{ Move-Item -LiteralPath $prevOld -Destination $prev }}
   if (Test-Path -LiteralPath $hold) {{ Move-Item -LiteralPath $hold -Destination $staged -ErrorAction SilentlyContinue }}
   Fail-Plain ('The program folders could not be swapped: ' + $_.Exception.Message + '. The installed version is unchanged.')
-  & $exe update restart --state $state --outcome aborted --reason 'the program folders could not be swapped'
+  $null = Run-Sentinel update restart --state $state --outcome aborted --reason 'the program folders could not be swapped'
   End-Update
   Start-Sleep -Seconds 10; exit 1
 }}
 Say {_ps(f"Checking Sentinel {p.to_version}...")}
-& $exe update finish --state $state
-$rc = $LASTEXITCODE
+$rc = Run-Sentinel update finish --state $state
 if ($rc -ne 0) {{
   Say 'The check failed; going back to the version that was installed before.'
   # Review 2026-11-12: a service the new version started (or that Windows restarts after it failed) runs from
@@ -739,7 +751,11 @@ if ($rc -ne 0) {{
   if (Test-Path -LiteralPath $prevOld) {{
     try {{ Move-Item -LiteralPath $prevOld -Destination $prev }} catch {{ Say ('Note: ' + $_.Exception.Message) }}
   }}
-  & $exe update restart --state $state --outcome rolled_back --reason 'the new version did not pass its check'
+  $whyBack = if ($rc -eq 9009) {{ 'the new version could not be started' }} else {{ 'the new version did not pass its check' }}
+  if ((Run-Sentinel update restart --state $state --outcome rolled_back --reason $whyBack) -eq 9009) {{
+    Fail-Plain ('Went back to the version installed before, but it could not be started either. Call technical support.')
+    foreach ($s in $services) {{ try {{ $null = & sc.exe start $s }} catch {{}} }}
+  }}
 }} else {{
   if (Test-Path -LiteralPath $prevOld) {{ Remove-Item -LiteralPath $prevOld -Recurse -Force -ErrorAction SilentlyContinue }}
   Say 'Done.'
