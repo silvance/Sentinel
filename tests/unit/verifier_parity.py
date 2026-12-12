@@ -85,7 +85,8 @@ def assert_both(db: Path, exit_v: int, code: str | None = None, position: Any = 
                 sentinel_exit: int | None = None, codes: set[str] | None = None, **kw: Any
                 ) -> tuple[lc.VerifyReport, dict[str, Any]]:
     """Both checkers give ``exit_v`` (the verifier's exit status; Sentinel's mapped by S_TO_V_EXIT). When ALTERED:
-    the same first problem (``code``, ``position``) in both. ``codes``: codes both must report (verifier names)."""
+    the same first position in both, the same codes found there, and ``code`` among them (and ``position``, if
+    given). ``codes``: codes both must report anywhere (verifier names)."""
     s_exit, rep = run_sentinel(db, **kw)
     v_exit, doc = run_verifier(db, **kw)
     if sentinel_exit is not None:
@@ -93,14 +94,19 @@ def assert_both(db: Path, exit_v: int, code: str | None = None, position: Any = 
     assert S_TO_V_EXIT[s_exit] == exit_v, "Sentinel:\n" + rep.render_text()
     assert v_exit == exit_v, ("verifier", doc["problems"], doc["not_checked"])
     if exit_v == ALTERED:
+        # docs/12 s10: the first problem is the lowest position; the order of findings with the same position is
+        # informative, so the SETS of codes found at that position are compared.
         first = doc["first_problem"]
         assert rep.first is not None
         assert first["position"] == rep.first.position, (first, rep.first)
-        assert first["code"] == V_CODE.get(rep.first.code, rep.first.code), (first, rep.first)
+        pos = first["position"]
+        at_v = {p["code"] for p in doc["problems"] if p.get("position") == pos}
+        at_s = {V_CODE.get(f.code, f.code) for f in rep.findings if f.position == pos}
+        assert at_v == at_s, ("verifier", at_v, "Sentinel", at_s)
         if code is not None:
-            assert first["code"] == V_CODE.get(code, code), first
+            assert V_CODE.get(code, code) in at_v, (code, at_v)
         if position != "any":
-            assert first["position"] == position, first
+            assert pos == position, first
     if codes:
         assert codes <= s_codes(rep), ("Sentinel", s_codes(rep))
         assert codes <= v_codes(doc), ("verifier", v_codes(doc))

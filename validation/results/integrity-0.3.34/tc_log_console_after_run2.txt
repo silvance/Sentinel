@@ -1,0 +1,28 @@
+TC-LOG-01  genuine log, no head                                       S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-02  genuine log, local heads                                   S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-03  genuine log against archive + review drive                 S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-04  edited row (sealed SHA-256)                                S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-05  edited uncovered bookkeeping column                        S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-06  edited entry, hashes left                                  S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-07  edited entry, own hash recomputed                          S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-08  deleted entry                                              S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-09  reordered entries                                          S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-10  truncated chain (rows left), no head                       S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-11  truncated chain (rows left), drive heads                   S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-12  clean truncation (entries and rows), no head               S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-13  clean truncation, drive heads                              S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-14  chain rebuilt, NO external head                            S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-15  chain rebuilt, local heads still beside the database       S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-16  chain rebuilt, drive heads                                 S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-17  chain rebuilt from a new entry 0, drive heads              S=NOT CONFIRMED  V=NOT CONFIRMED  std=ALTERED        ok/ok/ok
+TC-LOG-18  row edit laundered by an appended well-formed entry        S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-19  row added outside the recorder                             S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-20  row deleted                                                S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-21  look-up column edited                                      S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-22  appended entry for a table that is not covered             S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-23  appended entry whose kind is not listed for its table      S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-24  appended protection_gap with data null                     S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-25  open gap attempts 1 -> true -> 1                           S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-26  open gap detail member 0 -> false with a note              S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-27  entry data with an extra member, then the true snapshot    S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-28  sealed file on the recording computer changed (one bit), - S=ALTERED        V=CONSISTENT     std=ALTERED        ok/ok/ok
