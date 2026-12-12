@@ -211,7 +211,11 @@ def check_drive(root: Path, ledger: Ledger, drive_id: str, complete: bool = True
         p = root / r["path"]
         assert p.is_file(), f"claimed file missing: {r['path']}"
         assert sha_file(p) == r["sha256"], f"claimed file content differs: {r['path']}"
-        assert r["sha256"] == (r["fsealed"] if r["kind"] == layout.KIND_FRAMEHASH else r["sealed"])
+        if r["kind"] == layout.KIND_AUDIO:          # a native sound file kept with the segment (native sound, 2026-12-11)
+            assert ledger.query("SELECT 1 FROM audio_files WHERE segment_id=? AND sha256=?",
+                                (r["segment_id"], r["sha256"])), r["path"]
+        else:
+            assert r["sha256"] == (r["fsealed"] if r["kind"] == layout.KIND_FRAMEHASH else r["sealed"])
         assert not r["path"].endswith(PARTIAL)
         have[r["path"]] = r["sha256"]
     names = layout.index_files(camera)

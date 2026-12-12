@@ -3,7 +3,7 @@
 The recorder never re-encodes the video: ``-c copy`` into the segment muxer with MPEG-TS segments.
 
 With sound switched on, the same FFmpeg process also writes the camera's own sound, unchanged (``-c:a copy``),
-into a second series of files: Matroska sound files beside the video files (0.3.33, "native sound";
+into a second series of files: Matroska sound files beside the video files ("native sound", 2026-12-11;
 docs/branches/audio-recording.md). The video files do not change.
 """
 

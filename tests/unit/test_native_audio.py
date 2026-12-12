@@ -1,4 +1,4 @@
-"""Native camera sound kept unchanged (0.3.33): the parts that need no camera.
+"""Native camera sound kept unchanged (native sound, 2026-12-11): the parts that need no camera.
 
 * the G.711 ground truth the test cameras send (encoders against the reference points of ITU-T G.711);
 * Sentinel's own Matroska reader, on files built here byte by byte (finished, written live, cut off mid-block);
@@ -284,7 +284,7 @@ def test_only_entries_for_native_sound_are_format_2(tmp_path: Path) -> None:
     assert lc.entry_format("audio_files") == 2 and lc.entry_format(None) == 1 and lc.entry_format("segments") == 1
     rep = lc.verify_ledger(cfg.data_path / "sentinel.db")
     assert rep.ok and not rep.unconfirmed and not rep.faults, rep.render_text()
-    # A log in which no native sound was recorded has only format-1 entries, as before 0.3.33.
+    # A log in which no native sound was recorded has only format-1 entries, as before chain format 2.
     other = make_config(tmp_path / "plain")
     plain = Ledger(other.data_path / "sentinel.db")
     _run(plain)
@@ -452,3 +452,75 @@ def test_the_independent_verifier_reads_format_2_and_agrees_with_sentinel(tmp_pa
     code, _rep, doc = assert_ledgers_agree(db2)
     assert code == 1 and "record_altered" in {p["code"] for p in doc["problems"]}
     assert verify("ledger", db2)[1]["problems"][0]["message"].count("native sound file") == 1
+
+
+# ---------------------------------------------------------------------- archive drives and the retention rule
+def _sound_for(cfg: Any, led: Ledger, run_id: str, seqs: list[int]) -> list[str]:
+    """Native sound files numbered ``seqs`` in a synthetic run, sealed by the finaliser as the recorder seals
+    them (each goes with the run's video file of the same number, else the last one before it)."""
+    fin = Finalizer(cfg, led, get_platform(), None, None)      # type: ignore[arg-type]
+    out = []
+    for seq in seqs:
+        name = f"aud_{seq:06d}.mka"
+        (cfg.spool_path / led.get_run(run_id)["directory"] / name).write_bytes(make_mka(packets(800 * seq, 40)))
+        out.append(fin.process_audio(AudioJob(run_id, name, "closed", 0.8 * seq, 0.8 * seq + 0.8)))
+    return out
+
+
+def test_native_sound_is_archived_listed_and_removed_with_its_video(tmp_path: Path) -> None:
+    from archive_helpers import SwitchLocator, check_drive, claimed, drain, make_drive
+    from sentinel.archive import layout
+    from test_retention_units import Env, archive_then_remove_drive
+
+    env = Env(tmp_path, retention={"floor_free_gb": 10 * 1_000_000 / (1024 ** 3)})
+    try:
+        ids = env.segments(4)
+        run_id = env.ledger.get_segment(ids[0])["run_id"]
+        # sound files 0..3 go with video files 0..3; sound file 4 (FFmpeg cut the sound once more than the
+        # video before the run ended) goes with video file 3 too
+        audio = _sound_for(env.cfg, env.ledger, run_id, [0, 1, 2, 3, 4])
+        segs_of = {r["audio_id"]: r["segment_id"] for r in env.ledger.query("SELECT * FROM audio_files")}
+        assert [segs_of[a] for a in audio] == [ids[0], ids[1], ids[2], ids[3], ids[3]]
+        did = archive_then_remove_drive(env)
+        root = tmp_path / "archive_A"
+        copies = env.ledger.query("SELECT * FROM archive_copies WHERE kind='audio' AND state='VERIFIED'")
+        assert len(copies) == len(audio) == 5
+        for c in copies:
+            assert c["path"].startswith("Sentinel/CAM01/Sound/") and c["path"].endswith(".mka")
+            assert sha256_file(root / c["path"])[0] == c["sha256"]
+        check_drive(root, env.ledger, did)
+        index = json.loads((root / layout.index_files("CAM01")["json"]).read_text("utf-8"))
+        sound = [e for e in index["copies"] if e["kind"] == "audio"]
+        assert len(sound) == 5 and {e["codec"] for e in sound} == {"pcm_mulaw"}
+        assert {e["audio_id"] for e in sound} == set(audio) and all(e["segment_id"] == segs_of[e["audio_id"]]
+                                                                     for e in sound)
+        sums = (root / layout.index_files("CAM01")["sums"]).read_text("utf-8")
+        assert all(f"{c['sha256']}  {c['path']}" in sums for c in copies)
+        journal = (root / layout.index_files("CAM01")["journal"]).read_text("utf-8")
+        assert journal.count(",audio,") == 5
+        # the independent verifier checks the drive with the sound files on it
+        from test_independent_verifier import verify
+        code, doc = verify("drive", root)
+        assert code == 0, doc["problems"]
+
+        # A sound file sealed after the drive left (number 5: with video file 3) is not archived: video file 3
+        # and its sound stay on this computer.
+        late_id = _sound_for(env.cfg, env.ledger, run_id, [5])[0]
+        late = env.cfg.spool_path / env.ledger.query("SELECT rel_path FROM audio_files WHERE audio_id=?",
+                                                     (late_id,))[0][0]
+        rep = env.manager(base_free=0).run_once()
+        assert env.deleted() == ids[:3] and rep.skipped.get("audio_not_archived") == 1
+        gone = env.ledger.query("SELECT * FROM audio_files WHERE local_deleted_utc IS NOT NULL")
+        assert {r["audio_id"] for r in gone} == set(audio[:3])
+        assert all(not (env.cfg.spool_path / r["rel_path"]).exists() for r in gone)
+        assert (env.cfg.spool_path / env.ledger.get_segment(ids[3])["rel_path"]).exists() and late.exists()
+        decided = [json.loads(r["archive_copies"]) for r in env.ledger.query(
+            "SELECT archive_copies FROM retention_deletions ORDER BY deletion_id")]
+        assert [sum(1 for c in d if c["sha256"] in {x["sha256"] for x in copies}) for d in decided] == [1, 1, 1]
+        assert claimed(env.ledger, did)
+        rep2 = lc.verify_ledger(env.cfg.data_path / "sentinel.db", spool_path=env.cfg.spool_path, check_files=True)
+        assert rep2.ok and rep2.files_removed_by_retention == 3 + 3, rep2.render_text()
+        kinds = [r["kind"] for r in env.ledger.query("SELECT kind FROM ledger_chain WHERE ref_table='audio_files'")]
+        assert kinds.count("audio_updated") == 3 and kinds.count("audio_sealed") == 6
+    finally:
+        env.close()

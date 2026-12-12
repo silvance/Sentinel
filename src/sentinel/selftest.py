@@ -64,6 +64,10 @@ _JCS_KAT: list[tuple[Any, str]] = [
 _CHAIN_KAT_RECORD = ('{"data":{"a":[1,"e€\\n"],"n":null,"x":1},"key":null,"kind":"genesis","seq":0,'
                      '"table":null,"utc":"2026-01-01T00:00:00.000000Z","v":1}')
 _CHAIN_KAT_HASH = "1a8960a76cb36349e75fa6011b6c423598ae63a8555b675d2c3ada6986187393"
+# Chain format 2 (native sound, 2026-12-11): the next entry, for a native sound file (docs/12 section 3.1)
+_CHAIN2_KAT_RECORD = ('{"data":{"duration_s":2.5,"seq":0,"sha256":"ab"},"key":"a1","kind":"audio_sealed","seq":1,'
+                      '"table":"audio_files","utc":"2026-01-01T00:00:01.000000Z","v":2}')
+_CHAIN2_KAT_HASH = "a5327055a89bb8c2cb35c6953e03ad832933b3b3d569a7ad5e2f6ab3c3121a00"
 
 # RFC 8032 section 7.1, TEST 1 (empty message)
 _ED_PUBLIC = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
@@ -111,7 +115,14 @@ def _check_chain() -> Check:
     got = entry_hash(ZERO_HASH, rec)
     if got != _CHAIN_KAT_HASH:
         return Check("ledger_chain", False, f"chain entry hash is {got}, expected {_CHAIN_KAT_HASH}")
-    return Check("ledger_chain", True, "recording-log chain format 1 entry hash")
+    rec2 = make_record(1, "2026-01-01T00:00:01.000000Z", "audio_sealed", "audio_files", "a1",
+                       canonical_json({"sha256": "ab", "seq": 0, "duration_s": 2.5}))
+    if rec2 != _CHAIN2_KAT_RECORD:
+        return Check("ledger_chain", False, f"chain record text is {rec2!r}, expected {_CHAIN2_KAT_RECORD!r}")
+    got = entry_hash(got, rec2)
+    if got != _CHAIN2_KAT_HASH:
+        return Check("ledger_chain", False, f"chain entry hash is {got}, expected {_CHAIN2_KAT_HASH}")
+    return Check("ledger_chain", True, "recording-log chain format 1 and 2 entry hashes")
 
 
 def _check_ed25519() -> Check:

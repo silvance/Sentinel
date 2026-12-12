@@ -13,7 +13,7 @@ Integrity rules enforced here, not by callers:
 * every change to a covered row (runs, sealed segments, gaps, events) appends a hash-chain
   entry in the same transaction (``ledgerchain``), so edits made outside this class are
   detectable. Every write path below goes through ``_chained`` / ``_chain_insert``;
-* a native sound file (``audio_files``, 0.3.33) is written once, already sealed, with its chain entry
+* a native sound file (``audio_files``, native sound 2026-12-11) is written once, already sealed, with its chain entry
   (chain format 2) in the same transaction.
 """
 
@@ -335,7 +335,7 @@ CREATE INDEX IF NOT EXISTS ix_archive_sessions_open ON archive_drive_sessions(dr
 """
 
 # ---------------------------------------------------------------------------------------------
-# Native camera sound (0.3.33, docs/branches/audio-recording.md): the camera's own sound stream, copied unchanged
+# Native camera sound (native sound, 2026-12-11, docs/branches/audio-recording.md): the camera's own sound stream, copied unchanged
 # into Matroska files beside the video files (aud_NNNNNN.mka in the run's folder). One row per file, inserted
 # only once the file is sealed (validated, SHA-256, read-only), with its chain entry (chain format 2) in the same
 # transaction; nothing about it changes afterwards except local_deleted_utc (retention, with its video file).
@@ -547,7 +547,7 @@ class Ledger:
             self._conn.executescript(ARCHIVE_DDL)
             self._conn.executescript(RETENTION_DDL)
             self._conn.executescript(AUDIO_DDL)
-            # 0.3.33: several native sound files may go with one video file, so their archive copies are not
+            # native sound (2026-12-11): several native sound files may go with one video file, so their archive copies are not
             # one per (segment, drive, kind); the path index still keeps each file once per drive.
             ix = self._conn.execute("SELECT sql FROM sqlite_master WHERE type='index' AND "
                                     "name='ux_archive_copies_live'").fetchone()
@@ -893,7 +893,7 @@ class Ledger:
                 self._event_in(c, e)
             return closed
 
-    # ------------------------------------------------------------------ native sound files (0.3.33)
+    # ------------------------------------------------------------------ native sound files (native sound, 2026-12-11)
     def seal_audio(self, cols: dict[str, Any], events: list[EventSpec]) -> str:
         """Insert a sealed native sound file and its chain entry (chain format 2), with its events, in ONE
         transaction. Returns the new audio_id. A file already recorded (same rel_path) is left alone and its

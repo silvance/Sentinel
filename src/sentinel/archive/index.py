@@ -61,6 +61,10 @@ This drive holds archive copies of recordings made by Sentinel recording systems
   UTC start and end time (UTC dates and times; the playlists use local time).
 * Sentinel/<camera>/Fingerprints/<date>/ lists a fingerprint for every picture of each recording
   (.framehash.txt, same name as the recording).
+* Sentinel/<camera>/Sound/<date>/ (only where sound was recorded) holds the camera's own sound,
+  exactly as the camera sent it, in Matroska sound files (.mka; VLC plays them). The index says
+  which recording each one goes with. The sound inside the recordings is a copy made by the
+  recorder for listening with the picture.
 * Sentinel/<camera>/Quarantine/ holds recordings that were damaged when they were made.
 * Sentinel/<camera>/INDEX/ describes the files of that camera on this drive:
   archive_index.csv (one line per file), gaps.csv (times with no recording, and recordings kept
@@ -198,6 +202,36 @@ def previous_entries(index_json: bytes | None, journal: bytes | None) -> dict[st
     return out
 
 
+def _audio_entry(r: Any, tz: ZoneInfo) -> dict[str, Any]:
+    """A native sound file's copy (native sound, 2026-12-11), described by the sound file: its own times and state; ``segment_id``
+    is the video file it goes with."""
+    def g(k: str) -> Any:
+        try:
+            return r[k]
+        except (KeyError, IndexError):
+            return None
+    flags = []
+    if g("au_state") == "INTERRUPTED" or g("au_interrupted"):
+        flags.append("interrupted")
+    if g("au_state") == "CORRUPT":
+        flags.append("corrupt")
+    try:
+        flags.extend(f"warning:{w}" for w in json.loads(g("au_warnings") or "[]"))
+    except ValueError:
+        flags.append("warning:unparsed")
+    return {
+        "path": r["path"], "kind": r["kind"], "sha256": r["sha256"], "size_bytes": r["size_bytes"],
+        "segment_id": r["segment_id"], "audio_id": g("au_id"), "run_id": g("au_run_id"), "seq": g("au_seq"),
+        "segment_state": g("au_state"), "start_utc": g("au_start_utc"), "end_utc": g("au_end_utc"),
+        "start_local": _local(g("au_start_utc"), tz), "end_local": _local(g("au_end_utc"), tz),
+        "duration_s": g("au_duration_s"), "sealed_utc": g("au_sealed_utc"), "verified_utc": r["verified_utc"],
+        "verify_method": r["verify_method"], "already_present": bool(r["already_present"]),
+        "codec": g("au_codec"), "sample_rate": g("au_sample_rate"), "channels": g("au_channels"),
+        "payload_sha256": g("au_payload_sha256"), "content_sha256": None, "content_hash_method": None,
+        "video_codec": None, "width": None, "height": None, "flags": flags,
+    }
+
+
 def build_index(*, camera_id: str, generation: int, generated_utc: str, ledger_instance: str, tz: ZoneInfo,
                 drive: dict[str, Any], software: dict[str, Any], policy: str, copies: list[Any], gaps: list[Any],
                 not_on_drive: list[dict[str, Any]], carried: list[dict[str, Any]] | None = None,
@@ -207,6 +241,9 @@ def build_index(*, camera_id: str, generation: int, generated_utc: str, ledger_i
     carried = carried or []
     entries = []
     for r in copies:
+        if r["kind"] == layout.KIND_AUDIO:
+            entries.append(_audio_entry(r, tz))
+            continue
         entries.append({
             "path": r["path"], "kind": r["kind"], "sha256": r["sha256"], "size_bytes": r["size_bytes"],
             "segment_id": r["segment_id"], "run_id": r["run_id"], "seq": r["seq"], "segment_state": r["state"],

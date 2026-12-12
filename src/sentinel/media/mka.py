@@ -1,4 +1,4 @@
-"""A small Matroska (EBML) reader for the native sound files (``aud_NNNNNN.mka``; 0.3.33).
+"""A small Matroska (EBML) reader for the native sound files (``aud_NNNNNN.mka``; native sound 2026-12-11).
 
 It reads what the recorder needs to know about a native sound file without FFmpeg: the track's codec (Matroska
 CodecID, and for G.711 the WAVE format tag in CodecPrivate), sample rate and channels, and every block of sound

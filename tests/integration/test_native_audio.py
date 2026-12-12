@@ -1,4 +1,4 @@
-"""The camera's own sound kept unchanged as evidence (0.3.33), checked against ground truth, not against FFmpeg.
+"""The camera's own sound kept unchanged as evidence (native sound, 2026-12-11), checked against ground truth, not against FFmpeg.
 
 The camera is ``sentinel.sim.rtsp_camera.RtspG711Camera``: RTSP with RTP over the RTSP connection, as the real
 camera, sending H.264 pictures and G.711 sound whose every byte was generated in Python (``sentinel.sim.g711``:

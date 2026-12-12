@@ -1,6 +1,6 @@
 """G.711 sound whose every byte is known in advance (development, tests and the self-test).
 
-Native camera sound (0.3.33, docs/branches/audio-recording.md) is kept as the camera sent it. To show that
+Native camera sound (2026-12-11, docs/branches/audio-recording.md) is kept as the camera sent it. To show that
 nothing in it was changed, lost, repeated or reordered, the test cameras send sound generated here and the
 recorded files are compared with it byte for byte. The encoders are written from ITU-T G.711 (the segment /
 quantisation rules), not taken from FFmpeg, so the comparison does not rest on the tool under test.

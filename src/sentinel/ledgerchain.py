@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 CHAIN_FORMAT = 2          # the newest chain format this software writes and checks (docs/12)
-# Chain format 2 (0.3.33, native camera sound) adds one covered table, ``audio_files``. The format is marked per
+# Chain format 2 (native camera sound, 2026-12-11) adds one covered table, ``audio_files``. The format is marked per
 # entry by the record's "v": entries for a format-2 table are v 2, every other entry stays v 1 and is checked by
 # the format-1 rules as before. A log in which no native sound was ever recorded therefore holds only v 1
 # entries, exactly as before, and older software still checks it. A log with v 2 entries is reported ALTERED by
@@ -119,7 +119,7 @@ ARCHIVE_PROBLEM_FIELDS = ("problem_id", "drive_id", "kind", "segment_id", "path"
 DRIVE_SESSION_FIELDS = ("session_id", "drive_id", "seen_utc", "gone_utc", "gone_how")
 RETENTION_FIELDS = ("deletion_id", "segment_id", "state", "rel_path", "sha256", "size_bytes", "framehash_rel_path",
                     "archive_copies", "reason", "free_before", "free_after", "decided_utc", "deleted_utc")
-# Chain format 2 (0.3.33): the camera's own sound, kept unchanged in Matroska files beside the video files. A row
+# Chain format 2 (native sound, 2026-12-11): the camera's own sound, kept unchanged in Matroska files beside the video files. A row
 # is written once, already sealed (hash, size, read-only); only its local removal by the retention rule is added.
 AUDIO_FILE_FIELDS = ("audio_id", "camera_id", "run_id", "seq", "rel_path", "segment_id", "state", "codec",
                      "sample_rate", "channels", "stream_start_s", "stream_end_s", "start_utc", "end_utc",

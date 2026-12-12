@@ -1,6 +1,6 @@
 """An RTSP camera that sends H.264 video and G.711 sound whose every byte is known (development and tests only).
 
-Native camera sound (0.3.33) is kept exactly as the camera sends it. The other simulators send MPEG-TS or NUT
+Native camera sound (2026-12-11) is kept exactly as the camera sends it. The other simulators send MPEG-TS or NUT
 over TCP; real cameras send RTP inside RTSP, and FFmpeg's RTSP/RTP reader is part of the path the sound takes.
 This camera speaks enough RTSP (RFC 2326: OPTIONS, DESCRIBE, SETUP, PLAY, GET_PARAMETER, TEARDOWN; RTP and RTCP
 interleaved on the RTSP connection, as with ``rtsp_transport = "tcp"``) for FFmpeg to record it:

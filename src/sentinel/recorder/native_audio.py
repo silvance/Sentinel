@@ -1,4 +1,4 @@
-"""The camera's own sound, kept unchanged beside the video (0.3.33; docs/branches/audio-recording.md).
+"""The camera's own sound, kept unchanged beside the video (native sound, 2026-12-11; docs/branches/audio-recording.md).
 
 With sound switched on, the recorder's FFmpeg also copies the camera's sound stream, unchanged (``-c:a copy``),
 into Matroska files ``aud_NNNNNN.mka`` in the run's folder (``ffmpeg_cmd.native_audio_args``). The AAC sound in

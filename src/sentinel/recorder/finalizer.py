@@ -9,7 +9,7 @@ Per segment (fast, never waits for content hashing):
     (state, metadata, internal gap rows, closing the preceding outage gap, events)
 Content hashing (decoded frames) is handed to the low-priority IntegrityWorker afterwards.
 
-Native sound files (0.3.33, ``AudioJob``): read back -> fsync -> SHA-256 -> read-only seal -> ONE ledger
+Native sound files (native sound, 2026-12-11; ``AudioJob``): read back -> fsync -> SHA-256 -> read-only seal -> ONE ledger
 transaction (the ``audio_files`` row, its chain entry, its events). See recorder/native_audio.py.
 """
 
@@ -181,7 +181,7 @@ class Finalizer:
                 with self._qlock:
                     self._queued.discard(self._key(job))
 
-    # ------------------------------------------------------------------ native sound files (0.3.33)
+    # ------------------------------------------------------------------ native sound files (native sound, 2026-12-11)
     def process_audio(self, job: AudioJob) -> str | None:
         """Seal one native sound file: validate (own Matroska reader), fsync, SHA-256, read-only, then its row and
         chain entry in one transaction. Already recorded: nothing to do. Returns the audio_id."""

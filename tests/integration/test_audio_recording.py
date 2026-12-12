@@ -15,6 +15,7 @@ import pytest
 
 from conftest import requires_ffmpeg
 from harness import Harness, contiguous, wait_for
+from sentinel.hashing import sha256_file
 from sentinel.sim.camera import SimulatedCamera
 
 pytestmark = [pytest.mark.integration, requires_ffmpeg]
@@ -139,10 +140,23 @@ def test_review_drive_videos_have_the_sound(tmp_path: Path) -> None:
         led.close()
     man = json.loads(next(root.glob("Manifests/*/Export_Manifest.json")).read_text("utf-8"))
     assert man["derivatives"]
+    sums = next(root.glob("Manifests/*/SHA256SUMS.txt")).read_text("utf-8")
+    listed = {f["path"]: f for f in man["files"]}
     for d in man["derivatives"]:
-        assert d["audio"] == {"included": True, "in_originals": ["aac"], "in_every_source": True,
-                              "made_by": "copied unchanged (-c:a copy)"}
+        a = d["audio"]
+        assert {k: a[k] for k in ("included", "in_originals", "in_every_source", "made_by")} == \
+            {"included": True, "in_originals": ["aac"], "in_every_source": True,
+             "made_by": "copied unchanged (-c:a copy)"}
         assert streams(h, root / d["path"]) == [("video", "h264"), ("audio", "aac")]
         assert d["content_check"]["level"]                       # the picture check ran as before
+        # native sound (2026-12-11): the camera's own sound (here MP2) is on the drive unchanged beside the originals, listed in
+        # SHA256SUMS and the manifest; the video's AAC is labelled as the recorder's copy
+        assert a["derived"] is True and "not the camera's own sound" in a["note"] and a["native_sound_files"]
+        for f in a["native_sound_files"]:
+            assert f["path"].startswith("Originals/") and f["path"].endswith(".mka")
+            assert sha256_file(root / f["path"])[0] == f["sha256"] and f"{f['sha256']}  {f['path']}" in sums
+            assert listed[f["path"]]["kind"] == "audio" and listed[f["path"]]["native_sound"]["codec"] == "mp2"
+            assert streams(h, root / f["path"]) == [("audio", "mp2")]
+    assert {o["exported_path"] for o in man["originals"] if o["native_sound_files"]}
     html = next(root.glob("Reports/*.html")).read_text("utf-8")
     assert "<b>Sound.</b>" in html and "with sound" in html
