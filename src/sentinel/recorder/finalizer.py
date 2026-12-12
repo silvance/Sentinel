@@ -349,6 +349,11 @@ class Finalizer:
                                     f"Recording segment ended abnormally: {seg['rel_path']}",
                                     {"segment_id": segment_id}))
 
+        if time_source == "file_mtime":
+            # Validation F-VID-1 (2026-12-12): times estimated from the file date, not measured from the
+            # stream, carry the same flag as times a clock change made unreliable, so that the export warns
+            # about them and an examiner's time statement (docs/03 §4.5 step 3) lists them.
+            time_cols = dict(time_cols, clock_anomaly=1)
         closed = self.ledger.seal(
             segment_id, new_state,
             dict(sha256=sha, size_bytes=size, duration_s=duration_s,

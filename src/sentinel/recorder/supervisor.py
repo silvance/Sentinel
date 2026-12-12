@@ -2,7 +2,10 @@
 
 One FFmpeg child per *run*. The supervisor measures, never assumes:
 * media is flowing only if FFmpeg's reported stream time advances;
-* a run that never produces media within ``connect_timeout_s`` is a connection failure;
+* a run that never produces media within ``connect_timeout_s`` is a connection failure. It is
+  ended only when nothing has been written by ``connect_timeout_s`` plus the time FFmpeg holds
+  a new connection's media to analyse it (``STREAM_ANALYSIS_ALLOWANCE_S``), so a connection that
+  is receiving and writing media is never ended as a connection failure;
 * a run whose stream time stops advancing for ``stall_timeout_s`` is a stall, even if the
   process is alive;
 * a run whose stream time falls persistently behind real (monotonic) time has lost footage
@@ -53,6 +56,14 @@ from .timebase import (RELABEL_EVENT, TIME_METHOD, ClockStepDetector, DriftTrack
 log = logging.getLogger(__name__)
 _SEG_RE = re.compile(r"^seg_(\d{6,})\.ts$")
 MAX_CONSECUTIVE_INTERNAL_ERRORS = 5
+# FFmpeg reads the first seconds of a new connection's media into memory to analyse the streams
+# (avformat_find_stream_info: up to 5 s of stream time by default, 7 s for MPEG-TS whose parameters are
+# incomplete) and writes, and reports, nothing until that is done; its first -progress report comes up to
+# -stats_period (1 s) later. Validation F-VID-1 (2026-12-12): a camera that began sending 13.7 s into a 20 s
+# connect window was being recorded when the connect timeout ended the attempt. The attempt is therefore ended
+# only when nothing was written by connect_timeout_s plus this allowance, so whatever FFmpeg received within
+# connect_timeout_s has been written and seen first.
+STREAM_ANALYSIS_ALLOWANCE_S = 10.0
 
 
 def segment_ready(entry: SegmentEntry, newest_out_time_s: float | None) -> bool:
@@ -579,6 +590,10 @@ class RecordingSupervisor:
         clock_flagged = False
         last_persist = mono0
         audio_checked = audio == "off"
+        # Media written before the first progress report (F-VID-1): FFmpeg writes the media it held while
+        # analysing the streams in one burst, and reports progress up to a second later.
+        output_bytes, output_grew_mono = 0, None
+        connect_deadline_s = rec.connect_timeout_s + STREAM_ANALYSIS_ALLOWANCE_S
         try:
             while True:
                 if proc.poll() is not None:
@@ -622,10 +637,27 @@ class RecordingSupervisor:
                                                    lv.drift_break_stream_s)
                     drift_low = lv.drift_low_mono
                     baseline = lv.lag_baseline_s or 0.0
-                if not media_seen and now - mono0 > rec.connect_timeout_s:
+                if not media_seen:
+                    written = self._output_bytes(run_dir)
+                    if written > output_bytes:
+                        output_bytes, output_grew_mono = written, now
+                if not media_seen and output_grew_mono is None and now - mono0 > connect_deadline_s:
+                    # Nothing written: FFmpeg received no media within connect_timeout_s (it would have
+                    # finished analysing and written it by now). A camera that accepts the connection but
+                    # never sends media is still detected, STREAM_ANALYSIS_ALLOWANCE_S later than before.
                     reason = RunEndReason.CONNECT_TIMEOUT
-                    log.error("run %s: no media within %.0fs", run_id, rec.connect_timeout_s)
+                    log.error("run %s: no media within %.0fs (connect timeout %.0fs, plus %.0fs for FFmpeg to "
+                              "analyse the stream)", run_id, connect_deadline_s, rec.connect_timeout_s,
+                              STREAM_ANALYSIS_ALLOWANCE_S)
                     self._stop_ffmpeg(proc, graceful=False)
+                    break
+                if (not media_seen and output_grew_mono is not None
+                        and now - output_grew_mono > rec.stall_timeout_s):
+                    # Media was written but FFmpeg never reported progress, and the files stopped growing.
+                    reason = RunEndReason.STALL
+                    log.error("run %s: output has not grown for %.1fs and no progress was reported (stall)",
+                              run_id, now - output_grew_mono)
+                    self._stop_ffmpeg(proc, graceful=True, grace=3.0)
                     break
                 if media_seen and last_adv is not None and now - last_adv > rec.stall_timeout_s:
                     reason = RunEndReason.STALL
@@ -870,6 +902,22 @@ class RecordingSupervisor:
             run_dir.rmdir()
         except OSError:
             log.debug("could not tidy %s", run_dir, exc_info=True)
+
+    @staticmethod
+    def _output_bytes(run_dir: Path) -> int:
+        """Bytes FFmpeg has written to the run's recording files (it writes each packet through:
+        ``flush_packets=1``), so media that is written shows here before FFmpeg reports progress."""
+        total = 0
+        try:
+            for p in run_dir.iterdir():
+                if _SEG_RE.match(p.name):
+                    try:
+                        total += p.stat().st_size
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+        return total
 
     def _register_new_files(self, run_id: str, run_dir: Path, known: dict[str, str]) -> None:
         try:

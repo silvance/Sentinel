@@ -429,7 +429,11 @@ class Planner:
         exported_ids = {i.segment_id for i in items_out if i.segment_id}
         for s in late + main:
             if s.get("clock_anomaly") and s["segment_id"] in exported_ids:
+                # F-VID-1 (2026-12-12): the flag also marks times estimated from the file date.
+                estimated = "time_from_file_mtime" in (s.get("warnings") or "")
                 warnings.append({"code": "clock_anomaly", "segment_id": s["segment_id"], "message":
+                                 "This recording's times were estimated from the file date, not measured from the "
+                                 "video; they may be inaccurate." if estimated else
                                  "The system clock was changed while this recording was made; its times may be "
                                  "inaccurate."})
         for s in late + main:

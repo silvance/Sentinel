@@ -317,6 +317,18 @@ the freeze is noticed).
 * Every segment also stores `observed_closed_utc` (PC wall time when the supervisor saw it close)
   as an independent sanity reference (it lags reception by up to one poll interval; for a run's
   first segment by ~1 s more, because FFmpeg buffers input while probing the stream).
+* **Times from the file date** (`time_source = file_mtime`, warning `time_from_file_mtime`) are
+  used only when the run has no stream timing at all: no progress report was ever read (FFmpeg
+  killed before its first report, or a crash before the anchor was stored). Such a segment also
+  gets `clock_anomaly = 1` (validation F-VID-1, 2026-12-12), so the export warns about it and the
+  time statement (§4.5 step 3) lists it.
+* **Connection attempts are not ended while FFmpeg analyses the stream** (F-VID-1). FFmpeg holds the
+  first seconds of a new connection's media in memory (stream analysis, up to 5-7 s) and then writes
+  them in one burst; its first progress report follows up to 1 s later. An attempt counts as having
+  media once progress is reported *or* its files have grown, and it is ended as `connect_timeout`
+  only if nothing was written by `connect_timeout_s` + 10 s. Ending it at `connect_timeout_s`
+  could kill a connection that was already recording; its files were then timed from the file date
+  and the gap before it overlapped their footage.
 
 Ledger columns (added append-only by `src/sentinel/ledger_timing.py`):
 `recording_runs.time_method, time_correction_s, camera_drift_ppm` (camera stream clock vs PC
@@ -453,7 +465,8 @@ A defensible statement has four parts; the ledger and diagnostic report supply e
    deployment's own measurement; on Windows also state the last good synchronisation time.
 3. **Drift and corrections.** From `recording_runs`: camera clock drift (`camera_drift_ppm`),
    PC monotonic drift (`host_clock_drift_ppm`) and from `segments`: the correction applied
-   (`time_correction_end_s`). Any segment with `clock_anomaly = 1` (clock step), warning
+   (`time_correction_end_s`). Any segment with `clock_anomaly = 1` (clock step, or times taken from
+   the file date: warning `time_from_file_mtime`), warning
    `time_correction_limited`, `time_correction_held` or `lead_in_unverified`, or an adjacent
    gap row must be listed with its reason.
 4. **Residual uncertainty.** Receipt time ≈ capture time + camera-to-PC latency (measure it once
