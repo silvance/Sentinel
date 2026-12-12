@@ -1,0 +1,129 @@
+{
+ "sample_rate": 16000,
+ "seconds": 400,
+ "samples": 6400000,
+ "layout": {
+  "click": [
+   0,
+   64
+  ],
+  "counter": [
+   320,
+   4160
+  ],
+  "bit_len": 320,
+  "bits": 12,
+  "bit_freqs": [
+   1200.0,
+   2400.0
+  ],
+  "content_span": [
+   4800,
+   15200
+  ],
+  "content_ramp": 160
+ },
+ "content_cycle": [
+  {
+   "kind": "sweep",
+   "f0": 50.0,
+   "f1": 7900.0,
+   "dbfs": -6.0
+  },
+  {
+   "kind": "silence"
+  },
+  {
+   "kind": "tone",
+   "f": 100.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 250.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 2000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 3000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 4000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 5000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 6000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 7000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 7800.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -3.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -10.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -30.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -40.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -60.0
+  },
+  {
+   "kind": "twotone",
+   "f": 697.0,
+   "f2": 1209.0,
+   "dbfs": -12.0
+  }
+ ],
+ "files": {
+  "ref16_s16le.raw": {
+   "bytes": 12800000,
+   "sha256": "4c7fedffbddd5f9d0f9ab60fe889b5ab5db7553f173fab8098023163a4fa2bea"
+  },
+  "ref16_l16_be.raw": {
+   "bytes": 12800000,
+   "sha256": "83c575747a23019a2c02b07df227309e52a1dca38545fde6781d1a6321d7300c"
+  }
+ },
+ "generator": "validation/tests/audio/refgen.py build_l16 (Python standard library)"
+}

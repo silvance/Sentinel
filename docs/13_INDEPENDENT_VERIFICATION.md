@@ -182,6 +182,11 @@ values in Sentinel's log:
 
 ## 4. What it does not check
 
+* **Sound.** `frames` decodes the pictures only (`-map 0:v:0 -an`), and the content SHA-256 is made from the
+  pictures only. A copy of a recording whose sound was replaced or removed, pictures untouched, still gives
+  CONSISTENT and the same content SHA-256 (validation 2026-12-12, TC-AUD-11). Only the file's own SHA-256 (in
+  the lists checked by `drive`) covers the stored sound, and that sound is itself a lossy AAC copy made by the
+  recorder from the camera's sound unless the manifest says otherwise (`sound`, `derivatives[].audio`).
 * Whether what Sentinel recorded is true: the camera's pictures, the times, the operator.
 * The recordings on the recording computer itself. Sentinel's `ledger verify --check-files` re-hashes them;
   this tool checks copies on drives instead.

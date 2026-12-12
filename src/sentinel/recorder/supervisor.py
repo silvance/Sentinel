@@ -209,16 +209,41 @@ class RecordingSupervisor:
             log.warning("%d recording attempts with sound got nothing although the camera answers; trying once "
                         "without sound", guard.suspects)
 
-    def _check_audio(self, run_id: str, run_dir: Path, action: str) -> None:
+    def _note_audio_source(self, run_id: str, action: str, notes: audio_mod.StreamNotes | None,
+                           stored: dict | None) -> None:
+        """One ``audio_source`` event per run with sound: what the camera sent, as the recorder's FFmpeg read
+        it, and what was stored from it (validation 2026-12-12, F-AUD-3). An event, so it is covered by the
+        hash chain without changing the chain format."""
+        if notes is None or action == "off":
+            return
+        with notes.lock:
+            if notes.reported:
+                return
+            made = audio_mod.source_event(run_id, action, notes, stored)
+            if made is None:
+                return
+            notes.reported = True
+        msg, detail = made
+        log.info("run %s: %s", run_id, msg)
+        try:
+            self.ledger.add_event("info", "recorder", "audio_source", msg, detail)
+        except Exception:
+            log.exception("could not record the sound's source format")
+
+    def _check_audio(self, run_id: str, run_dir: Path, action: str,
+                     notes: audio_mod.StreamNotes | None = None) -> None:
         """Read the run's first file back (it is still being written) and note what sound it really holds."""
         try:
             files = sorted(p for p in run_dir.iterdir() if _SEG_RE.match(p.name))
-            info = audio_mod.stored_audio(files[0], self.cfg.tools.ffprobe) if files else None
+            full = audio_mod.stored_audio(files[0], self.cfg.tools.ffprobe, detail=True) if files else None
         except Exception:
             log.exception("run %s: could not read the recording back to check its sound", run_id)
+            self._note_audio_source(run_id, action, notes, None)
             return
-        if info is None:
+        self._note_audio_source(run_id, action, notes, full)
+        if full is None:
             return
+        info = {k: v for k, v in full.items() if k not in ("bit_rate", "profile")}   # status, audio_recorded: as before
         with self.live.lock:
             if self.live.run_id != run_id:
                 return
@@ -549,6 +574,7 @@ class RecordingSupervisor:
         drift = DriftTracker(rec.max_clock_drift_ppm)
         steps = ClockStepDetector(wall0, mono0, rec.clock_step_tolerance_s)
         relabel = self._open_relabel = StreamRelabel()
+        notes = audio_mod.StreamNotes() if audio != "off" else None    # what FFmpeg says about the camera's sound
         with self.live.lock:
             lv = self.live
             lv.run_id, lv.run_launched_utc = run_id, iso_utc(wall0)
@@ -578,7 +604,7 @@ class RecordingSupervisor:
         stderr_tail: deque[str] = deque(maxlen=40)
         t_out = threading.Thread(target=self._read_progress, args=(proc, timebase, drift, relabel), daemon=True,
                                  name=f"progress-{run_id}")
-        t_err = threading.Thread(target=self._read_stderr, args=(proc, stderr_tail, run_id), daemon=True,
+        t_err = threading.Thread(target=self._read_stderr, args=(proc, stderr_tail, run_id, notes), daemon=True,
                                  name=f"stderr-{run_id}")
         t_out.start()
         t_err.start()
@@ -604,7 +630,7 @@ class RecordingSupervisor:
                         since = self.live.media_since_mono
                     if since is not None and now - since >= audio_mod.CHECK_AFTER_S:
                         audio_checked = True
-                        threading.Thread(target=self._check_audio, args=(run_id, run_dir, audio), daemon=True,
+                        threading.Thread(target=self._check_audio, args=(run_id, run_dir, audio, notes), daemon=True,
                                          name=f"audio-{run_id}").start()
                 self._register_new_files(run_id, run_dir, known)
                 # Closed segments wait until the run's time anchor has been measured: after a
@@ -766,6 +792,9 @@ class RecordingSupervisor:
                 reason = RunEndReason.FFMPEG_ERROR
         with self.live.lock:
             media_s = self.live.last_out_time_s or 0.0
+        if media_s > 0:
+            # a run too short for the sound check still records what the camera's sound was converted from
+            self._note_audio_source(run_id, audio, notes, None)
         return self._end_run(run_id, run_dir, timebase, reason, exit_code, tail, media_s, drift, steps)
 
     def _end_run(self, run_id: str, run_dir: Path, timebase: RunTimebase, reason: RunEndReason,
@@ -1086,11 +1115,25 @@ class RecordingSupervisor:
                             lv.drift_low_mono = mono
                 lv.fps = snap.fps
 
-    def _read_stderr(self, proc: subprocess.Popen[bytes], tail: deque[str], run_id: str) -> None:
+    def _read_stderr(self, proc: subprocess.Popen[bytes], tail: deque[str], run_id: str,
+                     notes: audio_mod.StreamNotes | None = None) -> None:
         assert proc.stderr is not None
         count = 0
         for raw in proc.stderr:
             line = redact(raw.decode("utf-8", "replace").rstrip())
+            if not line:
+                continue
+            # A run with sound runs FFmpeg at "level+info": its info lines describe the streams (read for the
+            # recording log) and are not warnings, so they are neither logged nor kept in the tail; the level
+            # tag is removed from the others, which are kept exactly as before.
+            level, line = audio_mod.split_level(line)
+            if level in audio_mod.QUIET_LEVELS:
+                if notes is not None:
+                    try:
+                        notes.feed(line)
+                    except Exception:
+                        log.exception("run %s: could not read FFmpeg's stream description", run_id)
+                continue
             if not line:
                 continue
             tail.append(line)

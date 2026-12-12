@@ -1,0 +1,1868 @@
+{
+ "l16_run1": {
+  "0.3.33": {
+   "connections": 2,
+   "sealed_files": 23,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 931840,
+     "exact": false,
+     "snr_db": 51.6,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.67
+    },
+    {
+     "samples": 451584,
+     "exact": false,
+     "snr_db": 51.05,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.13
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 946176,
+     "exact": false,
+     "snr_db": 25.99,
+     "gain_db": -0.024,
+     "snr_after_gain_db": 25.98
+    },
+    {
+     "samples": 465920,
+     "exact": false,
+     "snr_db": 26.96,
+     "gain_db": -0.019,
+     "snr_after_gain_db": 26.95
+    }
+   ],
+   "max_abs_level_error_db": 0.012,
+   "max_abs_freq_error_hz": 0.0016,
+   "av_offset_ms_range": [
+    -0.045,
+    0.056
+   ],
+   "drift_ppm": [
+    -0.132,
+    0.037
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.0,
+   "outages": [
+    {
+     "missing_sound_s": 6.86,
+     "not_sent_by_camera_s": 6.86,
+     "ledger_gap_s": [
+      6.746490001678467,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "audio_source_details": [],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+     "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 04:53:27 UTC (UTC+00:00) 2026-12-12 04:53:57 UTC (UTC+00:00) 29 s Recordings\\2026-12-12\\045328-045357_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+     "text": "mp4 &mdash; sample of frames checked with sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    }
+   ]
+  },
+  "0.3.34": {
+   "connections": 2,
+   "sealed_files": 23,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 931840,
+     "exact": false,
+     "snr_db": 51.6,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.67
+    },
+    {
+     "samples": 451584,
+     "exact": false,
+     "snr_db": 51.05,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.13
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 946176,
+     "exact": false,
+     "snr_db": 30.63,
+     "gain_db": -0.009,
+     "snr_after_gain_db": 30.63
+    },
+    {
+     "samples": 465920,
+     "exact": false,
+     "snr_db": 26.96,
+     "gain_db": -0.019,
+     "snr_after_gain_db": 26.95
+    }
+   ],
+   "max_abs_level_error_db": 0.012,
+   "max_abs_freq_error_hz": 0.0016,
+   "av_offset_ms_range": [
+    -0.045,
+    0.045
+   ],
+   "drift_ppm": [
+    0.201,
+    0.499
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.536,
+   "outages": [
+    {
+     "missing_sound_s": 6.82,
+     "not_sent_by_camera_s": 6.82,
+     "ledger_gap_s": [
+      6.7464540004730225,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ]
+   ],
+   "audio_source_details": [
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 256,
+      "bits_per_sample": 16,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_s16be",
+      "sample_format": "s16",
+      "sample_rate": 16000,
+      "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_s16be (native) -> aac (native)",
+     "run_id": "20261212T133414Z-376cc20c",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 48.6,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 16000
+     }
+    },
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 256,
+      "bits_per_sample": 16,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_s16be",
+      "sample_format": "s16",
+      "sample_rate": 16000,
+      "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_s16be (native) -> aac (native)",
+     "run_id": "20261212T133520Z-d0f61493",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 52.8,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 16000
+     }
+    }
+   ],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 256,
+         "bits_per_sample": 16,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_s16be",
+         "sample_format": "s16",
+         "sample_rate": 16000,
+         "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 256,
+         "bits_per_sample": 16,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_s16be",
+         "sample_format": "s16",
+         "sample_rate": 16000,
+         "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "README_FIRST.txt",
+     "text": "The sound in the recordings is not the camera's own sound, unless the summary says"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "otherwise: the recorder converted the camera's sound to AAC while recording"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "AAC is a"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "lossy format, so this is a listening copy, and the camera's own sound was not kept"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "carry the sound of the"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "cover the sound; only each file's own fingerprint (SHA-256) does"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133640_UTC_e1840fc3.html",
+     "text": "2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133640_UTC_e1840fc3.html",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133640_UTC_e1840fc3.html",
+     "text": "The camera&#x27;s own sound was not kept"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133640_UTC_e1840fc3.html",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133640_UTC_e1840fc3.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133640_UTC_e1840fc3.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder) 2026-12-12 13:35:21 UTC (UTC+00:00) 2026-12-12 13:35:50 UTC (UTC+00:00) 29 s Recordings\\2026-12-12\\133521-133550_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133640_UTC_e1840fc3.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder)"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"sound\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The camera's own sound was not kept"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"stored_in_original\": \"aac\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"this MP4's sound is the sound of the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"description\": \"the MP4's picture (video frame) count equals its sources' total, and the pictures in 'spans' (decoded from the file on the drive) equal the sources' per-frame SHA-256 at the same positions; other pictures were NOT decoded; pictures only: the sound is not compared\""
+    }
+   ]
+  }
+ },
+ "l16_run2": {
+  "0.3.33": {
+   "connections": 2,
+   "sealed_files": 23,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 931840,
+     "exact": false,
+     "snr_db": 51.6,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.67
+    },
+    {
+     "samples": 451584,
+     "exact": false,
+     "snr_db": 51.05,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.13
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 946176,
+     "exact": false,
+     "snr_db": 25.99,
+     "gain_db": -0.024,
+     "snr_after_gain_db": 25.98
+    },
+    {
+     "samples": 465920,
+     "exact": false,
+     "snr_db": 24.32,
+     "gain_db": -0.033,
+     "snr_after_gain_db": 24.31
+    }
+   ],
+   "max_abs_level_error_db": 0.012,
+   "max_abs_freq_error_hz": 0.0016,
+   "av_offset_ms_range": [
+    -0.034,
+    0.056
+   ],
+   "drift_ppm": [
+    0.181,
+    -1.184
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.536,
+   "outages": [
+    {
+     "missing_sound_s": 6.86,
+     "not_sent_by_camera_s": 6.86,
+     "ledger_gap_s": [
+      6.749547004699707,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "audio_source_details": [],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+     "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 04:56:02 UTC (UTC+00:00) 2026-12-12 04:56:31 UTC (UTC+00:00) 29 s Recordings\\2026-12-12\\045602-045631_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    }
+   ]
+  },
+  "0.3.34": {
+   "connections": 2,
+   "sealed_files": 22,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 935936,
+     "exact": false,
+     "snr_db": 51.6,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.67
+    },
+    {
+     "samples": 435200,
+     "exact": false,
+     "snr_db": 49.58,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 49.64
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 950272,
+     "exact": false,
+     "snr_db": 38.48,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 38.48
+    },
+    {
+     "samples": 449536,
+     "exact": false,
+     "snr_db": 24.43,
+     "gain_db": -0.032,
+     "snr_after_gain_db": 24.42
+    }
+   ],
+   "max_abs_level_error_db": 0.012,
+   "max_abs_freq_error_hz": 0.0016,
+   "av_offset_ms_range": [
+    -0.056,
+    0.033
+   ],
+   "drift_ppm": [
+    -0.06,
+    -0.105
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.536,
+   "outages": [
+    {
+     "missing_sound_s": 7.6,
+     "not_sent_by_camera_s": 7.6,
+     "ledger_gap_s": [
+      7.475415229797363,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ]
+   ],
+   "audio_source_details": [
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 256,
+      "bits_per_sample": 16,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_s16be",
+      "sample_format": "s16",
+      "sample_rate": 16000,
+      "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_s16be (native) -> aac (native)",
+     "run_id": "20261212T133652Z-7a61c76e",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 49.9,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 16000
+     }
+    },
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 256,
+      "bits_per_sample": 16,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_s16be",
+      "sample_format": "s16",
+      "sample_rate": 16000,
+      "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_s16be (native) -> aac (native)",
+     "run_id": "20261212T133759Z-57adeaeb",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 54.4,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 16000
+     }
+    }
+   ],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 256,
+         "bits_per_sample": 16,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_s16be",
+         "sample_format": "s16",
+         "sample_rate": 16000,
+         "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 256,
+         "bits_per_sample": 16,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_s16be",
+         "sample_format": "s16",
+         "sample_rate": 16000,
+         "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "README_FIRST.txt",
+     "text": "The sound in the recordings is not the camera's own sound, unless the summary says"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "otherwise: the recorder converted the camera's sound to AAC while recording"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "AAC is a"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "lossy format, so this is a listening copy, and the camera's own sound was not kept"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "carry the sound of the"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "cover the sound; only each file's own fingerprint (SHA-256) does"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133918_UTC_68f1c96b.html",
+     "text": "2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133918_UTC_68f1c96b.html",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133918_UTC_68f1c96b.html",
+     "text": "The camera&#x27;s own sound was not kept"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133918_UTC_68f1c96b.html",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133918_UTC_68f1c96b.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133918_UTC_68f1c96b.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder) 2026-12-12 13:38:00 UTC (UTC+00:00) 2026-12-12 13:38:28 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\133800-133828_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_133918_UTC_68f1c96b.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder)"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"sound\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The camera's own sound was not kept"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"stored_in_original\": \"aac\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"this MP4's sound is the sound of the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"description\": \"the MP4's picture (video frame) count equals its sources' total, and the pictures in 'spans' (decoded from the file on the drive) equal the sources' per-frame SHA-256 at the same positions; other pictures were NOT decoded; pictures only: the sound is not compared\""
+    }
+   ]
+  }
+ },
+ "l16_run3": {
+  "0.3.33": {
+   "connections": 2,
+   "sealed_files": 22,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 935936,
+     "exact": false,
+     "snr_db": 51.6,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.67
+    },
+    {
+     "samples": 436224,
+     "exact": false,
+     "snr_db": 49.58,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 49.64
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 950272,
+     "exact": false,
+     "snr_db": 39.82,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 39.82
+    },
+    {
+     "samples": 450560,
+     "exact": false,
+     "snr_db": 24.13,
+     "gain_db": -0.035,
+     "snr_after_gain_db": 24.12
+    }
+   ],
+   "max_abs_level_error_db": 0.012,
+   "max_abs_freq_error_hz": 0.0016,
+   "av_offset_ms_range": [
+    -0.056,
+    0.056
+   ],
+   "drift_ppm": [
+    -0.057,
+    -0.49
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.536,
+   "outages": [
+    {
+     "missing_sound_s": 7.58,
+     "not_sent_by_camera_s": 7.58,
+     "ledger_gap_s": [
+      7.480482816696167,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "audio_source_details": [],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+     "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 04:58:43 UTC (UTC+00:00) 2026-12-12 04:59:11 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\045843-045911_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    }
+   ]
+  },
+  "0.3.34": {
+   "connections": 2,
+   "sealed_files": 23,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 934912,
+     "exact": false,
+     "snr_db": 51.6,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 51.67
+    },
+    {
+     "samples": 435200,
+     "exact": false,
+     "snr_db": 49.58,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 49.64
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 949248,
+     "exact": false,
+     "snr_db": 40.14,
+     "gain_db": -0.003,
+     "snr_after_gain_db": 40.14
+    },
+    {
+     "samples": 449536,
+     "exact": false,
+     "snr_db": 22.7,
+     "gain_db": -0.048,
+     "snr_after_gain_db": 22.68
+    }
+   ],
+   "max_abs_level_error_db": 0.012,
+   "max_abs_freq_error_hz": 0.0016,
+   "av_offset_ms_range": [
+    -0.022,
+    0.056
+   ],
+   "drift_ppm": [
+    -0.146,
+    0.005
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.536,
+   "outages": [
+    {
+     "missing_sound_s": 7.64,
+     "not_sent_by_camera_s": 7.64,
+     "ledger_gap_s": [
+      7.539995908737183,
+      0.058830976486206055,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ]
+   ],
+   "audio_source_details": [
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 256,
+      "bits_per_sample": 16,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_s16be",
+      "sample_format": "s16",
+      "sample_rate": 16000,
+      "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_s16be (native) -> aac (native)",
+     "run_id": "20261212T133930Z-7b42cbfe",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 48.6,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 16000
+     }
+    },
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 256,
+      "bits_per_sample": 16,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_s16be",
+      "sample_format": "s16",
+      "sample_rate": 16000,
+      "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_s16be (native) -> aac (native)",
+     "run_id": "20261212T134037Z-00252077",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 51.2,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 16000
+     }
+    }
+   ],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 256,
+         "bits_per_sample": 16,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_s16be",
+         "sample_format": "s16",
+         "sample_rate": 16000,
+         "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 256,
+         "bits_per_sample": 16,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_s16be",
+         "sample_format": "s16",
+         "sample_rate": 16000,
+         "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "README_FIRST.txt",
+     "text": "The sound in the recordings is not the camera's own sound, unless the summary says"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "otherwise: the recorder converted the camera's sound to AAC while recording"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "AAC is a"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "lossy format, so this is a listening copy, and the camera's own sound was not kept"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "carry the sound of the"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "cover the sound; only each file's own fingerprint (SHA-256) does"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "The camera&#x27;s own sound was not kept"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "The sound is a lossy MP2 listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder) 2026-12-12 13:40:38 UTC (UTC+00:00) 2026-12-12 13:41:06 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\134038-134106_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134159_UTC_6e06dcae.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder)"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"sound\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The camera's own sound was not kept"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The sound is a lossy MP2 listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"stored_in_original\": \"aac\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"The sound is a lossy MP2 listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"this MP4's sound is the sound of the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"description\": \"the MP4's picture (video frame) count equals its sources' total, and the pictures in 'spans' (decoded from the file on the drive) equal the sources' per-frame SHA-256 at the same positions; other pictures were NOT decoded; pictures only: the sound is not compared\""
+    }
+   ]
+  }
+ },
+ "mulaw_run1": {
+  "0.3.33": {
+   "connections": 2,
+   "sealed_files": 23,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 461824,
+     "exact": false,
+     "snr_db": 37.44,
+     "gain_db": -0.01,
+     "snr_after_gain_db": 37.47
+    },
+    {
+     "samples": 209920,
+     "exact": false,
+     "snr_db": 40.24,
+     "gain_db": -0.008,
+     "snr_after_gain_db": 40.28
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 476160,
+     "exact": false,
+     "snr_db": 37.01,
+     "gain_db": -0.009,
+     "snr_after_gain_db": 37.03
+    },
+    {
+     "samples": 224256,
+     "exact": false,
+     "snr_db": 39.29,
+     "gain_db": -0.009,
+     "snr_after_gain_db": 39.32
+    }
+   ],
+   "max_abs_level_error_db": 0.023,
+   "max_abs_freq_error_hz": 0.0018,
+   "av_offset_ms_range": [
+    0.0,
+    0.0
+   ],
+   "drift_ppm": [
+    -0.0,
+    0.001
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.0,
+   "outages": [
+    {
+     "missing_sound_s": 7.352,
+     "not_sent_by_camera_s": 7.352,
+     "ledger_gap_s": [
+      7.2993879318237305,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 8000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 8000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "audio_source_details": [],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "copied unchanged (-c:a copy)"
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+     "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+     "text": "mp4 &mdash; sample of frames checked with sound 2026-12-12 05:01:41 UTC (UTC+00:00) 2026-12-12 05:02:09 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\050141-050210_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+     "text": "mp4 &mdash; sample of frames checked with sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    }
+   ]
+  },
+  "0.3.34": {
+   "connections": 2,
+   "sealed_files": 23,
+   "lag_changes_total": 0,
+   "snr_steady_db": [
+    {
+     "samples": 463872,
+     "exact": false,
+     "snr_db": 37.45,
+     "gain_db": -0.01,
+     "snr_after_gain_db": 37.47
+    },
+    {
+     "samples": 209920,
+     "exact": false,
+     "snr_db": 40.24,
+     "gain_db": -0.008,
+     "snr_after_gain_db": 40.28
+    }
+   ],
+   "snr_all_db": [
+    {
+     "samples": 478208,
+     "exact": false,
+     "snr_db": 36.99,
+     "gain_db": -0.009,
+     "snr_after_gain_db": 37.0
+    },
+    {
+     "samples": 224256,
+     "exact": false,
+     "snr_db": 22.8,
+     "gain_db": -0.053,
+     "snr_after_gain_db": 22.77
+    }
+   ],
+   "max_abs_level_error_db": 0.023,
+   "max_abs_freq_error_hz": 0.0018,
+   "av_offset_ms_range": [
+    0.0,
+    0.0
+   ],
+   "drift_ppm": [
+    -0.0,
+    0.001
+   ],
+   "boundaries_measured": 20,
+   "boundary_content_gap_samples": [
+    0
+   ],
+   "boundary_pts_gap_samples_maxabs": 0.0,
+   "outages": [
+    {
+     "missing_sound_s": 7.16,
+     "not_sent_by_camera_s": 7.16,
+     "ledger_gap_s": [
+      7.095362901687622,
+      0.13076210021972656,
+      null
+     ]
+    }
+   ],
+   "status_audio_texts": [
+    "Recorded (AAC, 8000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording…"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample; the recorder converted it to AAC, 8000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 8000 Hz, 1 channel; converted to AAC by the recorder)"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample; the recorder converted it to AAC, 8000 Hz, 1 channel (lossy). The camera's own sound is not kept."
+    ]
+   ],
+   "audio_source_details": [
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 64,
+      "bits_per_sample": 8,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_mulaw",
+      "sample_format": "s16",
+      "sample_rate": 8000,
+      "words": "G.711 µ-law, 8000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_mulaw (native) -> aac (native)",
+     "run_id": "20261212T134217Z-a60c2d69",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 29.7,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 8000
+     }
+    },
+    {
+     "audio_format": "aac",
+     "camera_sound": {
+      "bit_rate_kbps": 64,
+      "bits_per_sample": 8,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "pcm_mulaw",
+      "sample_format": "s16",
+      "sample_rate": 8000,
+      "words": "G.711 µ-law, 8000 Hz, 1 channel"
+     },
+     "camera_sound_kept": false,
+     "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream",
+     "converted_by_recorder": true,
+     "ffmpeg_stream_mapping": "pcm_mulaw (native) -> aac (native)",
+     "run_id": "20261212T134323Z-327a6ca7",
+     "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound was not kept.",
+     "stored_sound": {
+      "bit_rate_kbps_first_file": 33.4,
+      "bit_rate_requested_kbps": 96,
+      "channel_layout": "mono",
+      "channels": 1,
+      "codec": "aac",
+      "profile": "LC",
+      "sample_format": "fltp",
+      "sample_rate": 8000
+     }
+    }
+   ],
+   "export_derivatives": [
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 64,
+         "bits_per_sample": 8,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_mulaw",
+         "sample_format": "s16",
+         "sample_rate": 8000,
+         "words": "G.711 µ-law, 8000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    },
+    {
+     "manifest_audio": {
+      "included": true,
+      "in_originals": [
+       "aac"
+      ],
+      "in_every_source": true,
+      "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+      "export_step": "copy",
+      "sound_origin": [
+       {
+        "stored_in_original": "aac",
+        "made_by_recorder": true,
+        "camera_sound": "G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample",
+        "camera_sound_detail": {
+         "bit_rate_kbps": 64,
+         "bits_per_sample": 8,
+         "channel_layout": "mono",
+         "channels": 1,
+         "codec": "pcm_mulaw",
+         "sample_format": "s16",
+         "sample_rate": 8000,
+         "words": "G.711 µ-law, 8000 Hz, 1 channel"
+        },
+        "camera_sound_kept": false,
+        "camera_format_in_recording_log": true,
+        "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound was not kept."
+       }
+      ],
+      "covered_by_picture_check": false,
+      "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound was not kept. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does."
+     },
+     "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)"
+    }
+   ],
+   "export_sentences_about_sound": [
+    {
+     "file": "README_FIRST.txt",
+     "text": "The sound in the recordings is not the camera's own sound, unless the summary says"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "otherwise: the recorder converted the camera's sound to AAC while recording"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "AAC is a"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "lossy format, so this is a listening copy, and the camera's own sound was not kept"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "carry the sound of the"
+    },
+    {
+     "file": "README_FIRST.txt",
+     "text": "cover the sound; only each file's own fingerprint (SHA-256) does"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "The camera&#x27;s own sound was not kept"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "The sound is a lossy MP2 listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder) 2026-12-12 13:43:24 UTC (UTC+00:00) 2026-12-12 13:43:52 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\134324-134352_UTC"
+    },
+    {
+     "file": "Export_Summary_2026-12-12_134434_UTC_1c719f6f.html",
+     "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder)"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"sound\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample\""
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"2 of 2 videos have sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The camera's own sound was not kept"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The sound is a lossy MP2 listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings does not cover the sound"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"stored_in_original\": \"aac\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"camera_sound\": \"G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"words\": \"G.711 µ-law, 8000 Hz, 1 channel\""
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"statement\": \"The sound is a lossy MP2 listening copy that the recorder made from the camera's sound, which the camera sent as G.711 µ-law, 8000 Hz, 1 channel, 8 bits per sample"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"audio\": {"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"aac\""
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"this MP4's sound is the sound of the original recording files ("
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made\","
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"made_by\": \"FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio"
+    },
+    {
+     "file": "Export_Manifest.json",
+     "text": "\"description\": \"the MP4's picture (video frame) count equals its sources' total, and the pictures in 'spans' (decoded from the file on the drive) equal the sources' per-frame SHA-256 at the same positions; other pictures were NOT decoded; pictures only: the sound is not compared\""
+    }
+   ]
+  }
+ }
+}

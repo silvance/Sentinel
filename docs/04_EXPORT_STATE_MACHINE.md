@@ -243,7 +243,8 @@ serial — risk C2), model, size, partition and filesystem UUIDs, plus `drive_uu
  READY ─ operator ─► PLANNING  (eligible segments + gaps for the interval; batch rows PLANNED)
  PLANNING ─► COPYING     originals + MP4 derivatives (remux -c copy +faststart) via .partial/rename
  COPYING  ─► VERIFYING   read-back SHA-256 (cache-bypassing) of every file; MP4 content hash must
-                         equal the original's content hash (decoded-frame SHA-256)
+                         equal the original's content hash (SHA-256 of the decoded PICTURES only:
+                         sound, where recorded, is not part of it)
  VERIFYING ─► MANIFEST   Export_Manifest.json, SHA256SUMS.txt, Export_Summary.html (+ read-back),
                          then Chain_of_Custody_<stamp>_<id8>.txt (+ read-back; not in SHA256SUMS.txt)
  MANIFEST ─► EJECTING    sync; Unmount; PowerOff
@@ -259,6 +260,15 @@ Existing destination files are never overwritten (same hash → re-verify and re
 hash → explicit conflict). Local sources are never deleted by export. Reviewer MP4s are grouped
 only from contiguous segments (no gap row between them, same codec parameters); a gap always
 starts a new file and is named in the manifest.
+
+Sound (validation 2026-12-12, F-AUD-1/4). Where the recordings hold sound, the MP4 carries the original's
+AAC copied unchanged (`-c:a copy`). The content hash, the per-frame hash lists and the independent verifier
+cover the pictures only; the stored sound is covered only by each file's own SHA-256 (fixity of what the
+recorder stored). The manifest (`sound`, `derivatives[].audio`, `originals[].sound`), the summary and
+README_FIRST say this, and say what the sound was made from: with the default setting the AAC is a lossy copy
+the recorder made from the camera's sound (format named from the recording log's `audio_source` entry, frozen
+in the plan), and the camera's own sound was not kept. "Copied unchanged" is said only of the step from the
+original .ts file to the MP4. Details: docs/branches/audio-recording.md.
 
 Chain of custody (hardening 2026-12-11, docs/11 G7): each export also writes a plain-text form to print,
 `Chain_of_Custody_<stamp>_<id8>.txt`, at the top of the drive. It is pre-filled with the batch ID, the SHA-256
