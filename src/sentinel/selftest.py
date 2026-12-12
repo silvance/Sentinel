@@ -75,13 +75,13 @@ _ED_SIGNATURE = ("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901
 _BLACK_FRAME_SHA256 = hashlib.sha256(b"\x10" * 256 + b"\x80" * 128).hexdigest()
 
 
-def _check_sha256() -> Check:
+def _check_sha256(work_dir: Path | None = None) -> Check:
     for data, want in _SHA256_KAT:
         got = hashlib.sha256(data).hexdigest()
         if got != want:
             return Check("sha256", False, f"SHA-256 of a FIPS 180-4 test message gave {got}, expected {want}")
     # The same answer through the path that seals recordings (chunked file reading).
-    with tempfile.TemporaryDirectory(prefix="sentinel-selftest-") as d:
+    with tempfile.TemporaryDirectory(prefix="sentinel-selftest-", dir=work_dir) as d:
         p = Path(d) / "kat.bin"
         p.write_bytes(_SHA256_KAT[1][0] * 100_000)            # several read chunks
         want = hashlib.sha256(_SHA256_KAT[1][0] * 100_000).hexdigest()
@@ -125,14 +125,14 @@ def _check_ed25519() -> Check:
     return Check("ed25519", True, "RFC 8032 test 1; changed message and signature refused")
 
 
-def _check_picture_hash(ffmpeg: str | None) -> Check:
+def _check_picture_hash(ffmpeg: str | None, work_dir: Path | None = None) -> Check:
     if not ffmpeg:
         return Check("picture_hash", False, "FFmpeg is not available")
     from .media.videohash import compute_content_hash
     from .media.probe import ProbeError
 
     flags = {"creationflags": 0x08000000} if sys.platform == "win32" else {}   # CREATE_NO_WINDOW
-    with tempfile.TemporaryDirectory(prefix="sentinel-selftest-") as d:
+    with tempfile.TemporaryDirectory(prefix="sentinel-selftest-", dir=work_dir) as d:
         clip = Path(d) / "black.nut"
         try:
             cp = subprocess.run([ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi",
@@ -158,16 +158,19 @@ def _check_picture_hash(ffmpeg: str | None) -> Check:
     return Check("picture_hash", True, f"{len(frames)} decoded test pictures hashed as computed independently")
 
 
-def known_answer_tests(ffmpeg: str | None) -> list[Check]:
-    """All known-answer tests. ``ffmpeg``: the FFmpeg the recorder uses (None: the picture test fails)."""
+def known_answer_tests(ffmpeg: str | None, work_dir: Path | None = None) -> list[Check]:
+    """All known-answer tests. ``ffmpeg``: the FFmpeg the recorder uses (None: the picture test fails).
+    ``work_dir``: where the two tests that need files make them (the recorder passes its data folder: the system's
+    temporary folder can be missing or not writable for a service account, which must not stop recording)."""
     out = []
-    for fn in (_check_sha256, _check_canonical_json, _check_chain, _check_ed25519):
+    for fn in (lambda: _check_sha256(work_dir), _check_canonical_json, _check_chain, _check_ed25519):
         try:
             out.append(fn())
         except Exception as exc:  # noqa: BLE001 - a crash is a failed self-test, never a crash of the recorder
-            out.append(Check(fn.__name__.removeprefix("_check_"), False, f"{type(exc).__name__}: {exc}"))
+            name = "sha256" if fn.__name__ == "<lambda>" else fn.__name__.removeprefix("_check_")
+            out.append(Check(name, False, f"{type(exc).__name__}: {exc}"))
     try:
-        out.append(_check_picture_hash(ffmpeg))
+        out.append(_check_picture_hash(ffmpeg, work_dir))
     except Exception as exc:  # noqa: BLE001
         out.append(Check("picture_hash", False, f"{type(exc).__name__}: {exc}"))
     return out
@@ -236,13 +239,14 @@ def tool_identity(tools: dict[str, str | None], folder: Path | None = None,
     return out
 
 
-def startup_check(ffmpeg: str | None, ffprobe: str | None) -> tuple[list[str], dict[str, Any]]:
+def startup_check(ffmpeg: str | None, ffprobe: str | None,
+                  work_dir: Path | None = None) -> tuple[list[str], dict[str, Any]]:
     """What the recorder runs before it records: (problems that must stop it, the record for the log).
 
     A failed known-answer test, or a bundled FFmpeg / FFprobe that differs from the build manifest, is a
     problem. A tool outside the program folder (a source checkout, or a configured path) is identified by
     its hash but not judged."""
-    checks = known_answer_tests(ffmpeg)
+    checks = known_answer_tests(ffmpeg, work_dir)
     tools = tool_identity({"ffmpeg": ffmpeg, "ffprobe": ffprobe})
     problems = [f"self-test {c.name} failed: {c.detail}" for c in checks if not c.ok]
     for name, t in tools.items():

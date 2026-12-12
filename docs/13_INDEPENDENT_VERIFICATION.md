@@ -103,6 +103,15 @@ system puts there on purpose, outside the lists:
 
 Some of these get a note in the report; none counts as a problem. Their contents are not checked.
 
+**The chain-of-custody form** (`Chain_of_Custody_<stamp>_<id8>.txt` at the top of a review drive, since the
+hardening of 2026-12-11) is also in no list, so its bytes are not protected. What it states is checked instead:
+* the export ID written on it must be an export on the drive;
+* the SHA-256 of `SHA256SUMS.txt` written on it must equal that file's SHA-256 now.
+
+A form that disagrees is a problem (`custody_form_mismatch` or `custody_form_unmatched`, result ALTERED): either
+the list was changed after the form was made, or the form itself was changed. Anything else on the form (names,
+signatures, hand-overs written in later) is not checked.
+
 A review export that did not finish has no lists yet; its files are written last. Its videos and originals
 are therefore reported as not listed, and the result is ALTERED: nothing on the drive vouches for them.
 Sentinel finishes such an export when the drive is next connected to the recording computer.
