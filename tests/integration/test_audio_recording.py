@@ -65,9 +65,11 @@ def test_sound_is_converted_to_aac_and_the_video_is_still_copied(tmp_path: Path)
     assert d["camera_sound"]["codec"] == "mp2" and d["camera_sound"]["sample_rate"] == 16000
     assert d["camera_sound"]["channels"] == 1 and d["ffmpeg_stream_mapping"].endswith("-> aac (native)")
     assert d["stored_sound"]["codec"] == "aac" and d["stored_sound"]["bit_rate_requested_kbps"] == 96
-    assert d["camera_sound_kept"] is False
+    # native sound is on by default with sound (0.3.34): the camera's own sound is ALSO kept, in .mka files
+    assert d["camera_sound_kept"] is True and d["native_sound_files"] is True
     assert src[0]["message"].startswith("Sound of this recording run: the camera sent MP2, 16000 Hz, 1 channel; the "
-                                        "recorder converted it to AAC, 16000 Hz, 1 channel (lossy).")
+                                        "recorder converted it to AAC, 16000 Hz, 1 channel (lossy) for the video "
+                                        "files. The camera's own sound is also kept unchanged")
     # FFmpeg's stream description is read, not kept as if it were a warning
     assert "-loglevel level+info" in h.runs()[0]["command_redacted"]
     for r in h.runs():

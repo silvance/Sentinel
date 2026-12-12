@@ -2073,36 +2073,37 @@ class ArchiveWorker:
           time, so it is the cautious figure);
         * ``seconds_until_full``: (free - to copy) / fill rate, or the footage rate while the real-time rate is
           not yet measurable (under an hour of history); None without a rate.
-        Refreshed at most every CAPACITY_REFRESH_S (each refresh reads the log and the drive)."""
+        The free space is read every time (A-009 must follow it at once); the rates and the backlog, which read
+        the recording log, are refreshed at most every CAPACITY_REFRESH_S."""
         if self.att is None or self.al is None:
             self._capacity_cache = None
             return None
-        now = self.mono()
-        cached = getattr(self, "_capacity_cache", None)
-        if cached is not None and cached[0] == self.att.drive_id and now - cached[1] < self.CAPACITY_REFRESH_S:
-            return cached[2]
         try:
             free = int(self.io.free_bytes(Path(self.att.target.root)))
         except OSError:
             return None
-        footage = self.al.recording_rate()
-        fill = self.al.fill_rate()
-        try:
-            queue = self.al.backlog(self.att.drive_id)
-            pending = int(queue.bytes) + int(queue.audio_bytes) if queue is not None else 0
-        except Exception:  # noqa: BLE001 - an estimate; never stops copying
-            pending = 0
+        now = self.mono()
+        cached = getattr(self, "_capacity_cache", None)
+        if cached is not None and cached[0] == self.att.drive_id and now - cached[1] < self.CAPACITY_REFRESH_S:
+            footage, fill, pending = cached[2]
+        else:
+            footage = self.al.recording_rate()
+            fill = self.al.fill_rate()
+            try:
+                queue = self.al.backlog(self.att.drive_id)
+                pending = int(queue.bytes) + int(queue.audio_bytes) if queue is not None else 0
+            except Exception:  # noqa: BLE001 - an estimate; never stops copying
+                pending = 0
+            self._capacity_cache = (self.att.drive_id, now, (footage, fill, pending))
         rate = fill[0] if fill and fill[0] > 0 else footage
         basis = "real_time" if fill and fill[0] > 0 else ("footage" if footage else None)
-        doc: dict[str, Any] = {
+        return {
             "drive_id": self.att.drive_id, "drive_label": self.att.target.label, "free_bytes": free,
             "to_copy_bytes": pending, "fill_rate_bytes_per_s": fill[0] if fill else None,
             "fill_rate_measured_over_s": round(fill[1]) if fill else None,
             "footage_rate_bytes_per_s": footage, "basis": basis,
             "seconds_until_full": max(0.0, (free - pending) / rate) if rate else None,
             "computed_utc": iso_utc(time.time())}
-        self._capacity_cache = (self.att.drive_id, now, doc)
-        return doc
 
     def alerts(self) -> list[Alert]:
         return evaluate_alerts(self.conditions()[0])
