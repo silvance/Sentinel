@@ -42,7 +42,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-TOOL_VERSION = "1"
+TOOL_VERSION = "2"      # 2: reads recording logs of chain format 2 (docs/12 section 3.1)
 EXIT_CONSISTENT, EXIT_ALTERED, EXIT_NOT_CHECKED = 0, 1, 2
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -734,14 +734,17 @@ def render_frames(rep):
 
 
 # =====================================================================================================
-# Command "ledger": the recording log's hash chain (chain format 1)
+# Command "ledger": the recording log's hash chain (chain formats 1 and 2)
 # =====================================================================================================
-# Specification: docs/07 "Chain format 1" and the top of src/sentinel/ledgerchain.py (docs/12 when it
-# exists). In short: table ledger_chain(seq, kind, ref_table, ref_key, record, prev_hash, entry_hash);
+# Specification: docs/12_LEDGER_CHAIN_SPEC.md. In short: table ledger_chain(seq, kind, ref_table, ref_key,
+# record, prev_hash, entry_hash);
 #   entry_hash(n) = SHA-256( prev_hash(n) as 64 ASCII hex characters  ||  record(n) as UTF-8 )
 #   prev_hash(0) = 64 zeros, prev_hash(n) = entry_hash(n-1)
-#   record(n) = canonical JSON (RFC 8785) of {"v":1,"seq":n,"utc":..,"kind":..,"table":..,"key":..,"data":..}
+#   record(n) = canonical JSON (RFC 8785) of {"v":..,"seq":n,"utc":..,"kind":..,"table":..,"key":..,"data":..}
 # and every protected row must equal "data" of the latest entry naming it.
+# Chain format 2 (docs/12 3.1): "v" says each entry's format. An entry about a row of a format-2 table (only
+# audio_files: the camera's own sound files) must say 2; every other entry must say 1 and is read exactly as in
+# format 1. Any other "v" is not a record Sentinel writes.
 
 def jcs_string(s):
     """RFC 8785 string: escape '"', '\\' and U+0000..U+001F (\\b \\f \\n \\r \\t, else \\u00xx), all else
@@ -840,26 +843,34 @@ COVERED = {
     "retention_deletions": ("deletion_id", ("deletion_id", "segment_id", "state", "rel_path", "sha256", "size_bytes",
                                             "framehash_rel_path", "archive_copies", "reason", "free_before",
                                             "free_after", "decided_utc", "deleted_utc")),
+    # chain format 2 (docs/12 3.1): a native sound file of the camera, beside its video file
+    "audio_files": ("audio_id", ("audio_id", "camera_id", "run_id", "seq", "rel_path", "segment_id", "state", "codec",
+                                 "sample_rate", "channels", "stream_start_s", "stream_end_s", "start_utc", "end_utc",
+                                 "time_source", "duration_s", "block_count", "payload_bytes", "payload_sha256",
+                                 "size_bytes", "sha256", "interrupted", "warnings", "validation_detail", "sealed_utc",
+                                 "created_utc", "local_deleted_utc")),
 }
+FORMAT_2 = {"audio_files"}                       # tables whose entries are written in chain format 2
 LATER_TABLES = {"clock_observations", "archive_copies", "archive_problems", "archive_drive_sessions",
-                "retention_deletions"}          # absent from ledgers made before these features
-SEALED = {"FINALIZED", "INTERRUPTED", "CORRUPT"}   # a segment is protected once it is in one of these states
+                "retention_deletions", "audio_files"}   # absent from ledgers made before these features
+SEALED = {"FINALIZED", "INTERRUPTED", "CORRUPT"}   # segments and sound files are protected in these states
 LOG_KINDS = {"genesis", "discrepancy", "protection_gap"}   # entries about the log itself (table and key null)
 ROW_KINDS = {"adopted", "run_started", "run_updated", "run_ended", "segment_sealed", "segment_updated", "gap_opened",
              "gap_recorded", "gap_updated", "gap_closed", "event", "clock_observation", "chain_repair",
              "archive_copy_recorded", "archive_copy_updated", "archive_problem_recorded", "archive_problem_updated",
-             "drive_session_opened", "drive_session_closed", "retention_decided", "retention_updated"}
+             "drive_session_opened", "drive_session_closed", "retention_decided", "retention_updated",
+             "audio_sealed", "audio_updated"}
 NOUN = {"recording_runs": "recording run", "segments": "recording segment", "recording_gaps": "recording gap",
         "events": "log event", "clock_observations": "clock observation", "archive_copies": "archive copy record",
         "archive_problems": "archive problem record", "archive_drive_sessions": "archive drive presence record",
-        "retention_deletions": "local removal record"}
+        "retention_deletions": "local removal record", "audio_files": "native sound file"}
 
 
 def protected_values(table, row):
     """The covered values of a database row as the chain records them, or None while the row is
     not protected yet (a segment still being written). A run's last_stream_time_s is covered only
     once the run has ended (it is updated every few seconds while recording)."""
-    if table == "segments" and row["state"] not in SEALED:
+    if table in ("segments", "audio_files") and row["state"] not in SEALED:
         return None
     d = {c: row[c] for c in COVERED[table][1]}
     if table == "recording_runs" and row["ended_utc"] is not None:
@@ -883,6 +894,7 @@ SET_ONCE = {   # table -> (columns that may go from empty to a value once, allow
     "archive_problems": ({"acknowledged_utc", "acknowledged_by"}, {}),
     "archive_drive_sessions": ({"gone_utc", "gone_how"}, {}),
     "retention_deletions": ({"deleted_utc", "free_after"}, {"state": {("DELETING", "DONE")}}),
+    "audio_files": ({"local_deleted_utc"}, {}),     # removed from the computer with its video file, once
 }
 
 
@@ -936,7 +948,7 @@ def not_a_recorder_change(table, prev, cur):
 
 def _label(table, key, data):
     """How a record is named in messages: a segment by its file, an event by its code."""
-    if table == "segments" and isinstance(data, dict) and data.get("rel_path"):
+    if table in ("segments", "audio_files") and isinstance(data, dict) and data.get("rel_path"):
         return str(data["rel_path"])
     if table == "events" and isinstance(data, dict) and data.get("code"):
         return "#%s (%s)" % (key, data["code"])
@@ -1047,7 +1059,7 @@ class LedgerCheck:
             try:
                 rec = json.loads(record)
                 ok = (isinstance(rec, dict) and set(rec) == {"v", "seq", "utc", "kind", "table", "key", "data"}
-                      and type(rec["v"]) is int and rec["v"] == 1 and type(rec["seq"]) is int
+                      and type(rec["v"]) is int and rec["v"] in (1, 2) and type(rec["seq"]) is int
                       and isinstance(rec["utc"], str) and isinstance(rec["kind"], str)
                       and (rec["table"] is None or isinstance(rec["table"], str))
                       and (rec["key"] is None or isinstance(rec["key"], str))
@@ -1078,6 +1090,9 @@ class LedgerCheck:
             if (row["kind"], row["ref_table"], row["ref_key"]) != (kind, table, key):
                 self.find(seq, "entry_index_altered", "The look-up columns of log entry %d differ from its record."
                           % seq)
+            if rec["v"] != (2 if table in FORMAT_2 else 1):
+                self.find(seq, "illegal_entry", "Log entry %d says chain format %d, which Sentinel never writes for %s."
+                          % (seq, rec["v"], "the table %s" % table if table else "an entry without a table"))
             try:
                 self.kind_rules(seq, kind, table, data, prev_kind, rec["utc"])
             except (TypeError, ValueError, AttributeError, KeyError) as exc:
