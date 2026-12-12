@@ -237,7 +237,7 @@ name, `aud_NNNNNN.mka`), listed in `SHA256SUMS.txt` and the manifest (`files[]` 
 
 ## Fidelity, measured against ground truth
 
-`tests/integration/test_native_audio.py`, with `sentinel.sim.rtsp_camera.RtspG711Camera`: RTSP with RTP over the
+`tests/integration/test_native_audio_recording.py`, with `sentinel.sim.rtsp_camera.RtspG711Camera`: RTSP with RTP over the
 RTSP connection, H.264 pictures and G.711 sound whose every byte was generated in Python (`sentinel.sim.g711`, the
 µ-law and A-law encoders written from G.711: a sweep with a marker every second). The camera remembers every sound
 packet it sent on each connection. The recorded sound files are read with Sentinel's own reader and their sound
@@ -313,7 +313,7 @@ only when it is switched off, so an older version still reads a file with the de
   including cut-off ones, sealing, recovery after a crash, the FFmpeg command, chain format 2 and what verification
   reports, the independent verifier agreeing, archive / index / SHA256SUMS / retention); the conformance test of
   docs/12; `tests/unit/test_gui_app.py` (the check box is for administrators only). Integration:
-  `tests/integration/test_native_audio.py`, `test_native_audio_l16.py`, `test_audio_recording.py` (MP2 through the
+  `tests/integration/test_native_audio_recording.py`, `test_native_audio_l16.py`, `test_audio_recording.py` (MP2 through the
   simulator: kept as `.mka`, exported beside the originals), `test_self_test_command.py`; the upgrade test.
 * **Not tried:** the real SentinelCam (the test camera follows the owner's description of its stream: SDP, payload
   type, packet size, byte order); packets of other sizes or with RTP sequence gaps on a real network; G.726 and other codecs from a real camera; days of recording with sound;

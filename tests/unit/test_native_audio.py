@@ -7,7 +7,7 @@
 * the FFmpeg command, and the fall-back when FFmpeg cannot start the native sound output;
 * chain format 2 (docs/12): which entries are format 2, what verification accepts and what it reports.
 
-The recorder end to end, against ground truth, is tests/integration/test_native_audio.py.
+The recorder end to end, against ground truth, is tests/integration/test_native_audio_recording.py.
 """
 
 from __future__ import annotations
