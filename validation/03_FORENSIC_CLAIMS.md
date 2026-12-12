@@ -300,9 +300,11 @@ Each claim lists:
 * **Evidence:** TC-AUD (validation/tests/audio).
 
 ### CL-12 Local recordings are removed only when preserved elsewhere (retention safety)
-* **Function:** retention (off by default) removes a local original only when it is sealed, old enough, and
+* **Function:** retention removes a local original only when it is sealed, old enough, and
   has the required verified archive copies on drives that have left the computer; each removal is logged.
   `retention/manager.py`.
+* **Default:** off in the code, but first-run setup switches it on (owner decision 2026-11-10), so a computer
+  set up with Sentinel normally has it on.
 * **Expected:** no local original is removed while its only verified copy is on a drive that is still
   connected or whose presence is uncertain.
 * **Limits:**

@@ -72,7 +72,7 @@ Step by step:
 6. **Review export.** On an operator's request, the original files and MP4 copies (a remux of the same video)
    go to a review drive, with SHA256SUMS, manifests, a summary, a README and a chain-of-custody form. The hashes
    of the lists are recorded in the log.
-7. **Retention** (off by default). A local original is removed only when it is sealed, old enough and has its
+7. **Retention** (switched on by first-run setup). A local original is removed only when it is sealed, old enough and has its
    verified archive copies on drives that have left the computer. Each removal is logged.
 8. **Verification.** `ledger verify` (Sentinel) and `sentinel_verify.py` (independent) recompute the chain and
    compare it with the fingerprints saved on drives. Files are checked against their lists with any SHA-256
@@ -95,7 +95,7 @@ Step by step:
 | `[camera] include_audio` | off | sound recorded, converted to AAC (logged when on) |
 | `[recording] segment_seconds` | 3600 | file length |
 | `[schedule]`, `[motion]` | none | planned pauses: recorded as planned gaps |
-| `[retention] enabled` | off | local originals removed once archived |
+| `[retention] enabled` | off in the code; **on** after first-run setup (owner decision 2026-11-10) | local originals removed once archived |
 | `[archive] day_clock` | off | a date-and-time caption for viewing, drawn by the player; never changes a recording |
 | `[service] time_reference_server` | none | measures the computer's clock offset |
 | `[service] audit_period_hours` | 24 | every original re-hashed within this period |
