@@ -114,8 +114,8 @@ def test_the_event_says_what_the_sound_was_converted_from() -> None:
     stored = {"video": True, "codec": "aac", "profile": "LC", "sample_rate": 16000, "channels": 1, "bit_rate": 55012}
     msg, d = audio.source_event("R1", "aac", _notes(L16_STDERR), stored)
     assert msg == ("Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, "
-                   "16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy). The camera's "
-                   "own sound is not kept.")
+                   "16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy) for the video "
+                   "files. The camera's own sound is not kept.")
     assert d["run_id"] == "R1" and d["audio_format"] == "aac" and d["converted_by_recorder"] is True
     assert d["camera_sound"]["codec"] == "pcm_s16be" and d["camera_sound"]["bits_per_sample"] == 16
     assert d["camera_sound"]["sample_rate"] == 16000 and d["camera_sound"]["channels"] == 1
@@ -124,6 +124,17 @@ def test_the_event_says_what_the_sound_was_converted_from() -> None:
     assert d["stored_sound"]["bit_rate_kbps_first_file"] == 55.0 and "bit_rate_kbps" not in d["stored_sound"]
     assert d["camera_sound_kept"] is False and "was not kept" in d["statement"]
     json.dumps(d)                                                  # storable as the event's detail
+
+
+
+def test_the_event_says_the_camera_sound_is_kept_when_native_sound_is_on() -> None:
+    """0.3.34: with [camera] native_audio on, the run also keeps the camera's own sound unchanged (.mka)."""
+    stored = {"video": True, "codec": "aac", "sample_rate": 16000, "channels": 1}
+    msg, d = audio.source_event("R1", "aac", _notes(L16_STDERR), stored, native=True)
+    assert msg.endswith("The camera's own sound is also kept unchanged, in the run's sound files (aud_NNNNNN.mka).")
+    assert d["converted_by_recorder"] is True and d["camera_sound_kept"] is True and d["native_sound_files"] is True
+    assert "kept unchanged in the run's sound files (aud_NNNNNN.mka)" in d["statement"]
+    assert "was not kept" not in d["statement"]
 
 
 def test_the_event_says_when_the_sound_is_copied_unchanged() -> None:

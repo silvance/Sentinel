@@ -54,6 +54,9 @@ class CameraConfig:
     # How the camera's sound is stored when include_audio is on (sentinel.recorder.audio): "aac" converts it
     # (works with what cameras send, G.711 included); "copy" keeps the camera's own stream (AAC cameras).
     audio_format: str = "aac"
+    # With include_audio on: also keep the camera's own sound unchanged, in Matroska files beside the video
+    # (native sound, 2026-12-12; recorder/native_audio.py). Off: the AAC copy in the video files only (0.3.33).
+    native_audio: bool = True
     input_format: str | None = None           # "mpegts" for the simulator only; None = auto
     development_source: bool = False          # allow tcp:// / file:// test sources (never in production)
     # Set up in advance without the camera ("setup --camera-later"): url is empty and nothing is

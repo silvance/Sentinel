@@ -89,7 +89,7 @@ _ADDED_ITEM_COLUMNS = {"written_sha256": "TEXT", "content_check": "TEXT", "conte
 # organisation, recording-log head), frozen with manifest_generated_utc so regenerated documents are identical.
 _ADDED_BATCH_COLUMNS = {"document_inputs": "TEXT"}
 
-EVIDENCE_KINDS = ("original", "framehash", "mp4", "quarantine", "quarantine_framehash")
+EVIDENCE_KINDS = ("original", "framehash", "mp4", "quarantine", "quarantine_framehash", "audio")
 
 
 def _now() -> str:

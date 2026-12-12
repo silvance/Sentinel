@@ -47,6 +47,13 @@ class StorageMonitor:
             with self._lock:
                 self._recent.append((size_bytes, duration_s))
 
+    def record_companion(self, size_bytes: int) -> None:
+        """Bytes stored beside a segment for the same time (the camera's own sound, 2026-12-12): they count in
+        the recording rate, and so in the time left, without adding recorded time."""
+        if size_bytes > 0:
+            with self._lock:
+                self._recent.append((size_bytes, 0.0))
+
     def rate(self) -> float | None:
         with self._lock:
             if not self._recent:

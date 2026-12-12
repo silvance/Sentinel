@@ -1,0 +1,4 @@
+PASSED tests/integration/test_native_audio_l16.py::test_l16_clean_run_is_byte_exact_across_file_boundaries
+PASSED tests/integration/test_native_audio_l16.py::test_l16_outage_is_visible_and_nothing_is_repeated_or_reordered
+PASSED tests/integration/test_native_audio_l16.py::test_l16_file_cut_off_by_a_kill_is_byte_exact_up_to_the_cut
+3 passed in 78.23s (0:01:18)

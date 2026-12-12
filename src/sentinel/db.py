@@ -12,7 +12,9 @@ Integrity rules enforced here, not by callers:
   change cannot reorder history;
 * every change to a covered row (runs, sealed segments, gaps, events) appends a hash-chain
   entry in the same transaction (``ledgerchain``), so edits made outside this class are
-  detectable. Every write path below goes through ``_chained`` / ``_chain_insert``.
+  detectable. Every write path below goes through ``_chained`` / ``_chain_insert``;
+* a native sound file (``audio_files``, native sound 2026-12-11) is written once, already sealed, with its chain entry
+  (chain format 2) in the same transaction.
 """
 
 from __future__ import annotations
@@ -272,7 +274,7 @@ CREATE TABLE IF NOT EXISTS archive_copies (
     lost_reason       TEXT                    -- LOST: why; TRANSFERRED: where the office copy is
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_archive_copies_live ON archive_copies(segment_id, drive_id, kind)
-    WHERE state='VERIFIED';
+    WHERE state='VERIFIED' AND kind<>'audio';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_archive_copies_path ON archive_copies(drive_id, path) WHERE state='VERIFIED';
 CREATE INDEX IF NOT EXISTS ix_archive_copies_seg ON archive_copies(segment_id, kind, state);
 
@@ -330,6 +332,48 @@ CREATE TABLE IF NOT EXISTS archive_drive_sessions (   -- when each archive drive
     gone_how          TEXT                    -- swapped | removed | not_present
 );
 CREATE INDEX IF NOT EXISTS ix_archive_sessions_open ON archive_drive_sessions(drive_id, gone_utc);
+"""
+
+# ---------------------------------------------------------------------------------------------
+# Native camera sound (2026-12-11, docs/branches/audio-recording.md): the camera's own sound stream, copied unchanged
+# into Matroska files beside the video files (aud_NNNNNN.mka in the run's folder). One row per file, inserted
+# only once the file is sealed (validated, SHA-256, read-only), with its chain entry (chain format 2) in the same
+# transaction; nothing about it changes afterwards except local_deleted_utc (retention, with its video file).
+# FFmpeg cuts the sound files on the same clock as the video files but by itself, so a sound file's ``seq`` is
+# its own; ``segment_id`` is the video file it is kept, archived, exported and removed with (the one of the same
+# run and number, else the run's last one before it).
+AUDIO_DDL = """
+CREATE TABLE IF NOT EXISTS audio_files (
+    audio_id          TEXT PRIMARY KEY,
+    camera_id         TEXT NOT NULL,
+    run_id            TEXT NOT NULL REFERENCES recording_runs(run_id),
+    seq               INTEGER NOT NULL,       -- NNNNNN of aud_NNNNNN.mka in its run
+    rel_path          TEXT NOT NULL UNIQUE,   -- relative to the recording folder, forward slashes
+    segment_id        TEXT REFERENCES segments(segment_id),
+    state             TEXT NOT NULL,          -- FINALIZED | INTERRUPTED | CORRUPT (sealed when inserted)
+    codec             TEXT,                   -- pcm_mulaw | pcm_alaw | ... (as the camera sent it)
+    sample_rate       INTEGER,
+    channels          INTEGER,
+    stream_start_s    REAL,                   -- on the run's timeline, as the video files' list times
+    stream_end_s      REAL,
+    start_utc         TEXT,
+    end_utc           TEXT,
+    time_source       TEXT,                   -- run_anchor | NULL (no time known)
+    duration_s        REAL,                   -- sound in the file: from its first block to the end of its last
+    block_count       INTEGER,
+    payload_bytes     INTEGER,                -- the camera's sound bytes in the file (all blocks)
+    payload_sha256    TEXT,                   -- SHA-256 of those bytes in order, without the container
+    size_bytes        INTEGER,
+    sha256            TEXT,                   -- SHA-256 of the file
+    interrupted       INTEGER NOT NULL DEFAULT 0,
+    warnings          TEXT,
+    validation_detail TEXT,
+    sealed_utc        TEXT,
+    created_utc       TEXT NOT NULL,
+    local_deleted_utc TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_audio_files_segment ON audio_files(segment_id);
+CREATE INDEX IF NOT EXISTS ix_audio_files_run ON audio_files(run_id, seq);
 """
 
 # Columns that may be written once (NULL -> value) on a sealed segment, never changed after.
@@ -502,6 +546,15 @@ class Ledger:
             self._conn.executescript(CHAIN_DDL)
             self._conn.executescript(ARCHIVE_DDL)
             self._conn.executescript(RETENTION_DDL)
+            self._conn.executescript(AUDIO_DDL)
+            # native sound (2026-12-11): several native sound files may go with one video file, so their archive copies are not
+            # one per (segment, drive, kind); the path index still keeps each file once per drive.
+            ix = self._conn.execute("SELECT sql FROM sqlite_master WHERE type='index' AND "
+                                    "name='ux_archive_copies_live'").fetchone()
+            if ix is not None and "audio" not in str(ix[0]):
+                self._conn.execute("DROP INDEX ux_archive_copies_live")
+                self._conn.execute("CREATE UNIQUE INDEX ux_archive_copies_live ON archive_copies(segment_id, "
+                                   "drive_id, kind) WHERE state='VERIFIED' AND kind<>'audio'")
             cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(segments)")}
             if "local_deleted_utc" not in cols:   # additive column (retention); NULL = original kept locally
                 self._conn.execute("ALTER TABLE segments ADD COLUMN local_deleted_utc TEXT")
@@ -839,6 +892,48 @@ class Ledger:
             for e in events:
                 self._event_in(c, e)
             return closed
+
+    # ------------------------------------------------------------------ native sound files (2026-12-11)
+    def seal_audio(self, cols: dict[str, Any], events: list[EventSpec]) -> str:
+        """Insert a sealed native sound file and its chain entry (chain format 2), with its events, in ONE
+        transaction. Returns the new audio_id. A file already recorded (same rel_path) is left alone and its
+        audio_id returned."""
+        if cols.get("state") not in {str(s) for s in TERMINAL_STATES}:
+            raise ValueError("a native sound file is recorded only once it is sealed")
+        with self.tx() as c:
+            row = c.execute("SELECT audio_id FROM audio_files WHERE rel_path=?", (cols["rel_path"],)).fetchone()
+            if row is not None:
+                return str(row["audio_id"])
+            audio_id = str(uuid.uuid4())
+            base = dict(cols, audio_id=audio_id, created_utc=cols.get("created_utc") or _now_iso())
+            keys = ", ".join(base)
+            marks = ", ".join("?" for _ in base)
+            c.execute(f"INSERT INTO audio_files({keys}) VALUES ({marks})", tuple(base.values()))
+            self._chain_insert(c, "audio_files", audio_id)
+            for e in events:
+                self._event_in(c, e)
+            return audio_id
+
+    def audio_by_path(self, rel_path: str) -> sqlite3.Row | None:
+        rows = self.query("SELECT * FROM audio_files WHERE rel_path=?", (rel_path,))
+        return rows[0] if rows else None
+
+    def run_audio_files(self, run_id: str) -> list[sqlite3.Row]:
+        return self.query("SELECT * FROM audio_files WHERE run_id=? ORDER BY seq", (run_id,))
+
+    def audio_files_of(self, segment_id: str) -> list[sqlite3.Row]:
+        """The native sound files kept with a video file, in order."""
+        return self.query("SELECT * FROM audio_files WHERE segment_id=? ORDER BY seq", (segment_id,))
+
+    def mark_audio_removed_in(self, c: sqlite3.Connection, segment_id: str, when: str) -> list[str]:
+        """Inside the caller's transaction (retention): the native sound files kept with ``segment_id`` are
+        removed from this computer with it. Returns their rel_paths."""
+        rows = c.execute("SELECT audio_id, rel_path FROM audio_files WHERE segment_id=? AND local_deleted_utc IS NULL",
+                         (segment_id,)).fetchall()
+        for r in rows:
+            with self._chained(c, "audio_files", [r["audio_id"]]):
+                c.execute("UPDATE audio_files SET local_deleted_utc=? WHERE audio_id=?", (when, r["audio_id"]))
+        return [str(r["rel_path"]) for r in rows]
 
     def record_finalize_failure(self, segment_id: str, error: str) -> int:
         with self.tx() as c:

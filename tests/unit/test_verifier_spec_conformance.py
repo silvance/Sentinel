@@ -24,7 +24,7 @@ def test_covered_tables_and_columns_are_the_spec_s() -> None:
     spec = {_ticks(t)[0]: (_ticks(pk)[0], tuple(_ticks(cols))) for t, pk, cols in rows}
     assert spec == V.COVERED
     assert [_ticks(r[0])[0] for r in rows] == list(V.COVERED)            # the order of 12 s9.5
-    assert set(list(V.COVERED)[-5:]) == V.LATER_TABLES                   # "the last five" (12 s9.6)
+    assert set(list(V.COVERED)[4:]) == V.LATER_TABLES                    # "every table after the first four" (12 s5.1)
 
 
 def test_sealed_states_and_run_end_columns_are_the_spec_s() -> None:

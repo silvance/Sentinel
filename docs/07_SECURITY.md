@@ -306,6 +306,11 @@ what each verification result means. An examiner can re-implement verification f
 `tests/unit/test_ledgerchain.py::test_an_examiner_can_verify_from_the_written_specification`
 re-implements the hash links with only `sqlite3`, `hashlib` and `json`.
 
+Chain format 2 (branch `feature/native-audio`, 2026-12-11; docs/12 section 3.1) adds one covered table,
+`audio_files` (the camera's own sound files), marked per entry by `"v":2`. All other entries stay format 1. Older
+software, Sentinel 0.3.32 and version 1 of `tools/sentinel_verify.py`, reports a log with format-2 entries
+ALTERED (it cannot read them), never INTACT; logs without them it checks as before.
+
 (Hardening 2026-12-11: the summary that used to be here, and the module docstring of `ledgerchain.py`, had
 fallen behind the code. They listed four covered tables instead of nine, missed nine kinds and the
 `chain=` field, and said a gap's reason or detail never changes. An examiner following them would have

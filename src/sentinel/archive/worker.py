@@ -1479,12 +1479,15 @@ class ArchiveWorker:
         if (seg["framehash_rel_path"] and seg["framehash_sha256"]
                 and not self.al.has_copy(seg["segment_id"], self.att.drive_id, layout.KIND_FRAMEHASH)):
             kinds.append(layout.KIND_FRAMEHASH)
-        for kind in kinds:
+        # native sound (2026-12-11): the native sound files kept with this video file, like its other files
+        jobs: list[tuple[str, Any]] = [(k, None) for k in kinds]
+        jobs += [(layout.KIND_AUDIO, a) for a in self.al.audio_to_copy(seg["segment_id"], self.att.drive_id)]
+        for kind, audio in jobs:
             if self._stop.is_set() or self.att is None:
                 return
             drive_id = self.att.drive_id
             try:
-                self._archive_file(seg, kind)
+                self._archive_file(seg, kind, audio)
             except Aborted:
                 log.info("archive copy of %s abandoned (%s)", seg["rel_path"], "stop" if self._stop.is_set() else "swap")
                 return
@@ -1794,13 +1797,15 @@ class ArchiveWorker:
                             seg["segment_id"], aside_rel)
         return aside
 
-    def _archive_file(self, seg: Any, kind: str) -> None:
+    def _archive_file(self, seg: Any, kind: str, audio: Any = None) -> None:
         att = self.att
         assert att is not None and self.al is not None
         root = Path(att.target.root)
-        rel = layout.rel_path_for(seg, kind)
+        rel = layout.audio_rel_path(audio) if kind == layout.KIND_AUDIO else layout.rel_path_for(seg, kind)
         dest = root / rel
-        if kind == layout.KIND_FRAMEHASH:
+        if kind == layout.KIND_AUDIO:
+            src_rel, expected, size = audio["rel_path"], audio["sha256"], audio["size_bytes"]
+        elif kind == layout.KIND_FRAMEHASH:
             src_rel, expected, size = seg["framehash_rel_path"], seg["framehash_sha256"], None
         else:
             src_rel, expected, size = seg["rel_path"], seg["sha256"], seg["size_bytes"]

@@ -1,0 +1,114 @@
+{
+ "runs": [
+  {
+   "connection": 1,
+   "first_packet": 0,
+   "packets": 631,
+   "sent_on_connection": 631,
+   "first_byte": 96640,
+   "end_byte": 564480,
+   "files": 4,
+   "bytes": 403840,
+   "seconds": 12.62,
+   "worst_ts_error_ms": 0.0,
+   "boundaries": [
+    {
+     "bytes_between": 0,
+     "ts_step_ms": 20
+    },
+    {
+     "bytes_between": 0,
+     "ts_step_ms": 20
+    },
+    {
+     "bytes_between": 0,
+     "ts_step_ms": 20
+    }
+   ],
+   "camera_skipped_samples": 32000,
+   "logged_missing_samples": 32000,
+   "after_previous_file_samples": [
+    null,
+    0,
+    0,
+    0
+   ],
+   "states": [
+    "FINALIZED",
+    "FINALIZED",
+    "FINALIZED",
+    "FINALIZED"
+   ],
+   "warnings": [
+    [],
+    [],
+    [
+     "audio_missing_in_file"
+    ],
+    []
+   ]
+  },
+  {
+   "connection": 2,
+   "first_packet": 0,
+   "packets": 645,
+   "sent_on_connection": 646,
+   "first_byte": 706560,
+   "end_byte": 1119360,
+   "files": 4,
+   "bytes": 412800,
+   "seconds": 12.9,
+   "worst_ts_error_ms": 0.0,
+   "boundaries": [
+    {
+     "bytes_between": 0,
+     "ts_step_ms": 20
+    },
+    {
+     "bytes_between": 0,
+     "ts_step_ms": 20
+    },
+    {
+     "bytes_between": 0,
+     "ts_step_ms": 20
+    }
+   ],
+   "camera_skipped_samples": 0,
+   "logged_missing_samples": 0,
+   "after_previous_file_samples": [
+    null,
+    0,
+    0,
+    0
+   ],
+   "states": [
+    "FINALIZED",
+    "FINALIZED",
+    "FINALIZED",
+    "FINALIZED"
+   ],
+   "warnings": [
+    [],
+    [],
+    [],
+    []
+   ]
+  }
+ ],
+ "camera_off_at_byte": 565090,
+ "camera_on_at_byte": 693106,
+ "camera_off_s": 4.0005,
+ "sound_missing_between_runs_s": 4.44,
+ "utc_between_runs_s": 4.442126035690308,
+ "gap_rows": [
+  {
+   "kind": "between_runs",
+   "reason": "source_ended",
+   "start_utc": "2026-12-12T13:33:26.498341Z",
+   "end_utc": "2026-12-12T13:33:30.850394Z"
+  }
+ ],
+ "pause_events": 1,
+ "log": "INTACT",
+ "files_checked": 15
+}

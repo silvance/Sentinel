@@ -47,6 +47,9 @@ def base_config_dict(tmp: Path, url: str = "tcp://127.0.0.1:9", **sections: dict
         d["tools"] = tools_for_tests()
     for name, values in sections.items():
         d.setdefault(name, {}).update(values)
+        # A value of None leaves the key out (its default): e.g. camera={"input_format": None} for an RTSP camera.
+        for k in [k for k, v in values.items() if v is None]:
+            d[name].pop(k, None)
     return copy.deepcopy(d)
 
 

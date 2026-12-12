@@ -10,6 +10,7 @@
       README_ARCHIVE.txt                                   plain-language description (written once)
       <camera>/<YYYY-MM-DD>/<HHMMSS>Z_<HHMMSS>Z_<seg8>.ts   sealed originals, unchanged (FINALIZED / INTERRUPTED)
       <camera>/Fingerprints/<YYYY-MM-DD>/<same name>.framehash.txt     per-frame SHA-256 sidecar
+      <camera>/Sound/<YYYY-MM-DD>/<HHMMSS>Z_<HHMMSS>Z_<aud8>.mka        the camera's own sound, unchanged (2026-12-11)
       <camera>/Quarantine/<YYYY-MM-DD>/...                 CORRUPT originals (kept for examination;
                                                            their sidecars in Quarantine/Fingerprints/)
       <camera>/INDEX/archive_index.json | archive_index.csv | gaps.csv | SHA256SUMS.txt   rolling index
@@ -69,6 +70,10 @@ def index_files(camera_id: str) -> dict[str, str]:
             "sums": f"{d}/SHA256SUMS.txt", "journal": f"{d}/verified_journal.csv"}
 QUARANTINE = "Quarantine"
 FINGERPRINTS = "Fingerprints"
+# The camera's own sound (2026-12-11): beside the day folders like the fingerprints, so a day folder
+# still shows only video. Named by the sound file's own UTC start and end and its audio_id; the index says which
+# video file each goes with.
+SOUND = "Sound"
 PLAYLISTS = "Playlists"                  # until 0.3.21: Sentinel/<camera>/Playlists/ (removed when found)
 FRAMEHASH_SUFFIX = ".framehash.txt"
 PLAYLIST_SUFFIX = ".m3u"
@@ -94,6 +99,7 @@ START_HERE = "START HERE.txt"            # at the top of the drive
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 KIND_ORIGINAL, KIND_QUARANTINE, KIND_FRAMEHASH = "original", "quarantine", "framehash"
+KIND_AUDIO = "audio"                       # a native sound file (audio_files row), kept with its video file
 MEDIA_KINDS = (KIND_ORIGINAL, KIND_QUARANTINE)
 
 _SAFE = re.compile(r"[^0-9A-Za-z_+\-.]")
@@ -146,7 +152,7 @@ def clock_rel_for(original_path: str, suffix: str) -> str | None:
     files in :data:`CLOCK_EACH` below that. None for a path that is not an original in a camera's day folder
     (quarantined recordings are not in the day files)."""
     parts = str(original_path).replace("\\", "/").split("/")
-    if len(parts) != 4 or parts[0] != ROOT or parts[2] in (QUARANTINE, FINGERPRINTS, "INDEX", PLAYLISTS):
+    if len(parts) != 4 or parts[0] != ROOT or parts[2] in (QUARANTINE, FINGERPRINTS, SOUND, "INDEX", PLAYLISTS):
         return None
     stem = parts[3].rsplit(".", 1)[0] if "." in parts[3] else parts[3]
     each = f"{CLOCK_EACH}/" if suffix in (CLOCK_VTT, CLOCK_INFO) else ""
@@ -157,6 +163,19 @@ def framehash_rel_path(seg: Any) -> str:
     """Sidecars sit in ``Fingerprints/<day>/`` beside the day folders, under the same name as the video."""
     top, day, name = _top_and_name(seg)
     return f"{top}/{FINGERPRINTS}/{day}/{name}{FRAMEHASH_SUFFIX}"
+
+
+def audio_rel_path(audio: Any) -> str:
+    """``Sentinel/<camera>/Sound/<YYYY-MM-DD>/<HHMMSS>Z_<HHMMSS>Z_<aud8>.mka`` for an ``audio_files`` row; without a
+    start time ``Sound/undated/<run>_aud<seq>_<aud8>.mka``."""
+    cam = safe(audio["camera_id"])
+    aid8 = str(audio["audio_id"]).replace("-", "")[:8]
+    start, end = _parse(audio["start_utc"]), _parse(audio["end_utc"])
+    top = f"{ROOT}/{cam}/{SOUND}"
+    if start is None:
+        return f"{top}/undated/{safe(str(audio['run_id']))}_aud{int(audio['seq']):06d}_{aid8}.mka"
+    e = end.strftime("%H%M%SZ") if end is not None else "open"
+    return f"{top}/{start.strftime('%Y-%m-%d')}/{start.strftime('%H%M%SZ')}_{e}_{aid8}.mka"
 
 
 def playlist_dir(camera_id: str) -> str:

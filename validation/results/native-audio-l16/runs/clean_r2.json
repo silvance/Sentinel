@@ -1,0 +1,66 @@
+{
+ "connection": 1,
+ "first_packet": 0,
+ "packets": 853,
+ "sent_on_connection": 854,
+ "first_byte": 95360,
+ "end_byte": 641280,
+ "files": 5,
+ "bytes": 545920,
+ "seconds": 17.06,
+ "worst_ts_error_ms": 0.0,
+ "boundaries": [
+  {
+   "bytes_between": 0,
+   "ts_step_ms": 20
+  },
+  {
+   "bytes_between": 0,
+   "ts_step_ms": 20
+  },
+  {
+   "bytes_between": 0,
+   "ts_step_ms": 20
+  },
+  {
+   "bytes_between": 0,
+   "ts_step_ms": 20
+  }
+ ],
+ "camera_skipped_samples": 0,
+ "logged_missing_samples": 0,
+ "after_previous_file_samples": [
+  null,
+  0,
+  0,
+  0,
+  0
+ ],
+ "states": [
+  "FINALIZED",
+  "FINALIZED",
+  "FINALIZED",
+  "FINALIZED",
+  "FINALIZED"
+ ],
+ "warnings": [
+  [],
+  [],
+  [],
+  [],
+  []
+ ],
+ "stop_requested_at_byte": 617698,
+ "aac": {
+  "offset_samples": 1024,
+  "offset_ms": 64.0,
+  "correlation": 1.0,
+  "snr_db": 48.5,
+  "seconds_compared": 5.0,
+  "aac_codec_line": 1
+ },
+ "log": "INTACT",
+ "files_checked": 10,
+ "start_loss_packets": 0,
+ "stop_loss_packets": 1
+}

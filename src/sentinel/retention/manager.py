@@ -272,6 +272,15 @@ class RetentionManager:
             if len({x["drive_id"] for x in side}) < self.rcfg.min_verified_copies:
                 return False, "sidecar_not_archived", []
             copies = copies + side
+        # native sound (2026-12-11): the camera's own sound kept with this video file goes with it, and only once it is archived the
+        # same way (each sound file by its own SHA-256)
+        sound = self._copies(c, seg["segment_id"], "audio", eligible_drives)
+        for au in c.execute("SELECT sha256 FROM audio_files WHERE segment_id=? AND local_deleted_utc IS NULL",
+                            (seg["segment_id"],)).fetchall():
+            mine = [x for x in sound if x["sha256"] == au["sha256"]]
+            if len({x["drive_id"] for x in mine}) < self.rcfg.min_verified_copies:
+                return False, "audio_not_archived", []
+            copies = copies + mine
         return True, "ok", copies
 
     def oldest_kept(self) -> str | None:
@@ -342,7 +351,8 @@ class RetentionManager:
             with self.ledger.chained(c, "segments", [cur["segment_id"]]):
                 c.execute("UPDATE segments SET local_deleted_utc=?, updated_utc=? WHERE segment_id=?",
                           (decided, decided, cur["segment_id"]))
-        freed, failed = self._delete_files(cur["rel_path"], cur["framehash_rel_path"])
+            sound = self.ledger.mark_audio_removed_in(c, cur["segment_id"], decided)     # native sound: same transaction
+        freed, failed = self._delete_files(cur["rel_path"], cur["framehash_rel_path"], *sound)
         rep.freed_bytes += freed
         if failed:
             self._note_delete_failed(rep, failed)
@@ -362,14 +372,14 @@ class RetentionManager:
                          "HAVING SUM(CASE WHEN gone_utc IS NULL THEN 1 ELSE 0 END)=0").fetchall()
         return {r["drive_id"] for r in rows}
 
-    def _delete_files(self, rel_path: str, framehash_rel: str | None) -> tuple[int, list[str]]:
+    def _delete_files(self, rel_path: str, framehash_rel: str | None, *sound: str) -> tuple[int, list[str]]:
         """Delete the local files of a decided removal. Returns (bytes freed, files that could not be
         deleted). Never raises for a single file (review 2026-11-10): a file locked by another program
         or with wrong permissions must not stop retention for every other segment; its row stays
         DELETING and is tried again on the next pass."""
         freed = 0
         failed: list[str] = []
-        for rel in (rel_path, framehash_rel):
+        for rel in (rel_path, framehash_rel, *sound):
             if not rel:
                 continue
             p = self.spool / rel
@@ -410,7 +420,10 @@ class RetentionManager:
         is left DELETING and skipped, so it never blocks the other rows or new removals (review 2026-11-10)."""
         n = 0
         for row in self.ledger.query("SELECT * FROM retention_deletions WHERE state='DELETING' ORDER BY deletion_id"):
-            freed, failed = self._delete_files(row["rel_path"], row["framehash_rel_path"])
+            sound = [r["rel_path"] for r in self.ledger.query(
+                "SELECT rel_path FROM audio_files WHERE segment_id=? AND local_deleted_utc IS NOT NULL",
+                (row["segment_id"],))]
+            freed, failed = self._delete_files(row["rel_path"], row["framehash_rel_path"], *sound)
             if failed:
                 if rep is not None:
                     self._note_delete_failed(rep, failed)

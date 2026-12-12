@@ -2389,6 +2389,46 @@ def test_camera_page_switches_sound_on_only_after_asking(app: QApplication, tmp_
     w.close()
 
 
+def test_native_sound_setting_is_for_administrators_only(app: QApplication, tmp_path: Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """[camera] native_audio (2026-12-12): one check box under the sound setting, shown to administrators only,
+    usable while sound is on; only "off" is written to the settings file (on is the default)."""
+    monkeypatch.setattr(base, "restart_recorder", lambda p, c: "Restarted.")
+    monkeypatch.setattr(settings_pages.QMessageBox, "question",
+                        lambda *a, **k: settings_pages.QMessageBox.StandardButton.Yes)
+    op = _window(app, tmp_path / "op", admin=False)
+    op.navigate("camera")
+    assert op.pages["camera"].native.isHidden() and not op.pages["camera"].native.isEnabled()
+    op.close()
+    w = _window(app, tmp_path / "adm", admin=True)
+    w.navigate("camera")
+    page = w.pages["camera"]
+    assert not page.native.isHidden() and page.native.isChecked() and not page.native.isEnabled()   # sound is off
+    assert "uses about 115 MB per hour" in page.native.text()
+
+    def raw_camera() -> dict:
+        return tomllib.loads(Path(w.ctx.cfg_path).read_text(encoding="utf-8"))["camera"]
+
+    def save() -> None:
+        page.tested_ok_for = page._url()
+        page.save()
+        _drain(app, 0.3)
+
+    page.audio.setChecked(True)
+    assert page.native.isEnabled()
+    save()
+    assert raw_camera()["include_audio"] is True and "native_audio" not in raw_camera()
+    assert load_config(w.ctx.cfg_path).camera.native_audio is True
+    page.native.setChecked(False)
+    save()
+    assert raw_camera()["native_audio"] is False and load_config(w.ctx.cfg_path).camera.native_audio is False
+    assert not page.native.isChecked()                       # shown as saved
+    page.native.setChecked(True)
+    save()
+    assert "native_audio" not in raw_camera()
+    w.close()
+
+
 def test_status_page_says_what_sound_the_recording_holds(app: QApplication, tmp_path: Path) -> None:
     def sound_row(doc: dict | None, **camera: Any) -> tuple[str, str]:
         d = tmp_path / str(len(list(tmp_path.iterdir())))

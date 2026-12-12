@@ -125,6 +125,9 @@ WHAT THE OTHER FOLDERS ARE
   Originals   The recordings exactly as the recorder saved them (.ts files). These are the
               original evidence files. The MP4 videos were made from them without changing
               the pictures, only the file format.
+              Where it was kept, the camera's own sound is there too, unchanged, in
+              .mka files (aud_000000.mka and so on; VLC plays them). The sound in the MP4
+              videos is a copy the recorder converted to AAC for listening with the picture.
   Quarantine  Recording files that were found to be damaged. Kept unchanged for examination.
               (This folder only exists if there were damaged files.)
   Manifests   Lists of every file with its SHA-256 fingerprint (hash), in machine-readable
@@ -210,6 +213,11 @@ class ManifestBuilder:
                 return i["dest_rel_path"]
         return None
 
+    def _sound_of(self, seg_id: str) -> list[dict[str, Any]]:
+        """The camera's own sound files exported with this recording (2026-12-11)."""
+        return [{"path": x["dest_rel_path"], "sha256": x["sha256"], "audio_id": (_jl(x["detail"]) or {}).get("audio_id")}
+                for x in self.items if x["segment_id"] == seg_id and x["kind"] == "audio"]
+
     def _sidecar_of(self, seg_id: str) -> str | None:
         return next((x["dest_rel_path"] for x in self.items if x["segment_id"] == seg_id
                      and x["kind"] in ("framehash", "quarantine_framehash")), None)
@@ -224,6 +232,8 @@ class ManifestBuilder:
             first = self.segments.get(sids[0]) if sids else None
             start = seg["start_utc"] if seg else d.get("start_utc")
             end = seg["end_utc"] if seg else d.get("end_utc")
+            if i["kind"] == "audio":                  # a native sound file: its own times (2026-12-11)
+                start, end = d.get("start_utc"), d.get("end_utc")
             content = None
             if i["kind"] == "mp4":
                 content = i["content_sha256"]
@@ -241,6 +251,10 @@ class ManifestBuilder:
                 "verified_utc": i["verified_utc"], "verify_method": i["verify_method"],
                 "already_present": bool(i["already_present"]),
                 "content_check": _level_of(i, d) if i["kind"] == "mp4" else None})
+            if i["kind"] == "audio":
+                out[-1].update(video_codec=None, width=None, height=None, segment_state=d.get("state"),
+                               native_sound={k: d.get(k) for k in ("audio_id", "codec", "sample_rate", "channels",
+                                                                   "payload_sha256")})
         return sorted(out, key=lambda e: e["path"])
 
     def _computed(self) -> dict[str, dict[str, Any]]:
@@ -272,6 +286,7 @@ class ManifestBuilder:
                 "framehash_file": fh, "interrupted": bool(s["interrupted"]), "clock_anomaly": bool(s["clock_anomaly"]),
                 "warnings": _jl(s["warnings"]) or [], "late": bool((_jl(i["detail"]) or {}).get("late")),
                 **({"sound": dict(o, covered_by_picture_check=False)} if (o := self._origin(s["segment_id"])) else {}),
+                "native_sound_files": self._sound_of(s["segment_id"]),
             })
         return sorted(out, key=lambda e: (e["start_utc"] or "", e["exported_path"]))
 
@@ -286,7 +301,9 @@ class ManifestBuilder:
             how = review_audio(codecs)
             out.append({
                 # Sound recorded with the video ([camera] include_audio). Not part of the picture check.
-                "audio": self._audio_of(srcs, codecs, how),
+                "audio": dict(self._audio_of(srcs, codecs, how),
+                              # native sound (0.3.34): the camera's own sound, exported unchanged beside the originals
+                              native_sound_files=[f for sid in srcs for f in self._sound_of(sid)]),
                 "path": i["dest_rel_path"], "sha256": i["sha256"], "size_bytes": i["size_bytes"],
                 "content_sha256": i["content_sha256"], "frame_count": i["frame_count"],
                 "start_utc": d.get("start_utc"), "end_utc": d.get("end_utc"),
@@ -328,14 +345,15 @@ class ManifestBuilder:
         made = src.get("converted_by_recorder")
         cam = str(src.get("camera_words") or "")
         stored = words({"codec": codec}) or str(codec)
+        native = bool(self._sound_of(sid))     # the camera's own sound, kept and exported unchanged (0.3.34)
         return {"stored_in_original": codec,
                 "made_by_recorder": made if made in (True, False) else None,
                 "camera_sound": cam or None,
                 "camera_sound_detail": src.get("camera_sound") or None,
-                "camera_sound_kept": {True: False, False: True}.get(made),        # None: the log does not say
+                "camera_sound_kept": True if native else {True: False, False: True}.get(made),   # None: not said
                 "camera_format_in_recording_log": bool(src.get("recorded_in_log")),
-                # native_file: the hook for the native-sound work (feature/native-audio); not set in this version
-                "statement": sound_statement(made if made in (True, False) else None, cam, stored)}
+                "statement": sound_statement(made if made in (True, False) else None, cam, stored,
+                                             NATIVE_EXPORT_WORDS if native else None)}
 
     def _audio_of(self, srcs: list[str], codecs: list[str | None], how: str | None) -> dict[str, Any]:
         origins: list[dict[str, Any]] = []
@@ -439,11 +457,14 @@ class ManifestBuilder:
             seg = self.segments.get(i["segment_id"] or "")
             start = seg["start_utc"] if seg else d.get("start_utc")
             end = seg["end_utc"] if seg else d.get("end_utc")
+            state, content = (seg["state"] if seg else ""), (seg["content_sha256"] if seg else "")
+            if i["kind"] == "audio":                  # a native sound file: its own times and state (2026-12-11)
+                start, end, state, content = d.get("start_utc"), d.get("end_utc"), d.get("state") or "", ""
             sids = [i["segment_id"]] if i["segment_id"] else (_jl(i["sources"]) or [])
             w.writerow([i["dest_rel_path"], i["kind"], i["sha256"], i["size_bytes"], ";".join(sids), start, end,
-                        self._local(start), self._local(end), seg["state"] if seg else "", i["verified_utc"],
+                        self._local(start), self._local(end), state, i["verified_utc"],
                         i["verify_method"], int(i["already_present"]),
-                        i["content_sha256"] or (seg["content_sha256"] if seg else "") or ""])
+                        i["content_sha256"] or content or ""])
         return ("\ufeff" + buf.getvalue()).encode("utf-8")  # BOM so Excel opens UTF-8 correctly
 
     def manifest(self, documents: list[dict[str, Any]]) -> bytes:
@@ -670,6 +691,9 @@ MADE_BY = {None: "FFmpeg concat demuxer, stream copy (-c copy), -movflags +fasts
                   "AAC in this step (-c:a aac, lossy); -movflags +faststart"}
 # The step from the original recording files (.ts) to the MP4, for the sound (F-AUD-4: "copied unchanged" is
 # said only of this step).
+NATIVE_EXPORT_WORDS = ("the sound files (.mka) exported beside the original recordings, listed under "
+                       "native_sound_files")
+
 STEP_TEXT = {None: "",
              "copy": "The MP4 videos carry that sound copied unchanged from the original recording files (.ts); "
                      "making the MP4 did not change it.",

@@ -7,10 +7,13 @@ What is stored. The video is copied unchanged, as always. The sound is, by defau
 (``audio_format = "aac"``): the deployed camera sends uncompressed PCM (RTP L16, 16 kHz, mono; FFmpeg reads
 it as ``pcm_s16be``) and many cameras send G.711; the recording format (MPEG-TS) can hold neither as sound
 (measured with the bundled FFmpeg 2026-11-18: ``pcm_alaw`` copied into ``.ts`` comes back as ``bin_data``).
-The AAC is therefore a lossy copy made by the recorder, and the camera's own sound is not kept; the
-recording log says what it was made from (``audio_source``, below) and the export says so in words
-(:func:`sound_statement`). ``audio_format = "copy"`` keeps the camera's own sound stream, for cameras that
-send AAC; the check below says when that did not work.
+The AAC in the video files is therefore a lossy copy made by the recorder; the recording log says what it was
+made from (``audio_source``, below) and the export says so in words (:func:`sound_statement`).
+``audio_format = "copy"`` keeps the camera's own sound stream in the video files, for cameras that send AAC;
+the check below says when that did not work.
+Native sound (0.3.34, ``[camera] native_audio``, on by default with sound): whatever the camera sends is ALSO
+kept unchanged, in Matroska files beside the video files (recorder/native_audio.py); the sound in the video
+files is then a listening copy, and :func:`sound_statement` names the native file.
 
 Sound never costs the video (:class:`AudioGuard`). A camera that announces a sound stream but sends none
 keeps FFmpeg waiting for it, and nothing is written. Two recording attempts in a row that got nothing
@@ -362,9 +365,8 @@ def sound_statement(made_by_recorder: bool | None, camera: str = "", stored: str
     camera sent AAC and it is stored as sent ("copy"); None = the recording log does not say (recordings made
     before 0.3.34). ``camera``: the camera's format in words (:func:`camera_words`), "" if not recorded.
 
-    ``native_file``: HOOK for the native-sound work (branch feature/native-audio, not part of this version):
-    the file in which the camera's own sound is kept unchanged. Nothing passes it yet; until then the
-    statement says the camera's own sound was not kept."""
+    ``native_file``: where the camera's own sound is kept unchanged (native sound, 0.3.34): a file name in an
+    export, :data:`NATIVE_FILES_WORDS` in the recording log. None: the camera's own sound was not kept."""
     if made_by_recorder is False:
         return (f"The sound is the camera's own sound, which the camera sent as {camera or stored}; it was copied "
                 "unchanged into the recording and the recorder did not convert it.")
@@ -381,9 +383,13 @@ def sound_statement(made_by_recorder: bool | None, camera: str = "", stored: str
     return first + " The camera's own sound was not kept."
 
 
+NATIVE_FILES_WORDS = "the run's sound files (aud_NNNNNN.mka) beside its video files"
+
+
 def source_event(run_id: str, action: str, notes: StreamNotes,
-                 stored: dict[str, Any] | None) -> tuple[str, dict[str, Any]] | None:
-    """Message and detail of the run's ``audio_source`` event; None when the run carries no sound at all."""
+                 stored: dict[str, Any] | None, native: bool = False) -> tuple[str, dict[str, Any]] | None:
+    """Message and detail of the run's ``audio_source`` event; None when the run carries no sound at all.
+    ``native``: the run also keeps the camera's own sound unchanged (``[camera] native_audio``)."""
     cam = notes.camera_sound
     if not cam and not (stored and stored.get("codec")):
         return None
@@ -405,13 +411,17 @@ def source_event(run_id: str, action: str, notes: StreamNotes,
         "ffmpeg_stream_mapping": notes.mapping,
         "converted_by_recorder": conv,
         "stored_sound": out or None,
-        "camera_sound_kept": not conv,
+        "camera_sound_kept": (not conv) or native,
+        "native_sound_files": native,
         "statement": sound_statement(conv, camera_words(cam), "AAC" if conv else (words({"codec": out.get("codec")})
-                                                                                 or "AAC")),
+                                                                                 or "AAC"),
+                                     NATIVE_FILES_WORDS if (native and conv) else None),
     }
     if conv:
         msg = (f"Sound of this recording run: the camera sent {camera_words(cam) or 'sound in a format not read'}; "
-               f"the recorder converted it to {stored_words} (lossy). The camera's own sound is not kept.")
+               f"the recorder converted it to {stored_words} (lossy) for the video files. "
+               + ("The camera's own sound is also kept unchanged, in the run's sound files (aud_NNNNNN.mka)."
+                  if native else "The camera's own sound is not kept."))
     else:
         msg = (f"Sound of this recording run: the camera sent {camera_words(cam) or stored_words}; stored as sent "
                "(copied unchanged, not converted).")

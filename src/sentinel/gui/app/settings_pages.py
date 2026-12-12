@@ -161,6 +161,21 @@ class SettingsPage(Page):
 
 
 # --------------------------------------------------------------------------- camera
+def native_sound_label(camera_sound: dict | None) -> str:
+    """The native sound check box, with the storage it takes: from the sound the camera sends where the recorder
+    has seen it, else for the deployed camera's L16 at 16 kHz (32,000 bytes a second)."""
+    from ...recorder.native_audio import sound_bytes_per_second
+
+    bps = sound_bytes_per_second(camera_sound)
+    if bps:
+        rate = int((camera_sound or {}).get("sample_rate") or 0)
+        what = f"this camera's {rate / 1000:g} kHz sound"
+    else:
+        bps, what = 32000.0, "16 kHz sound"
+    return ("Keep the camera's own sound unchanged (recommended when sound matters; uses about "
+            f"{bps * 3600 / 1e6:.0f} MB per hour for {what})")
+
+
 class CameraPage(SettingsPage):
     key = "camera"
     title = "Camera"
@@ -198,6 +213,12 @@ class CameraPage(SettingsPage):
                                "sends it; the sound is stored as AAC. Test connection says whether the camera sends "
                                "sound, and Status says whether it is being recorded.")
         f.addRow("", self.audio_note)
+        # Native sound (2026-12-12): administrators only; an operator's window does not show it.
+        self.native = self.editor(QCheckBox(native_sound_label(None)))
+        self.native.setVisible(ctx.admin)
+        f.addRow(self.native)
+        self.audio.toggled.connect(lambda on: self.native.setEnabled(self.ctx.admin and on
+                                                                     and not self.pending.isChecked()))
         self.audio_format = self.editor(QComboBox())
         self.audio_format.addItem("Convert to AAC (works with every camera)", "aac")
         self.audio_format.addItem("Keep the camera's own format (only cameras that send AAC)", "copy")
@@ -437,6 +458,7 @@ class CameraPage(SettingsPage):
         for w in (self.host, self.port, self.path, self.transport, self.user, self.password, self.test_btn,
                   self.audio, self.audio_format, self.av_btn, self.lm_btn):
             w.setEnabled(self.ctx.admin and not on)
+        self.native.setEnabled(self.ctx.admin and not on and self.audio.isChecked())
 
     def load(self) -> None:
         cfg = self.cfg
@@ -450,6 +472,11 @@ class CameraPage(SettingsPage):
             port = 322                           # RTSPS default port (review 2026-11-10)
         self.secure.setChecked(scheme == "rtsps")
         self.audio.setChecked(cfg.camera.include_audio)
+        self.native.setChecked(cfg.camera.native_audio)
+        read = self.ctx.read
+        snd = (((read.doc or {}).get("recording") or {}).get("audio") or {}) if read is not None else {}
+        self.native.setText(native_sound_label(snd.get("camera") if isinstance(snd, dict) else None))
+        self.native.setEnabled(self.ctx.admin and cfg.camera.include_audio and not cfg.camera.pending)
         self.audio_format.setCurrentIndex(max(0, self.audio_format.findData(cfg.camera.audio_format)))
         self.advanced.set_open(self.advanced.is_open() or scheme == "rtsps" or cfg.camera.transport != "tcp"
                                or cfg.camera.audio_format != "aac")
@@ -562,6 +589,10 @@ class CameraPage(SettingsPage):
         table.pop("audio_format", None)
         if str(self.audio_format.currentData()) != "aac":
             table["audio_format"] = str(self.audio_format.currentData())
+        # Likewise native sound: only "off" is written (on is the default).
+        table.pop("native_audio", None)
+        if not self.native.isChecked():
+            table["native_audio"] = False
         return {"camera": table}
 
     def before_save(self, new_cfg: AppConfig) -> bool:

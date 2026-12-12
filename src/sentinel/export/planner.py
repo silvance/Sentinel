@@ -538,6 +538,18 @@ class Planner:
             size = p.stat().st_size if p.exists() else 0
             out.append(NewItem(fh_kind, dest_fn(fh), segment_id=s["segment_id"], source_rel_path=fh,
                                expected_sha256=s["framehash_sha256"], planned_bytes=size))
+        # native sound (2026-12-11): the camera's own sound kept with this recording, copied unchanged beside it (its own name,
+        # aud_NNNNNN.mka, in the same folder). The MP4's sound stays the recorder's AAC copy.
+        for a in self._rows("SELECT audio_id, rel_path, sha256, size_bytes, start_utc, end_utc, state, codec, "
+                            "sample_rate, channels, payload_sha256, seq FROM audio_files WHERE segment_id=? AND "
+                            "sha256 IS NOT NULL AND local_deleted_utc IS NULL ORDER BY seq", (s["segment_id"],)):
+            if not (self.spool / a["rel_path"]).exists():
+                continue
+            out.append(NewItem("audio", dest_fn(a["rel_path"]), segment_id=s["segment_id"],
+                               source_rel_path=a["rel_path"], expected_sha256=a["sha256"],
+                               planned_bytes=int(a["size_bytes"] or 0),
+                               detail={k: a[k] for k in ("audio_id", "start_utc", "end_utc", "state", "codec",
+                                                         "sample_rate", "channels", "payload_sha256")}))
         return out
 
 

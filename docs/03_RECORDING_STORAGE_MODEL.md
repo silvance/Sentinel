@@ -10,6 +10,9 @@
       seg_000000.ts              # original media, MPEG-TS, H.264 stream copy
       seg_000001.ts
       ...
+      audio.csv                  # only with sound on (native sound, branch feature/native-audio): FFmpeg's
+      aud_000000.mka             #   list and the camera's own sound, unchanged, in Matroska files
+      ...
 <data_dir>/
   sentinel.db                    # SQLite ledger (WAL)
   status.json                    # measured status heartbeat (atomic replace)
@@ -42,6 +45,19 @@ whole segment.
   The MP4 has **its own** SHA-256. Its manifest entry references the source segment IDs and
   their hashes. The MP4 hash is **never** expected to equal the source hash.
 * Exports include the original `.ts` files as well as the MP4 derivatives (configurable; default on).
+
+**Addendum (native sound, branch `feature/native-audio`, 2026-12-11).** With sound on, the camera's own sound is
+also kept unchanged, in **Matroska** sound files (`aud_NNNNNN.mka`) written by the same FFmpeg process, because
+MPEG-TS cannot carry G.711 (FFmpeg writes it as an unlabelled data stream) and MP4 refuses it. The table's
+"Mostly (no cues)" for Matroska is answered by writing it live: one cluster per block, flushed at once
+(`cluster_time_limit=0`, `flush_packets=1`); a file cut off by a kill reads back byte for byte up to at most
+0.065 s before the kill (measured; docs/branches/audio-recording.md). The video stays MPEG-TS, unchanged.
+The deployed camera sends L16 (16-bit big-endian PCM, 16 kHz, mono, RTP `L16/16000/1`): it is kept as
+`A_PCM/INT/BIG`, each block the samples of one RTP packet exactly as received, with no resampling, conversion,
+filtering or change of level (2026-12-12; measured byte for byte against generated ground truth, 3 runs each of a
+clean run, an outage and a kill). Whatever the camera did to its sound before sending it (the SentinelCam filters
+it and reduces rumble) is outside Sentinel's scope. `[camera] native_audio = false` leaves the native files out
+(the 0.3.33 recording: the AAC copy only).
 
 ## 3. Segment lifecycle (states)
 
@@ -518,6 +534,14 @@ Key `segments` columns: `segment_id` (UUIDv4), `camera_id`, `run_id`, `seq`, `re
 Gap rows: `camera_id`, `start_utc`, `end_utc` (NULL while open), `reason`, `prev_segment_id`,
 `next_segment_id`, `kind` (`between_runs` | `within_segment`).
 
+Native sound files (branch `feature/native-audio`): table `audio_files`, one row per `aud_NNNNNN.mka`, inserted
+only once the file is sealed: `audio_id` (UUIDv4), `run_id`, `seq` (its own numbering), `rel_path`, `segment_id`
+(the video file it is kept, archived, removed and exported with), `state` (FINALIZED / INTERRUPTED / CORRUPT),
+`codec` (e.g. `pcm_s16be` for L16, `pcm_mulaw`), `sample_rate`, `channels`, `stream_start_s`, `stream_end_s`,
+`start_utc`, `end_utc`, `duration_s`, `block_count`, `payload_bytes`, `payload_sha256` (the sound bytes alone; for
+L16 the raw big-endian samples), `size_bytes`, `sha256`, `warnings`,
+`validation_detail`, `sealed_utc`, `local_deleted_utc`. Chained in chain format 2 (docs/12).
+
 Durability: WAL journal, `synchronous=FULL`, every state change in a transaction.
 
 ## 6. Retention (Phase 3; nothing deletes data in Phase 2)
@@ -527,3 +551,5 @@ Durability: WAL journal, `synchronous=FULL`, every state change in a transaction
 * Optional admin-enabled policy (requires administrator authorization and an audit event):
   delete a sealed segment only if (a) older than `retention_days`, (b) verified present on at
   least `min_verified_copies` export drives, and (c) not `CORRUPT` (quarantine is never auto-deleted).
+  Native sound files (branch `feature/native-audio`) are removed with their video file, and only when each of
+  them is itself verified on that many drives.

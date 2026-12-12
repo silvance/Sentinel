@@ -3,7 +3,7 @@
     python -m sentinel.ledgerchain verify --config sentinel.toml [--check-files] [--expect-head SEQ:HASH]
     python -m sentinel.ledgerchain head   --config sentinel.toml
 
-The written specification is docs/12_LEDGER_CHAIN_SPEC.md ("Chain format 1"). It is NORMATIVE: an examiner
+The written specification is docs/12_LEDGER_CHAIN_SPEC.md (chain formats 1 and 2). It is NORMATIVE: an examiner
 re-implements verification from it alone, and tests/unit/test_ledgerchain_spec_conformance.py fails when this
 module and the document drift apart (covered tables and columns, kinds, allowed changes, finding codes, anchor
 line format). Change both together. docs/07 "Ledger tamper evidence" says why the chain exists and its limits.
@@ -11,7 +11,8 @@ line format). Change both together. docs/07 "Ledger tamper evidence" says why th
 In short (docs/12 has the rules):
 
 * Every change the recorder makes to a covered row (recording runs, sealed segments, gaps, events, clock
-  observations, archive copies and problems, archive drive presence, local removals; ``COVERED``) appends an
+  observations, archive copies and problems, archive drive presence, local removals, native sound files;
+  ``COVERED``) appends an
   entry to ``ledger_chain`` in the SAME transaction as the change. Entry ``n`` stores a canonical JSON (RFC
   8785) *record* holding a snapshot of the covered columns, and ``h_n = SHA-256(hex(h_{n-1}) || record_n)``.
 * Before each write the recorder compares the row with its latest entry. A difference means the row was
@@ -56,7 +57,13 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-CHAIN_FORMAT = 1
+CHAIN_FORMAT = 2          # the newest chain format this software writes and checks (docs/12)
+# Chain format 2 (native camera sound, 2026-12-11) adds one covered table, ``audio_files``. The format is marked per
+# entry by the record's "v": entries for a format-2 table are v 2, every other entry stays v 1 and is checked by
+# the format-1 rules as before. A log in which no native sound was ever recorded therefore holds only v 1
+# entries, exactly as before, and older software still checks it. A log with v 2 entries is reported ALTERED by
+# older software (docs/12 section 11): it cannot check them, and it must not say INTACT.
+FORMAT_2_TABLES = frozenset({"audio_files"})
 ZERO_HASH = "0" * 64
 ANCHOR_LOG_NAME = "chain_heads.log"
 TERMINAL = frozenset({"FINALIZED", "INTERRUPTED", "CORRUPT"})
@@ -112,11 +119,19 @@ ARCHIVE_PROBLEM_FIELDS = ("problem_id", "drive_id", "kind", "segment_id", "path"
 DRIVE_SESSION_FIELDS = ("session_id", "drive_id", "seen_utc", "gone_utc", "gone_how")
 RETENTION_FIELDS = ("deletion_id", "segment_id", "state", "rel_path", "sha256", "size_bytes", "framehash_rel_path",
                     "archive_copies", "reason", "free_before", "free_after", "decided_utc", "deleted_utc")
+# Chain format 2 (2026-12-11): the camera's own sound, kept unchanged in Matroska files beside the video files. A row
+# is written once, already sealed (hash, size, read-only); only its local removal by the retention rule is added.
+AUDIO_FILE_FIELDS = ("audio_id", "camera_id", "run_id", "seq", "rel_path", "segment_id", "state", "codec",
+                     "sample_rate", "channels", "stream_start_s", "stream_end_s", "start_utc", "end_utc",
+                     "time_source", "duration_s", "block_count", "payload_bytes", "payload_sha256", "size_bytes",
+                     "sha256", "interrupted", "warnings", "validation_detail", "sealed_utc", "created_utc",
+                     "local_deleted_utc")
 # table -> (kind for the first entry, kind for later entries)
 _TABLE_KINDS = {"archive_copies": ("archive_copy_recorded", "archive_copy_updated"),
                 "archive_problems": ("archive_problem_recorded", "archive_problem_updated"),
                 "archive_drive_sessions": ("drive_session_opened", "drive_session_closed"),
-                "retention_deletions": ("retention_decided", "retention_updated")}
+                "retention_deletions": ("retention_decided", "retention_updated"),
+                "audio_files": ("audio_sealed", "audio_updated")}
 # table -> (columns that may go from NULL to a value once, {column: allowed (from, to) transitions})
 # archive_copies VERIFIED -> TRANSFERRED (0.3.9, "Return drive to service"): the copy was moved off the
 # archive drive to the office drive named in the audit event; lost_utc / lost_reason then say when and where.
@@ -126,6 +141,7 @@ _SET_ONCE_RULES: dict[str, tuple[frozenset[str], dict[str, frozenset[tuple[Any, 
     "archive_problems": (frozenset({"acknowledged_utc", "acknowledged_by"}), {}),
     "archive_drive_sessions": (frozenset({"gone_utc", "gone_how"}), {}),
     "retention_deletions": (frozenset({"deleted_utc", "free_after"}), {"state": frozenset({("DELETING", "DONE")})}),
+    "audio_files": (frozenset({"local_deleted_utc"}), {}),
 }
 
 # table -> (primary key column, covered columns). Segments are covered once sealed (terminal state).
@@ -139,12 +155,14 @@ COVERED: dict[str, tuple[str, tuple[str, ...]]] = {
     "archive_problems": ("problem_id", ARCHIVE_PROBLEM_FIELDS),
     "archive_drive_sessions": ("session_id", DRIVE_SESSION_FIELDS),
     "retention_deletions": ("deletion_id", RETENTION_FIELDS),
+    "audio_files": ("audio_id", AUDIO_FILE_FIELDS),                 # chain format 2
 }
 _LATER_TABLES = frozenset({"clock_observations", *_TABLE_KINDS})   # may be absent from older ledgers
+SEALED_TABLES = frozenset({"segments", "audio_files"})              # covered only in a sealed state
 _NOUN = {"recording_runs": "recording run", "segments": "recording segment", "recording_gaps": "recording gap",
          "events": "log event", "clock_observations": "clock observation", "archive_copies": "archive copy",
          "archive_problems": "archive problem record", "archive_drive_sessions": "archive drive presence record",
-         "retention_deletions": "local removal record"}
+         "retention_deletions": "local removal record", "audio_files": "native sound file"}
 
 
 class ChainError(RuntimeError):
@@ -246,15 +264,22 @@ def canonical_json(value: Any) -> str:
     return "".join(out)
 
 
-def make_record(seq: int, utc: str, kind: str, table: str | None, key: str | None, data_c: str) -> str:
+def entry_format(table: str | None) -> int:
+    """The chain format of an entry for ``table``: 2 for a format-2 table, otherwise 1 (docs/12 section 3)."""
+    return 2 if isinstance(table, str) and table in FORMAT_2_TABLES else 1
+
+
+def make_record(seq: int, utc: str, kind: str, table: str | None, key: str | None, data_c: str,
+                v: int | None = None) -> str:
     """Assemble the canonical record from already-canonical ``data`` text. Equivalent to
-    ``canonical_json({"v":1,"seq":..,"utc":..,"kind":..,"table":..,"key":..,"data":data})``
-    (members in sorted order: data, key, kind, seq, table, utc, v)."""
+    ``canonical_json({"v":..,"seq":..,"utc":..,"kind":..,"table":..,"key":..,"data":data})``
+    (members in sorted order: data, key, kind, seq, table, utc, v). ``v``: the entry's format; None = the one
+    the recorder writes for ``table`` (:func:`entry_format`)."""
     def s(x: Any) -> str:
         return _jcs_string(x) if type(x) is str else canonical_json(x)
     return ('{"data":' + data_c + ',"key":' + s(key) + ',"kind":' + s(kind)
             + ',"seq":' + str(int(seq)) + ',"table":' + s(table) + ',"utc":' + s(utc)
-            + ',"v":' + str(CHAIN_FORMAT) + "}")
+            + ',"v":' + str(int(entry_format(table) if v is None else v)) + "}")
 
 
 def entry_hash(prev_hash: str, record: str) -> str:
@@ -267,7 +292,7 @@ def projection(table: str, row: sqlite3.Row | dict[str, Any] | None) -> dict[str
     if row is None:
         return None
     _, fields = COVERED[table]
-    if table == "segments" and row["state"] not in TERMINAL:
+    if table in SEALED_TABLES and row["state"] not in TERMINAL:
         return None
     d = {f: row[f] for f in fields}
     if table == "recording_runs" and row["ended_utc"] is not None:
@@ -698,8 +723,8 @@ def data_problem(table: str, data: Any) -> str | None:
         extra, missing = sorted(set(data) - want), sorted(want - set(data))
         return "; ".join(x for x in (f"columns that are not recorded: {', '.join(extra)}" if extra else "",
                                      f"recorded columns missing: {', '.join(missing)}" if missing else "") if x)
-    if table == "segments" and data.get("state") not in TERMINAL:
-        return f"a segment that is not sealed (state {_short(data.get('state'))})"
+    if table in SEALED_TABLES and data.get("state") not in TERMINAL:
+        return f"a {_NOUN[table]} that is not sealed (state {_short(data.get('state'))})"
     return None
 
 
@@ -894,7 +919,7 @@ def _ro_connect(db_path: Path, retry_seconds: float | None = None) -> sqlite3.Co
 
 def _label(table: str, key: str, data: dict[str, Any] | None) -> str:
     d = data or {}
-    if table == "segments" and d.get("rel_path"):
+    if table in SEALED_TABLES and d.get("rel_path"):
         return f"{d['rel_path']}"
     if table == "events" and d.get("code"):
         return f"#{key} ({d['code']})"
@@ -935,12 +960,12 @@ def _counts(pre: Any) -> bool:
 
 
 def _well_typed(rec: Any) -> bool:
-    """The record has the member types of format 1 (rule 4): v and seq integers (not booleans), utc and
-    kind strings, table and key strings or null, data an object or null."""
+    """The record has the member types of the format (docs/12 9.2 step 2): v the integer 1 or 2 and seq an integer
+    (not booleans), utc and kind strings, table and key strings or null, data an object or null."""
     if not isinstance(rec, dict):
         return False
     v, seq = rec.get("v"), rec.get("seq")
-    return (type(v) is int and v == CHAIN_FORMAT and type(seq) is int
+    return (type(v) is int and v in (1, 2) and type(seq) is int
             and type(rec.get("utc")) is str and type(rec.get("kind")) is str
             and (rec.get("table") is None or type(rec.get("table")) is str)
             and (rec.get("key") is None or type(rec.get("key")) is str)
@@ -1233,7 +1258,8 @@ class _Verifier:
                     # (review 2026-11-12) the types are part of the format: a kind, table or key that is a
                     # JSON list or object re-creates the same text but is not something the recorder writes.
                     well_formed = (_well_typed(rec) and make_record(
-                        rec["seq"], rec["utc"], rec["kind"], rec["table"], rec["key"], canonical_json(data)) == row[4])
+                        rec["seq"], rec["utc"], rec["kind"], rec["table"], rec["key"], canonical_json(data),
+                        rec["v"]) == row[4])
                 except (ValueError, KeyError, TypeError, AttributeError):
                     rec, data, well_formed = None, None, False
                 if rec is None or not well_formed:
@@ -1263,7 +1289,7 @@ class _Verifier:
                 if (row[1], row[2], row[3]) != (kind, table, key):
                     self.find(seq, "entry_index_altered", f"The look-up columns of log entry {seq} were altered.")
                 try:
-                    self.kind_rules(seq, kind, table, key, data, prev_kind, rec.get("utc"))
+                    self.kind_rules(seq, kind, table, key, data, prev_kind, rec.get("utc"), rec["v"])
                 except (TypeError, ValueError, AttributeError, KeyError) as exc:
                     # (review 2026-11-12) a value of a type the recorder never writes: a finding, never a crash
                     self.find(seq, "illegal_entry", f"Log entry {seq} holds values of a kind the recording software "
@@ -1287,8 +1313,13 @@ class _Verifier:
         return expected
 
     def kind_rules(self, seq: int, kind: str, table: Any, key: Any, data: Any, prev_kind: str | None,
-                   utc: Any) -> None:
-        if kind not in VALID_KINDS or (kind in STRUCTURAL_KINDS) != (table is None) or (table is None) != (key is None):
+                   utc: Any, v: int = 1) -> None:
+        if v != entry_format(table if isinstance(table, str) else None):
+            # (chain format 2) a format-1 entry is checked by format-1 rules, which know no format-2 table; a
+            # format-2 entry is written only for a format-2 table (docs/12 9.2 step 8.0)
+            self.find(seq, "illegal_entry", f"Log entry {seq} is marked chain format {v}, which the recording "
+                                            f"software never writes for {_short(table) if table else 'such an entry'}.")
+        elif kind not in VALID_KINDS or (kind in STRUCTURAL_KINDS) != (table is None) or (table is None) != (key is None):
             self.find(seq, "illegal_entry", f"Log entry {seq} is of a kind the recording software never writes.")
         elif table is not None and (table not in COVERED or kind not in TABLE_KINDS[table]):
             # (hardening 2026-12-11) docs/12: such an entry was never checked against any row
@@ -1410,9 +1441,23 @@ class _Verifier:
             else:
                 self.find(last_seq, "record_altered", f"The {noun} {_label(table, key, last)} was changed after log "
                                                       f"entry {last_seq} recorded it: {_diff(last, p)}.")
-        if files is not None and table == "segments" and last.get("sha256"):
-            files.append((last_seq, str(last.get("rel_path")), str(last["sha256"]), last.get("size_bytes"),
-                          self._removed_by_retention(c, key, last)))
+        if files is not None and table in SEALED_TABLES and last.get("sha256"):
+            removed = (self._removed_by_retention(c, key, last) if table == "segments"
+                       else self._audio_removed_by_retention(c, last))
+            files.append((last_seq, str(last.get("rel_path")), str(last["sha256"]), last.get("size_bytes"), removed))
+
+    @staticmethod
+    def _audio_removed_by_retention(c: sqlite3.Connection, last: dict[str, Any]) -> bool:
+        """(chain format 2) A native sound file goes with its video file (``segment_id``): it was removed by the
+        retention rule when its latest entry has local_deleted_utc set and the retention rule's record of the
+        removal names that video file."""
+        if last.get("local_deleted_utc") is None or not last.get("segment_id"):
+            return False
+        try:
+            return c.execute("SELECT 1 FROM retention_deletions WHERE segment_id=? LIMIT 1",
+                             (str(last["segment_id"]),)).fetchone() is not None
+        except sqlite3.OperationalError:
+            return False
 
     @staticmethod
     def _removed_by_retention(c: sqlite3.Connection, key: str, last: dict[str, Any]) -> bool:

@@ -1,9 +1,10 @@
-# Recording log hash chain: Chain format 1 (specification)
+# Recording log hash chain: Chain formats 1 and 2 (specification)
 
-Written 2026-12-11 for Sentinel 0.3.32. This document is the **normative** description of the recording
-log's tamper-evidence chain ("Chain format 1"). It is meant to be enough, on its own, for someone to write
-an independent program that checks a Sentinel recording log and reaches the same result as Sentinel's own
-check (`Sentinel.exe ledger verify`, `python -m sentinel.ledgerchain verify`).
+Written 2026-12-11 for Sentinel 0.3.32; chain format 2 added the same day on the branch `feature/native-audio`
+(native camera sound, section 3.1). This document is the **normative** description of the recording log's
+tamper-evidence chain. It is meant to be enough, on its own, for someone to write an independent program that
+checks a Sentinel recording log and reaches the same result as Sentinel's own check (`Sentinel.exe ledger
+verify`, `python -m sentinel.ledgerchain verify`).
 
 * The code that implements it is `src/sentinel/ledgerchain.py` (writer and checker) and `src/sentinel/db.py`
   (where the recorder writes). Where this document and the code differ, that is a defect in one of them.
@@ -66,7 +67,7 @@ Entry `n`'s `record` is the canonical JSON (section 3.2) of an object with exact
 
 | Member | JSON type | Value |
 |---|---|---|
-| `v` | integer | `1` (the chain format) |
+| `v` | integer | `1` or `2`: the entry's chain format (section 3.1) |
 | `seq` | integer | `n` |
 | `utc` | string | when the entry was written, by the recording computer's clock (section 3.3) |
 | `kind` | string | the entry's kind (section 6) |
@@ -74,7 +75,42 @@ Entry `n`'s `record` is the canonical JSON (section 3.2) of an object with exact
 | `key` | string or null | the row's primary key as text (an integer key 17 is `"17"`); null exactly when `table` is null |
 | `data` | object or null | row entries: the row's covered columns (section 5.2); other kinds: section 6.2 |
 
-The members appear in sorted order, so a record always starts `{"data":` and ends `,"v":1}`.
+The members appear in sorted order, so a record always starts `{"data":` and ends `,"v":1}` or `,"v":2}`.
+
+### 3.1 Chain formats
+
+There are two chain formats. Each entry says which one it is written in: its `v`.
+
+* **Format 1** is everything in this document that is not marked as format 2.
+* **Format 2** is format 1 plus one covered table, `audio_files` (the camera's own sound, kept unchanged in a
+  file beside the video file; Sentinel's branch `feature/native-audio`), with its two kinds `audio_sealed` and
+  `audio_updated` and its one allowed change (section 7). Nothing else differs. The codec does not change the
+  format: an L16 file (`codec` `pcm_s16be`, 2026-12-12) is recorded exactly like a G.711 one.
+
+<!-- spec:format-2-tables -->
+| Format-2 table |
+|---|
+| `audio_files` |
+
+Rules:
+
+* An entry whose `table` is a format-2 table has `v` 2. Every other entry has `v` 1: the entries of the nine
+  format-1 tables and the kinds without a table (`genesis`, `discrepancy`, `protection_gap`), also when such an
+  entry names a format-2 table inside its `data` (a `discrepancy` or `protection_gap` about an `audio_files` row).
+* A log may hold entries of both formats, in any order. Format-1 entries are checked by the format-1 rules,
+  unchanged; a format-1 entry for a format-2 table is not something format 1 allows (9.2 step 8.0).
+* A log in which no native sound was ever recorded holds only format-1 entries, exactly as before format 2.
+  (The genesis entry's `pre_existing_rows` then also counts `audio_files`, with 0; format 1 allows any table
+  names there.)
+
+What older software does with a log that holds format-2 entries (measured 2026-12-11 with Sentinel 0.3.32,
+`sentinel.ledgerchain`): its check stops at the first format-2 entry with `entry_unreadable` (9.2 step 2 of
+format 1 only accepts `v` 1) and reports **ALTERED**, exit status 1. It never reports INTACT for such a log. On
+a log with format-1 entries only it reports INTACT as before. An older recorder that opens such a log (after
+going back to an older version) never writes to `audio_files`; its own entries are format 1, and a check by
+software that knows format 2 still finds the log INTACT (measured: 0.3.32 appended an event to a format-2 log,
+the check of this format reported INTACT). Only the older check's result is wrong, and it is ALTERED, not
+INTACT.
 
 ### 3.2 Canonical JSON
 
@@ -117,7 +153,8 @@ entry_hash(n) = lowercase hex of SHA-256( ASCII(prev_hash(n)) || UTF-8(record(n)
 `prev_hash` enters the hash as its 64-character lowercase hex text, not as 32 raw bytes. With a shell:
 `printf '%s%s' "$prev_hash" "$record" | sha256sum`.
 
-**Worked example.** Two entries of a new log. The canonical form of
+**Worked example.** Three entries of a new log: the genesis entry and an event (format 1), and a native sound
+file (format 2: note `"v":2`; its two SHA-256 values are placeholders). The canonical form of
 `{"b":[1,2.0,0.5,null,true,1e-7,1e21,-0.0,333333333.33333325],"a":"é\"\\\n\u0001"}` is
 `{"a":"é\"\\\n\u0001","b":[1,2,0.5,null,true,1e-7,1e+21,0,333333333.33333325]}`.
 
@@ -125,16 +162,21 @@ entry_hash(n) = lowercase hex of SHA-256( ASCII(prev_hash(n)) || UTF-8(record(n)
 ```text
 seq: 0
 prev_hash: 0000000000000000000000000000000000000000000000000000000000000000
-record: {"data":{"adopted_rows":0,"chain_format":1,"last_anchor_before_restart":null,"note":"Rows that already existed when this entry was written were adopted into the chain at this time. Changes made to them before this time cannot be detected.","pre_existing_rows":{"archive_copies":0,"archive_drive_sessions":0,"archive_problems":0,"clock_observations":0,"events":0,"recording_gaps":0,"recording_runs":0,"retention_deletions":0,"segments":0},"previous_chain_missing":false,"software_version":"0.3.32"},"key":null,"kind":"genesis","seq":0,"table":null,"utc":"2026-11-09T00:00:00.000000Z","v":1}
-entry_hash: 1d59dd9d9b59cdef800e05f68d4274b0faff7deaf2262da3a8c5a8a626dbd89b
+record: {"data":{"adopted_rows":0,"chain_format":2,"last_anchor_before_restart":null,"note":"Rows that already existed when this entry was written were adopted into the chain at this time. Changes made to them before this time cannot be detected.","pre_existing_rows":{"archive_copies":0,"archive_drive_sessions":0,"archive_problems":0,"audio_files":0,"clock_observations":0,"events":0,"recording_gaps":0,"recording_runs":0,"retention_deletions":0,"segments":0},"previous_chain_missing":false,"software_version":"0.3.32"},"key":null,"kind":"genesis","seq":0,"table":null,"utc":"2026-11-09T00:00:00.000000Z","v":1}
+entry_hash: ce668bd079c880e1e4c15756487c6347deb0d6874f0cddfaf6e6454cdcfdc86f
 seq: 1
-prev_hash: 1d59dd9d9b59cdef800e05f68d4274b0faff7deaf2262da3a8c5a8a626dbd89b
+prev_hash: ce668bd079c880e1e4c15756487c6347deb0d6874f0cddfaf6e6454cdcfdc86f
 record: {"data":{"category":"service","code":"service_start","detail":"{\"pid\":4242,\"x\":0.1}","event_id":1,"message":"Recorder started: café \"A\"\n","severity":"info","ts_utc":"2026-11-09T00:00:01.250000Z"},"key":"1","kind":"event","seq":1,"table":"events","utc":"2026-11-09T00:00:01.250000Z","v":1}
-entry_hash: b3ec423b3e9c2fe09e3c2020ae650ca183a142e4be64a189a91e4f9921f55c9c
+entry_hash: efafd037f5130165314a45073ce6559020875a4f2111471c32db85b064efcfe4
+seq: 2
+prev_hash: efafd037f5130165314a45073ce6559020875a4f2111471c32db85b064efcfe4
+record: {"data":{"audio_id":"4f2c0e57-1d7a-4c4e-9a43-0b7f3d2a6e11","block_count":30000,"camera_id":"CAM01","channels":1,"codec":"pcm_mulaw","created_utc":"2026-11-09T00:10:03.500000Z","duration_s":600,"end_utc":"2026-11-09T00:10:02.000000Z","interrupted":0,"local_deleted_utc":null,"payload_bytes":4800000,"payload_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","rel_path":"CAM01/20261109T000001Z-0a1b2c3d/aud_000000.mka","run_id":"20261109T000001Z-0a1b2c3d","sample_rate":8000,"sealed_utc":"2026-11-09T00:10:03.500000Z","segment_id":"9b7e1c2a-5d3f-4e8b-8a6c-2f1e0d9c8b7a","seq":0,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size_bytes":6120473,"start_utc":"2026-11-09T00:00:02.000000Z","state":"FINALIZED","stream_end_s":600,"stream_start_s":0,"time_source":"run_anchor","validation_detail":"{\"blocks\": 30000}","warnings":"[]"},"key":"4f2c0e57-1d7a-4c4e-9a43-0b7f3d2a6e11","kind":"audio_sealed","seq":2,"table":"audio_files","utc":"2026-11-09T00:10:03.500000Z","v":2}
+entry_hash: e1153f3caa72853c7749930b3e17449c1439197d6ac93ecf04da659f3fa91fe2
 ```
 
 Each `record:` line is the record text exactly (UTF-8; `é` is the two bytes `c3 a9`). The event's `detail`
-column holds JSON as TEXT, so it is hashed as that text, escaped as a string (section 5.2).
+column holds JSON as TEXT, so it is hashed as that text, escaped as a string (section 5.2). The REAL values
+`600.0` and `0.0` of the sound file are written `600` and `0` (section 3.2).
 
 ## 5. Covered tables and columns
 
@@ -156,21 +198,24 @@ counters, last audit time, `updated_utc` and similar) are bookkeeping and are no
 | `archive_problems` | `problem_id` | `problem_id`, `drive_id`, `kind`, `segment_id`, `path`, `detail`, `created_utc`, `acknowledged_utc`, `acknowledged_by` |
 | `archive_drive_sessions` | `session_id` | `session_id`, `drive_id`, `seen_utc`, `gone_utc`, `gone_how` |
 | `retention_deletions` | `deletion_id` | `deletion_id`, `segment_id`, `state`, `rel_path`, `sha256`, `size_bytes`, `framehash_rel_path`, `archive_copies`, `reason`, `free_before`, `free_after`, `decided_utc`, `deleted_utc` |
+| `audio_files` | `audio_id` | `audio_id`, `camera_id`, `run_id`, `seq`, `rel_path`, `segment_id`, `state`, `codec`, `sample_rate`, `channels`, `stream_start_s`, `stream_end_s`, `start_utc`, `end_utc`, `time_source`, `duration_s`, `block_count`, `payload_bytes`, `payload_sha256`, `size_bytes`, `sha256`, `interrupted`, `warnings`, `validation_detail`, `sealed_utc`, `created_utc`, `local_deleted_utc` |
 
-The table order above is also the order in which section 9.5 visits the tables. The last five tables were
-added to the recorder after the first four; a log last opened by older software may not have them (9.6).
+The table order above is also the order in which section 9.5 visits the tables. Every table after the first
+four was added to the recorder later; a log last opened by older software may not have it (9.6). `audio_files`
+is the format-2 table (3.1).
 
-Two tables are covered only in part of their life:
+Three tables are covered only in part of their life:
 
 <!-- spec:sealed-states -->
-| A `segments` row is covered only while its `state` is |
+| A `segments` or `audio_files` row is covered only while its `state` is |
 |---|
 | `FINALIZED` |
 | `INTERRUPTED` |
 | `CORRUPT` |
 
 A segment still being written (`ACTIVE`, `CLOSED`) has no covered values: it is not in the chain and its
-entries never show it unsealed.
+entries never show it unsealed. (The recorder inserts an `audio_files` row only once its file is sealed, so in
+practice such a row is always covered.)
 
 <!-- spec:run-end-columns -->
 | Table | Also covered once `ended_utc` is not null |
@@ -186,7 +231,8 @@ The snapshot of a covered row is a JSON object with exactly its covered columns 
 `ended_utc` is not null, also the column(s) of `spec:run-end-columns`; for any other run, not). Each value is
 the SQLite value: NULL is `null`, INTEGER an integer, REAL a number, TEXT a string. Columns that hold JSON
 (`detail`, `warnings`, `validation_detail`, `end_detail`, ...) are TEXT and are snapshotted as that text,
-never parsed. A row that is not covered (a segment not in a sealed state) has no snapshot.
+never parsed. A row that is not covered (a segment or native sound file not in a sealed state) has no
+snapshot.
 
 Two snapshots are **equal** when their canonical JSON texts are equal. So an INTEGER 5 and a REAL 5.0 are
 equal (both `5`), and NULL differs from the empty string.
@@ -223,12 +269,14 @@ of its row ("first": the row had no covered values before the write), as a later
 | `drive_session_closed` | `archive_drive_sessions` | later | the drive is gone (made safe to remove, or pulled) |
 | `retention_decided` | `retention_deletions` | first | the retention rule decides to remove a local original |
 | `retention_updated` | `retention_deletions` | later | the removal is done |
+| `audio_sealed` | `audio_files` | first | a native sound file is sealed and recorded (format 2) |
+| `audio_updated` | `audio_files` | later | it is removed from the computer with its video file by the retention rule (format 2) |
 | `chain_repair` | any covered table | any | re-records a row after a `protection_gap` entry (6.3) |
 | `discrepancy` | — | — | the recorder found a row changed outside it (6.3) |
 | `protection_gap` | — | — | a row's entry could not be written earlier (6.3) |
 
 The kinds whose Table is "—" describe the log itself: their `table` and `key` are null. Every other kind
-names a row: its `table` is a covered table that the kind is listed for ("any covered table": all nine),
+names a row: its `table` is a covered table that the kind is listed for ("any covered table": all ten),
 and its `key` is a string.
 
 The recorder can also write the kind `row_uncovered` (table and key set, `data` null). It does so only when
@@ -308,6 +356,7 @@ is allowed only if a rule below allows it; every other change is a finding (`ill
 | `archive_drive_sessions` | `set-once` | `gone_utc`, `gone_how` | — |
 | `retention_deletions` | `set-once` | `deleted_utc`, `free_after` | — |
 | `retention_deletions` | `transition` | `state` | `DELETING` to `DONE` |
+| `audio_files` | `set-once` | `local_deleted_utc` | — |
 
 The rules:
 
@@ -332,7 +381,8 @@ The rules:
 * Every other change is a finding. In particular: any change to a sealed segment's other covered columns
   (`state` included) after its first entry; any change to a closed gap other than raising `clock_anomaly`; any
   change to an ended run other than raising `clock_anomaly`; any change to the identity or launch columns of a
-  run; any other change to the archive and retention tables.
+  run; any other change to the archive and retention tables; any change to a native sound file's row other
+  than setting `local_deleted_utc` once.
 
 **Except after a discrepancy.** If a `discrepancy` entry whose `data.table` and `data.key` name the row lies
 strictly between the two entries (by `seq`), the pair is not checked: the discrepancy is already a finding.
@@ -430,7 +480,7 @@ latest entry in 9.5 and 9.6, and could make a row added outside the recorder loo
 For `n` = 0, 1, ... up to `end`, with `prev` starting as 64 zeros, take the entry with `seq = n`:
 
 1. No such entry: `entry_missing` at `n`; stop the pass.
-2. `record` is not a JSON object with members of the types in section 3 (`v` the integer 1, `seq` an integer,
+2. `record` is not a JSON object with members of the types in section 3 (`v` the integer 1 or 2, `seq` an integer,
    `utc` and `kind` strings, `table` and `key` a string or null, `data` an object or null; `true`/`false` are
    not integers), or re-writing those seven members as canonical JSON does not give back `record` exactly
    (so no other members, and nothing written differently): `entry_unreadable` at `n`; stop.
@@ -441,6 +491,8 @@ For `n` = 0, 1, ... up to `end`, with `prev` starting as 64 zeros, take the entr
    `entry_index_altered` at `n` (the pass goes on).
 7. If `n = 0`, this log's **name** is this `entry_hash` and its **start time** is this record's `utc`.
 8. The first of these rules that applies (each finding is `illegal_entry` at `n` unless said otherwise):
+   0. `v` is not the entry's format (3.1): `v` is 2 and `table` is not a format-2 table (also when `table` is
+      null), or `v` is 1 and `table` is a format-2 table.
    1. `kind` is not in the table of section 6.1; or a kind whose Table is "—" has a `table`, or another kind
       has none; or `key` is null when `table` is not, or the other way round.
    2. `table` is not a covered table, or `kind` is not listed for it.
@@ -457,8 +509,8 @@ For `n` = 0, 1, ... up to `end`, with `prev` starting as 64 zeros, take the entr
    8. `kind` is `protection_gap`: a protection gap `protection_gap` at `n` (not a finding).
    9. A row kind whose `data` is null (this is how `row_uncovered` would be met if it got this far).
    10. A row kind whose `data` is not exactly a snapshot of its table: other members than the covered
-       columns (5.1, with the run-end columns exactly when `ended_utc` is not null), or a `segments` snapshot
-       whose `state` is not a sealed state.
+       columns (5.1, with the run-end columns exactly when `ended_utc` is not null), or a `segments` or
+       `audio_files` snapshot whose `state` is not a sealed state.
    An entry whose values make a rule impossible to evaluate (a value of a type the recorder never writes)
    is `illegal_entry` at `n`; it never stops the check.
 9. If `kind` is `event` and `data.code` is `"recording_log_started"`, read a **link** from it (9.4).
@@ -542,18 +594,19 @@ For each covered table, in the order of `spec:covered`, and for each `key` that 
 
 For each covered table, in the same order, every row that has a snapshot and whose primary key (as text) has
 no entry with that table: if it is in `ledger_chain_pending`, the protection gap `not_yet_protected`;
-otherwise `record_unlogged` at `verified`. A table that does not exist is a note if it is one of the last
-five of `spec:covered` (a log last opened by older software), otherwise `table_missing`. A row whose covered
+otherwise `record_unlogged` at `verified`. A table that does not exist is a note if it comes after the first
+four of `spec:covered` (a log last opened by older software), otherwise `table_missing`. A row whose covered
 columns cannot be read is `table_altered`.
 
 ### 9.7 Files (only when asked: `--check-files`)
 
-For each `segments` key whose row passed 9.5 step 3 without `table_altered`, `record_deleted` or
-`record_unsealed`, and whose latest entry has a non-empty `sha256`: the file `<recording folder>/<rel_path>`
-of that entry.
+For each `segments` and each `audio_files` key whose row passed 9.5 step 3 without `table_altered`,
+`record_deleted` or `record_unsealed`, and whose latest entry has a non-empty `sha256`: the file
+`<recording folder>/<rel_path>` of that entry.
 
 * It does not exist: if the entry's `local_deleted_utc` is not null and the table `retention_deletions` has a
-  row with that `segment_id` and the same `sha256`, it was removed by the retention rule after it was
+  row with that `segment_id` and the same `sha256` (for an `audio_files` entry: a row whose `segment_id` is the
+  entry's `segment_id`, the video file it goes with), it was removed by the retention rule after it was
   archived: counted and reported as such, not a finding. Otherwise `file_missing`.
 * It exists: its SHA-256 must equal `sha256` and, if `size_bytes` is not null, its size must equal it;
   otherwise `file_altered`.
@@ -627,3 +680,13 @@ Columns MUST NOT be removed from a covered table's list in a released format: ol
 verify. Covering a new column, or a new table, changes what a snapshot is and needs a new chain format
 (`v`). Rules in section 7 may be widened only together with a new recorder behaviour, and such a change is
 recorded here and in docs/07.
+
+History:
+
+* **Format 1**: everything up to Sentinel 0.3.32.
+* **Format 2** (2026-12-11, branch `feature/native-audio`): the covered table `audio_files`, its kinds
+  `audio_sealed` and `audio_updated`, its allowed change, and the per-entry format rule of section 3.1 (9.2
+  steps 2 and 8.0). A new table rather than new columns of `segments`, so that every existing entry, and every
+  entry of the nine format-1 tables written from now on, stays exactly as format 1 writes it: an older recorder
+  that writes to the same log never compares a row with a snapshot it does not know how to make (which would
+  record a false `discrepancy`). What older software reports is in section 3.1.

@@ -54,11 +54,22 @@ def test_covered_tables_and_columns_match_the_code() -> None:
     spec = {_ticks(t)[0]: (_ticks(pk)[0], tuple(_ticks(cols))) for t, pk, cols in rows}
     assert spec == lc.COVERED
     assert [_ticks(r[0])[0] for r in rows] == list(lc.COVERED)            # the order pass 2 visits them in
-    assert set(list(lc.COVERED)[-5:]) == lc._LATER_TABLES                  # "the last five tables" (9.6)
+    assert set(list(lc.COVERED)[4:]) == lc._LATER_TABLES                   # "every table after the first four" (9.6)
+
+
+def test_format_2_tables_match_the_code() -> None:
+    """Chain format 2 (section 3.1): which tables are format 2, and the format of every kind of entry."""
+    assert {_ticks(r[0])[0] for r in _table("format-2-tables")} == lc.FORMAT_2_TABLES <= set(lc.COVERED)
+    for table in [None, *lc.COVERED]:
+        assert lc.entry_format(table) == (2 if table in lc.FORMAT_2_TABLES else 1)
+        rec = json.loads(lc.make_record(5, "u", "k", table, None if table is None else "1", "{}"))
+        assert rec["v"] == lc.entry_format(table)
+    assert lc.CHAIN_FORMAT == 2
 
 
 def test_sealed_states_and_run_end_columns_match_the_code() -> None:
     assert {_ticks(r[0])[0] for r in _table("sealed-states")} == lc.TERMINAL
+    assert lc.SEALED_TABLES == {"segments", "audio_files"} and "A `segments` or `audio_files` row" in SPEC
     rows = _table("run-end-columns")
     assert len(rows) == 1 and _ticks(rows[0][0]) == ["recording_runs"]
     assert tuple(_ticks(rows[0][1])) == lc.RUN_END_FIELDS
@@ -253,7 +264,7 @@ def test_the_anchor_line_format_is_the_code_s() -> None:
     line = f"2026-11-09T00:00:01.000000Z seq=7 hash={'ab' * 32} entry_utc={head.utc} reason=periodic chain={'cd' * 32}"
     m = re.match(_block("anchor-line"), line)
     assert m and m["chain"] == "cd" * 32 and m["reason"] == "periodic"
-    assert lc.ZERO_HASH in SPEC and lc.CHAIN_FORMAT == 1 and "| `v` | integer | `1`" in SPEC
+    assert lc.ZERO_HASH in SPEC and "| `v` | integer | `1` or `2`" in SPEC
 
 
 def test_the_worked_example_hashes_as_written() -> None:
@@ -263,7 +274,7 @@ def test_the_worked_example_hashes_as_written() -> None:
         if k == "seq":
             entries.append({})
         entries[-1][k] = v
-    assert [int(e["seq"]) for e in entries] == [0, 1]
+    assert [int(e["seq"]) for e in entries] == [0, 1, 2]
     prev = lc.ZERO_HASH
     for e in entries:
         assert e["prev_hash"] == prev
@@ -274,6 +285,9 @@ def test_the_worked_example_hashes_as_written() -> None:
         r = json.loads(rec)
         assert lc.canonical_json(r) == rec
         assert lc.make_record(r["seq"], r["utc"], r["kind"], r["table"], r["key"], lc.canonical_json(r["data"])) == rec
+        assert r["v"] == lc.entry_format(r["table"])                   # the example shows both formats
+        if r["table"] is not None:
+            assert lc.data_problem(r["table"], r["data"]) is None      # a snapshot of exactly the covered columns
         prev = e["entry_hash"]
     genesis = json.loads(entries[0]["record"])["data"]
     assert set(genesis["pre_existing_rows"]) == set(lc.COVERED)

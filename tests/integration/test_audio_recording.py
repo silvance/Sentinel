@@ -15,6 +15,7 @@ import pytest
 
 from conftest import requires_ffmpeg
 from harness import Harness, contiguous, wait_for
+from sentinel.hashing import sha256_file
 from sentinel.sim.camera import SimulatedCamera
 
 pytestmark = [pytest.mark.integration, requires_ffmpeg]
@@ -159,23 +160,70 @@ def test_review_drive_videos_have_the_sound(tmp_path: Path) -> None:
         led.close()
     man = json.loads(next(root.glob("Manifests/*/Export_Manifest.json")).read_text("utf-8"))
     assert man["derivatives"]
+    sums = next(root.glob("Manifests/*/SHA256SUMS.txt")).read_text("utf-8")
+    listed = {f["path"]: f for f in man["files"]}
     for d in man["derivatives"]:
         a = d["audio"]
         assert a["included"] and a["in_originals"] == ["aac"] and a["in_every_source"] and a["export_step"] == "copy"
         assert a["made_by"].startswith("this MP4's sound is the sound of the original recording files (.ts), copied "
                                        "unchanged in this step")
         assert a["covered_by_picture_check"] is False
+        # native sound (on by default with sound, 0.3.34): the camera's own sound is kept, and the statement says where
         assert [(o["made_by_recorder"], o["camera_sound"], o["camera_sound_kept"]) for o in a["sound_origin"]] == \
-            [(True, "MP2, 16000 Hz, 1 channel", False)]
+            [(True, "MP2, 16000 Hz, 1 channel", True)]
         assert "lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as " \
-               "MP2, 16000 Hz, 1 channel. The camera's own sound was not kept." in a["statement"]
+               "MP2, 16000 Hz, 1 channel. The camera's own sound is kept unchanged in the sound files (.mka) " \
+               "exported beside the original recordings" in a["statement"]
         assert "does not cover the sound" in a["statement"]
         assert streams(h, root / d["path"]) == [("video", "h264"), ("audio", "aac")]
         assert d["content_check"]["level"]                       # the picture check ran as before
         assert "pictures only: the sound is not compared" in d["content_check"]["description"]
-    assert man["sound"]["made_by_recorder"] == ["true"] and man["sound"]["camera_sound_kept"] is False
+        # the camera's own sound (here MP2) is on the drive unchanged beside the originals, listed in SHA256SUMS
+        # and the manifest
+        assert a["native_sound_files"]
+        for f in a["native_sound_files"]:
+            assert f["path"].startswith("Originals/") and f["path"].endswith(".mka")
+            assert sha256_file(root / f["path"])[0] == f["sha256"] and f"{f['sha256']}  {f['path']}" in sums
+            assert listed[f["path"]]["kind"] == "audio" and listed[f["path"]]["native_sound"]["codec"] == "mp2"
+            assert streams(h, root / f["path"]) == [("audio", "mp2")]
+    assert man["sound"]["made_by_recorder"] == ["true"] and man["sound"]["camera_sound_kept"] is True
     assert all(o["sound"]["made_by_recorder"] is True for o in man["originals"])
+    assert {o["exported_path"] for o in man["originals"] if o["native_sound_files"]}
     html = next(root.glob("Reports/*.html")).read_text("utf-8")
     assert "<b>Sound.</b>" in html and "with sound (AAC copy made by the recorder)" in html
-    assert "lossy AAC listening copy that the recorder made" in html and "was not kept" in html
+    assert "lossy AAC listening copy that the recorder made" in html and "kept unchanged" in html
     assert "IF A VIDEO HAS SOUND" in (root / "README_FIRST.txt").read_text("utf-8")
+
+
+def test_review_drive_with_native_sound_off_says_it_was_not_kept(tmp_path: Path) -> None:
+    """[camera] native_audio = false (2026-12-12): the 0.3.33 recording; the export has no .mka files and its
+    videos' sound note does not point at a native copy that does not exist."""
+    from sentinel.db import Ledger
+    from sentinel.export.engine import ReviewExporter
+    from sentinel.export.target import ExportTarget
+
+    with SimulatedCamera(fps=15, audio="mp2") as cam:
+        h = Harness(tmp_path, cam.url, camera={"include_audio": True, "native_audio": False}).start()
+        try:
+            h.wait_sealed(4, timeout=50)
+        finally:
+            h.stop()
+    assert "matroska" not in h.runs()[0]["command_redacted"] and not list(h.cfg.spool_path.rglob("*.mka"))
+    assert not h.q("SELECT 1 FROM audio_files") and len(h.events("audio_native_off")) == 1
+    led = Ledger(h.cfg.data_path / "sentinel.db")
+    try:
+        root = tmp_path / "drive"
+        root.mkdir()
+        res = ReviewExporter(h.cfg, ExportTarget(root, {"drive_uuid": "t-2", "label": "REVIEW"}), ledger=led,
+                             allow_same_volume=True, operator_id="op").run()
+        assert res.state == "COMPLETE", res
+    finally:
+        led.close()
+    man = json.loads(next(root.glob("Manifests/*/Export_Manifest.json")).read_text("utf-8"))
+    assert man["derivatives"] and not list(root.rglob("*.mka"))
+    for d in man["derivatives"]:
+        a = d["audio"]
+        assert a["included"] and a["native_sound_files"] == [] and "The camera's own sound was not kept." in a["statement"]
+        assert "kept unchanged" not in a["statement"]
+        assert [o["camera_sound_kept"] for o in a["sound_origin"]] == [False]
+    assert man["sound"]["camera_sound_kept"] is False

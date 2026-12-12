@@ -26,7 +26,7 @@ from ..clock import iso_utc
 from ..db import Ledger
 from ..export.fileio import M_BUFFERED
 from ..export.ledger import retry_locked   # reused: retries a ledger call when SQLite reports locked/busy
-from .layout import KIND_FRAMEHASH, MEDIA_KINDS
+from .layout import KIND_AUDIO, KIND_FRAMEHASH, MEDIA_KINDS
 from .priority import normal_priority
 
 SEALED = ("FINALIZED", "INTERRUPTED", "CORRUPT")
@@ -52,6 +52,7 @@ class Backlog:
     bytes: int
     oldest_start_utc: str | None
     sidecars: int               # per-frame lists available locally but not yet archived
+    audio_files: int = 0        # native sound files (2026-12-11) available locally but not yet archived
 
 
 def ledger_instance(ledger: Ledger) -> str:
@@ -92,8 +93,13 @@ class ArchiveLedger:
                f"AND s.local_deleted_utc IS NULL AND ("
                f"NOT EXISTS (SELECT 1 FROM archive_copies a WHERE a.segment_id=s.segment_id AND a.kind IN ({kinds}){dc})"
                f" OR (s.framehash_rel_path IS NOT NULL AND s.framehash_sha256 IS NOT NULL AND NOT EXISTS ("
-               f"SELECT 1 FROM archive_copies a WHERE a.segment_id=s.segment_id AND a.kind='{KIND_FRAMEHASH}'{dc})))")
-        return sql, (self.camera_id, *dp, *dp)
+               f"SELECT 1 FROM archive_copies a WHERE a.segment_id=s.segment_id AND a.kind='{KIND_FRAMEHASH}'{dc}))"
+               # native sound (2026-12-11): a native sound file kept with the segment and not yet archived (it may be sealed after
+               # the video file was copied; a copy is the one with its segment, kind and SHA-256)
+               f" OR EXISTS (SELECT 1 FROM audio_files au WHERE au.segment_id=s.segment_id AND au.sha256 IS NOT NULL "
+               f"AND au.local_deleted_utc IS NULL AND NOT EXISTS (SELECT 1 FROM archive_copies a WHERE "
+               f"a.segment_id=au.segment_id AND a.kind='{KIND_AUDIO}' AND a.sha256=au.sha256{dc})))")
+        return sql, (self.camera_id, *dp, *dp, *dp)
 
     # ------------------------------------------------------------------ queries
     @retry_locked
@@ -120,6 +126,16 @@ class ArchiveLedger:
         return bool(rows)
 
     @retry_locked
+    def audio_to_copy(self, segment_id: str, drive_id: str) -> list[sqlite3.Row]:
+        """The native sound files kept with ``segment_id`` that have no copy counting for ``drive_id`` (2026-12-11)."""
+        dc, dp = self._drive_clause(drive_id)
+        return self.ledger.query(
+            f"SELECT au.* FROM audio_files au WHERE au.segment_id=? AND au.sha256 IS NOT NULL AND "
+            f"au.local_deleted_utc IS NULL AND NOT EXISTS (SELECT 1 FROM archive_copies a WHERE "
+            f"a.segment_id=au.segment_id AND a.kind='{KIND_AUDIO}' AND a.sha256=au.sha256{dc}) ORDER BY au.seq",
+            (segment_id, *dp))
+
+    @retry_locked
     def known_paths(self, drive_id: str) -> set[str]:
         """Every path this ledger ever recorded on the drive (VERIFIED or LOST)."""
         return {r["path"] for r in self.ledger.query("SELECT path FROM archive_copies WHERE drive_id=?", (drive_id,))}
@@ -129,9 +145,16 @@ class ArchiveLedger:
         return self.ledger.query(
             "SELECT a.*, s.run_id, s.seq, s.state, s.start_utc, s.end_utc, s.duration_s, s.interrupted, "
             "s.clock_anomaly, s.warnings, s.sealed_utc, s.content_sha256, s.content_hash_method, s.rel_path, "
-            "s.video_codec, s.width, s.height, s.sha256 AS sealed_sha256, s.framehash_sha256, s.rowid AS seg_rowid "
+            "s.video_codec, s.width, s.height, s.sha256 AS sealed_sha256, s.framehash_sha256, s.rowid AS seg_rowid, "
+            # native sound (2026-12-11): a native sound file's copy is described by the sound file itself
+            "au.audio_id AS au_id, au.run_id AS au_run_id, au.seq AS au_seq, au.state AS au_state, "
+            "au.start_utc AS au_start_utc, au.end_utc AS au_end_utc, au.duration_s AS au_duration_s, "
+            "au.interrupted AS au_interrupted, au.warnings AS au_warnings, au.sealed_utc AS au_sealed_utc, "
+            "au.codec AS au_codec, au.sample_rate AS au_sample_rate, au.channels AS au_channels, "
+            "au.payload_sha256 AS au_payload_sha256 "
             "FROM archive_copies a JOIN segments s ON s.segment_id=a.segment_id "
-            "WHERE a.drive_id=? AND a.state='VERIFIED' AND s.camera_id=? ORDER BY s.rowid, a.kind",
+            "LEFT JOIN audio_files au ON a.kind='audio' AND au.segment_id=a.segment_id AND au.sha256=a.sha256 "
+            "WHERE a.drive_id=? AND a.state='VERIFIED' AND s.camera_id=? ORDER BY s.rowid, a.kind, au.seq",
             (drive_id, self.camera_id))
 
     @retry_locked
@@ -156,7 +179,12 @@ class ArchiveLedger:
             f"SELECT COUNT(*) n FROM segments s WHERE s.camera_id=? AND s.framehash_rel_path IS NOT NULL "
             f"AND s.framehash_sha256 IS NOT NULL AND s.local_deleted_utc IS NULL AND NOT EXISTS (SELECT 1 FROM archive_copies a "
             f"WHERE a.segment_id=s.segment_id AND a.kind='{KIND_FRAMEHASH}'{dc})", (self.camera_id, *dp))[0]
-        return Backlog(int(media["n"]), float(media["d"] or 0.0), int(media["b"] or 0), oldest, int(side["n"]))
+        sound = self.ledger.query(
+            f"SELECT COUNT(*) n FROM audio_files au WHERE au.camera_id=? AND au.segment_id IS NOT NULL AND au.sha256 IS "
+            f"NOT NULL AND au.local_deleted_utc IS NULL AND NOT EXISTS (SELECT 1 FROM archive_copies a WHERE "
+            f"a.segment_id=au.segment_id AND a.kind='{KIND_AUDIO}' AND a.sha256=au.sha256{dc})", (self.camera_id, *dp))[0]
+        return Backlog(int(media["n"]), float(media["d"] or 0.0), int(media["b"] or 0), oldest, int(side["n"]),
+                       int(sound["n"]))
 
     @retry_locked
     def other_drives_holding(self, segment_ids: list[str], drive_id: str) -> dict[str, list[str]]:
@@ -250,6 +278,11 @@ class ArchiveLedger:
             if seg is None:
                 raise KeyError(segment_id)
             sealed = seg["framehash_sha256"] if kind == KIND_FRAMEHASH else seg["sha256"]
+            if kind == KIND_AUDIO:
+                # a native sound file kept with this segment, sealed with exactly this SHA-256 (2026-12-11)
+                au = c.execute("SELECT sha256 FROM audio_files WHERE segment_id=? AND sha256=? AND state IN "
+                               "('FINALIZED','INTERRUPTED','CORRUPT')", (segment_id, sha256)).fetchone()
+                sealed = au["sha256"] if au is not None else None
             if seg["state"] not in SEALED or not sealed or sealed != sha256:
                 raise ValueError(f"refusing to record an archive copy of {segment_id} ({kind}) whose hash does not "
                                  f"equal the sealed hash")
@@ -424,12 +457,17 @@ class ArchiveLedger:
     @retry_locked
     def recording_rate(self, window_s: float = 86400.0) -> float | None:
         """Measured recording rate (bytes per second of footage) over the segments sealed in the last
-        ``window_s``; None if there are none."""
+        ``window_s``; None if there are none. The camera's own sound files sealed in that time (native sound,
+        2026-12-12; archived with their video) count in the bytes."""
         since = iso_utc(time.time() - window_s)
         r = self.ledger.query("SELECT COALESCE(SUM(size_bytes),0) b, COALESCE(SUM(duration_s),0) d FROM segments "
                               "WHERE camera_id=? AND state IN ('FINALIZED','INTERRUPTED') AND sealed_utc >= ?",
                               (self.camera_id, since))[0]
-        return float(r["b"]) / float(r["d"]) if r["d"] and float(r["d"]) > 0 else None
+        if not r["d"] or float(r["d"]) <= 0:
+            return None
+        a = self.ledger.query("SELECT COALESCE(SUM(size_bytes),0) b FROM audio_files WHERE camera_id=? AND "
+                              "sealed_utc >= ?", (self.camera_id, since))[0]
+        return (float(r["b"]) + float(a["b"])) / float(r["d"])
 
     @retry_locked
     def record_index(self, drive_id: str, generation: int, generated_utc: str, reason: str, copies: int,

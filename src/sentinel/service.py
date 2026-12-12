@@ -495,7 +495,14 @@ class RecorderService:
             # Sound is a collection-scope decision (docs/00 R5): every start with it switched on says so.
             self.ledger.add_event("audit", "config", "audio_enabled",
                                   "Sound recording is switched on in the settings",
-                                  {"audio_format": self.cfg.camera.audio_format})
+                                  {"audio_format": self.cfg.camera.audio_format,
+                                   "native_audio": self.cfg.camera.native_audio})
+            # Whether the camera's own sound is kept unchanged is part of that decision (native sound, 2026-12-12).
+            native = self.cfg.camera.native_audio
+            self.ledger.add_event("audit", "config", "audio_native_on" if native else "audio_native_off",
+                                  "The camera's own sound is kept unchanged beside the video" if native else
+                                  "The camera's own sound is not kept: the video files hold the recorder's AAC "
+                                  "copy only", {"native_audio": native})
 
     # ------------------------------------------------------------------ periodic work (supervisor thread)
     def _tick(self) -> None:
@@ -758,6 +765,10 @@ class RecorderService:
                     stored = dict(lv.audio_stored) if lv.audio_stored is not None else None
                     live_d["audio"] = {"wanted": cfg.camera.audio_format, "action": lv.audio_action,
                                        "stored": stored, "suspended": lv.audio_suspended,
+                                       # native sound (2026-12-11): the camera's own sound is also kept unchanged
+                                       # in this run (status file only; the screen does not change)
+                                       "native": lv.audio_native,
+                                       "camera": dict(lv.audio_camera) if lv.audio_camera else None,
                                        "text": audio_status_text(lv.audio_action, stored, lv.audio_suspended)}
                     audio_suspended = lv.audio_suspended
                     audio_missing = (lv.audio_action != "off" and lv.ffmpeg_running and stored is not None
@@ -1108,6 +1119,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
             problems.append(str(exc))
     sound = ("excluded" if not cfg.camera.include_audio else
              "INCLUDED (converted to AAC)" if cfg.camera.audio_format == "aac" else "INCLUDED (as sent by the camera)")
+    if cfg.camera.include_audio:
+        sound += (", the camera's own sound kept unchanged" if cfg.camera.native_audio else
+                  ", the camera's own sound not kept")
     print(f"camera {cfg.camera.id}: segments {cfg.recording.segment_seconds:g}s, audio {sound}, "
           f"spool {cfg.storage.spool_dir}")
     if cfg.camera.development_source:
