@@ -492,3 +492,83 @@ also failed `test_service_host_preshutdown_stops_recorder_gracefully` (a locked 
 second run) and the user guide's page count: the PDF made on its own was drawn for this PC's screen and came
 out a page longer than the same text drawn inside the test run. `packaging/userguide.py` now draws without a
 screen in both cases.
+
+## Hardening 2026-12-11 (open archive findings of the 2026-12-10 review)
+
+Tests: `tests/unit/test_hardening_2026_12_11_archive.py`. Each test was run on the unchanged code first and
+failed there, except the read-back test below, which was added because no test covered every kind of claim.
+
+### Drives in the dock and the retention rule
+
+**Found.** Retention relies only on copies on drives that have left the computer: the drive's presence session
+must be closed. The copier closed the session of a standby or full drive in the dock as soon as ONE scan did
+not see it (a volume briefly not ready). The next scan often came only after the next file was copied and
+checked, minutes later, so retention (every 60 s) could delete recordings whose only copy was on that drive,
+still in the dock. Debouncing existed for the drive in use and the drive waiting to be taken out only.
+
+**Now.**
+* The copier closes the presence session of any drive only when it was missing from `SESSION_GONE_SCANS` (3)
+  scans in a row, and the first of them is at least `SESSION_GONE_S` (300 s) ago. A scan that cannot prove
+  absence (the volume list or a Sentinel drive unreadable) is not counted. A drive seen again keeps its session.
+* Before relying on any drive, each retention pass looks for the archive drives itself, the way the copier
+  does (marker on every volume). A drive found connected is not relied on, whatever its sessions say. When
+  that look cannot tell (volume list unreadable, a Sentinel drive whose marker cannot be read), nothing that
+  depends on a drive is removed in that pass. Copies recorded as moved to the office (TRANSFERRED) still count.
+* Drives taken out with Swap (on the awaiting-return list) are recorded as `swapped`, also when their session
+  closes minutes after the swap.
+
+**Trade-off.** A drive really taken out counts as gone about 5 minutes later instead of at the next scan;
+retention starts later by that much, which does not matter at a level of 150 GB free. A drive that stays in
+the dock but cannot be seen by any scan for 5 minutes or more (a failed or unpowered drive) still counts as
+gone, as it must: Sentinel cannot tell it from a drive taken out. Retention's own look makes the rule fail
+safe if the copier stops while a session is closed wrongly. While a Sentinel drive is connected whose marker
+cannot be read, retention removes nothing that needs a drive; L-002 then shows if space runs out.
+
+### Three ways a genuine drive failed the office check
+
+1. **Files of an earlier recording log after Return to service.** A drive holding copies verified by an
+   earlier log (a reinstalled laptop) lists them in its index as `carried_forward`, and the office copies and
+   checks them with the rest. Return deleted only this log's files and the index, so from then on nothing
+   listed the earlier files: every later office check said NOT LISTED. Now Return deletes them too, on the
+   word of the index this ledger wrote: the index on the drive must have the SHA-256 recorded for the drive's
+   last index generation. The return event (`archive_drive_returned`, written before anything is deleted)
+   lists them: path, SHA-256, size, the log that verified them. An interrupted return finishes them, and files
+   a return could not delete are deleted later, as for this log's files. An index changed since Sentinel wrote
+   it is not believed: nothing of the earlier log is deleted, and a warning event
+   `archive_return_index_changed` is written. Only paths of this camera's recordings and per-frame lists under
+   `Sentinel/` are ever deleted this way.
+2. **Safely remove while copying is stopped.** With one-hour files the index lags the drive by up to an hour
+   of copies (the journal lists them, the office check reads only SHA256SUMS.txt). Drives › Safely remove of an
+   archive drive while copying is stopped recorded the drive as taken out for the office but left that index.
+   Now `drives eject` first brings the index up to date exactly as the copier does when a drive is attached
+   (reconcile, index written and read back), in its own process and only while holding the copier's lock
+   (`archive.lock`): if the copier runs after all, nothing is written. Nothing is copied, and the copier's
+   status file is not touched (event `archive_index_for_removal`). If it cannot be done, the drive is still
+   taken out as before, and the output says to plug it in again with copying running and take it out with
+   Swap before the office copies it. The copier also writes the index when it stops normally (reason `stop`).
+3. **A journal line torn by an unplug.** The next line was appended onto the torn one and both were skipped
+   by the reader, so a copy could be missing from index ∪ journal (and, read by a reinstalled laptop, from its
+   carried-forward list). `ArchiveIO.append_line` now starts a new line when the file does not end with one,
+   and `index.parse_journal` reads a line glued onto a torn one (drives written before) from its end.
+
+A drive changed after its swap still fails the office check: a changed file is a PROBLEM, an extra file NOT
+LISTED (asserted in the tests above).
+
+### Smaller
+
+* **The drive waiting to be taken out** was forgotten after two scans in which the volume list could not be
+  read. Return to service relies on it to refuse a drive prepared for removal but never taken out. It is now
+  kept as long as the drive in use would be (`UNCERTAIN_MISSES` scans) while the list cannot be read.
+* **Every verified claim is backed by a read-back.** Checked in the code: new copies, a file already at the
+  place of a copy (re-hashed; a different one is set aside, never claimed), a copy restored from its
+  `.partial`, and the index files (read back before and after the replace). New test
+  `test_every_copy_recorded_as_verified_was_read_back_from_the_drive_after_it_was_written`: every VERIFIED row
+  has a complete read-back of that file on the drive after its last write.
+
+### Not done
+
+* Two-drive Swap still does not rewrite the full drive's index (`_swap_idle`); if the roll-over index write
+  failed, the office check fails (safe). Listed as low on 2026-11-12.
+* Linux read-back after `posix_fadvise` (`M_POSIX_FADVISE`) is still accepted when O_DIRECT is refused; not
+  executed here.
+* No real USB drive, no real "not ready" volume: drives are temporary folders and scans are simulated.

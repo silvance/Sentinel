@@ -394,6 +394,12 @@ def cmd_eject(env: _Env, args: argparse.Namespace) -> int:
                      "Drives page: it finishes the copying, records the drive as taken out and says when it is "
                      "safe to remove.")
         return EXIT_REFUSED
+    if arc is not None and done is None:
+        # Hardening 2026-12-11 (review 2026-12-10): copying is stopped, so its index may lag the drive by up to an
+        # hour of copies, and the office check would then say NOT LISTED. Brought up to date first.
+        stale = _refresh_archive_index(env, d, arc)
+        if stale:
+            print(stale, flush=True)
     try:
         res = safe_remove(d, disks, env.protected, enumerate_fn=env.enumerate)
     except DriveError as exc:
@@ -417,6 +423,27 @@ def cmd_eject(env: _Env, args: argparse.Namespace) -> int:
     if args.verbose:
         print(json.dumps(res.steps, indent=2))
     return EXIT_OK if res.ok else EXIT_FAILED
+
+
+def _refresh_archive_index(env: _Env, disk: DiskInfo, marker: dict[str, Any]) -> str | None:
+    """Write the archive drive's index as the copier would (sentinel.archive.worker.refresh_index_for_removal).
+    None when done; otherwise the sentence for the person (the removal still goes ahead, as before)."""
+    cfg = env.cfg
+    if cfg is None or not hasattr(cfg, "archive"):
+        return None                       # no configuration: nothing is recorded either (see _record_removal)
+    from ..archive.worker import refresh_index_for_removal
+
+    roots = [p for v in disk.volumes for p in v.mount_paths]
+    ok, why = refresh_index_for_removal(cfg, str(marker.get("drive_uuid")), roots,
+                                        locator=getattr(env, "archive_locator", None),
+                                        allow_same_volume=bool(getattr(env, "archive_allow_same_volume", False)))
+    if ok:
+        return None
+    name = marker.get("label") or "The archive drive"
+    return (f"{name}: Sentinel could not bring the drive's list of recordings up to date ({why}). Before the office "
+            "copies it, plug it in again with archive copying running (press Cancel swap if the Drives page says it "
+            "is back from the office) and take it out with Swap and safely remove; otherwise the office check "
+            "reports files that are not listed.")
 
 
 def _record_removal(env: _Env, marker: dict[str, Any], record: Callable[..., None]) -> str:

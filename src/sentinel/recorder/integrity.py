@@ -6,7 +6,14 @@
    their file SHA-256, so evidence integrity does not depend on this worker.
 2. **Rolling audit**: periodically re-reads sealed segments and checks file SHA-256, presence
    and read-only state, so silent changes to stored originals are detected during long
-   unattended operation.
+   unattended operation. Hardening 2026-12-11 (review 2026-12-10: 12 one-hour files every 10
+   minutes, 35-70 MB/s of reading for ever): every ``audit_interval_s`` (10 min)
+   * every stored original is checked for presence, read-only state and size (a ``stat`` each; a
+     change is reported once, at once), and
+   * the least recently hashed originals are re-hashed, as many as make up the share of all stored
+     bytes that falls in the time since the last audit, so that every original is re-hashed at
+     least once per ``[service] audit_period_hours`` (24 h) while the service runs. The sustained
+     reading is stored bytes / period: 330 GB stored, about 3.8 MB/s.
 3. **Recording-log chain verification** (``ledgerchain.verify_ledger``): periodically recomputes
    the ledger's hash chain on a separate read-only connection (one consistent snapshot; it never
    holds the recorder's ledger lock) and compares covered rows and saved chain heads. A failure
@@ -42,14 +49,15 @@ MAX_HASH_ATTEMPTS = 3
 
 class IntegrityWorker:
     def __init__(self, cfg: AppConfig, ledger: Ledger, platform: Platform, ffmpeg_version: str | None,
-                 audit_interval_s: float = 600.0, audit_batch: int = 12,
+                 audit_interval_s: float = 600.0, audit_period_s: float | None = None,
                  chain_verify_interval_s: float = 3600.0) -> None:
         self.cfg = cfg
         self.ledger = ledger
         self.platform = platform
         self.ffmpeg_version = ffmpeg_version
         self.audit_interval_s = audit_interval_s
-        self.audit_batch = audit_batch
+        self.audit_period_s = audit_period_s or cfg.service.audit_period_hours * 3600.0
+        self._last_audit_mono: float | None = None
         self.chain_verify_interval_s = chain_verify_interval_s
         self._q: queue.Queue[str] = queue.Queue()
         self._stop = threading.Event()
@@ -186,10 +194,34 @@ class IntegrityWorker:
         log.warning("%s", what)
 
     # ------------------------------------------------------------------ audit
-    def audit_once(self) -> list[dict]:
-        """Re-verify the least recently audited sealed segments. Returns failures found."""
-        failures = []
-        for seg in self.ledger.segments_for_audit(self.audit_batch):
+    def audit_once(self, elapsed_s: float | None = None) -> list[dict]:
+        """Check every stored original (presence, read-only, size), then re-hash the least recently audited
+        ones worth ``elapsed_s`` (default: the time since the last audit) of the audit period. Returns failures
+        found (see the module docstring)."""
+        now = time.monotonic()
+        if elapsed_s is None:
+            elapsed_s = self.audit_interval_s if self._last_audit_mono is None else now - self._last_audit_mono
+        self._last_audit_mono = now
+        elapsed_s = min(max(float(elapsed_s), 0.0), self.audit_period_s)
+        rows = self.ledger.segments_for_audit(-1)          # every stored original, least recently audited first
+        failures: list[dict] = []
+        reported: set[str] = set()
+        # 1. Quick look at every original: a change of presence, seal or size is reported once, at once.
+        for seg in rows:
+            status = self._quick_status(seg)
+            if status is None or status == seg["audit_status"]:
+                continue
+            self.ledger.update_segment(seg["segment_id"], audit_status=status)
+            failures.append(self._report(seg, status))
+            reported.add(seg["segment_id"])
+        # 2. Re-hash this audit's share of the stored bytes (at least one original).
+        budget = sum(int(s["size_bytes"] or 0) for s in rows) * elapsed_s / self.audit_period_s
+        spent = 0
+        for seg in rows:
+            if spent >= budget and spent > 0:
+                break
+            if seg["segment_id"] in reported:
+                continue
             path = self.cfg.spool_path / seg["rel_path"]
             status = "ok"
             if not path.exists():
@@ -201,18 +233,40 @@ class IntegrityWorker:
                 status = "not_read_only"
             else:
                 sha, size = sha256_file(path)
+                spent += max(int(size), 1)
                 if sha != seg["sha256"] or size != seg["size_bytes"]:
                     status = "hash_mismatch"
             self.ledger.update_segment(seg["segment_id"], last_audit_utc=iso_utc(time.time()), audit_status=status)
             if status != "ok":
-                f = {"segment_id": seg["segment_id"], "rel_path": seg["rel_path"], "status": status}
-                failures.append(f)
-                log.critical("integrity audit failed: %s", f)
-                self.ledger.add_event("error", "integrity", f"audit_{status}",
-                                      "A stored recording failed its integrity check", f)
+                failures.append(self._report(seg, status))
         if failures:
             self.audit_failures.extend(failures)
         return failures
+
+    def _quick_status(self, seg) -> str | None:  # noqa: ANN001
+        """Failure status found without reading the file, or None."""
+        path = self.cfg.spool_path / seg["rel_path"]
+        try:
+            st = os.stat(path)
+        except FileNotFoundError:
+            now_row = self.ledger.get_segment(seg["segment_id"])
+            if now_row is not None and now_row["local_deleted_utc"]:
+                return None        # removed by retention meanwhile: not missing
+            return "missing"
+        except OSError:
+            return None            # cannot look now: the hash audit reads it in its turn
+        if not self.platform.is_read_only(path):
+            return "not_read_only"
+        if seg["size_bytes"] is not None and st.st_size != seg["size_bytes"]:
+            return "hash_mismatch"   # a file of another size cannot have the sealed SHA-256
+        return None
+
+    def _report(self, seg, status: str) -> dict:  # noqa: ANN001
+        f = {"segment_id": seg["segment_id"], "rel_path": seg["rel_path"], "status": status}
+        log.critical("integrity audit failed: %s", f)
+        self.ledger.add_event("error", "integrity", f"audit_{status}", "A stored recording failed its integrity check",
+                              f)
+        return f
 
     # ------------------------------------------------------------------ recording-log chain
     def verify_chain_once(self) -> VerifyReport:

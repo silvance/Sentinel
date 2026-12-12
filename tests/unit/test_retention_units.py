@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from archive_helpers import FakeEjector, SwitchLocator, drain, make_drive, sha_file
+from archive_helpers import FakeEjector, SwitchLocator, drain, make_drive, sha_file, taken_out
 from conftest import make_config
 from sentinel.alerts import Severity
 from sentinel.archive.ledger import ArchiveLedger
@@ -89,8 +89,7 @@ def archive_then_remove_drive(env: Env, name: str = "A", swap: bool = True) -> s
         w.request_swap()
         assert w.step() == "swapped"
     loc.target = None
-    w.step()
-    w.step()
+    taken_out(w)                     # several scans over several minutes without it
     return [r["drive_id"] for r in env.ledger.query("SELECT drive_id FROM drives ORDER BY rowid")][-1]
 
 

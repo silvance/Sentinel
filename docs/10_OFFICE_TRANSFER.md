@@ -101,6 +101,10 @@ moved to the office are deleted.
   taken out, or had recordings copied to it after its swap. It also refuses when the drive at that letter is not the one selected (select it again).
 * With two drives, pressing Swap again while one drive is waiting to be taken out prepares nothing else:
   take that drive out first.
+* **Safely remove while archive copying is stopped** (hardening 2026-12-11): before the drive is switched
+  off, Sentinel brings its index up to date, so the office check lists every recording on it. If that is
+  not possible, the Drives page log says so: plug the SSD in again with copying running and take it out
+  with Swap and safely remove before the office copies it.
 
 ## Drive names (0.3.11)
 
@@ -120,6 +124,10 @@ drive already has is refused.
 * Each copy on the SSD changes from VERIFIED to TRANSFERRED with the time and destination. Transferred
   recordings still count as archived (they are not copied again and raise no A-006). The local retention
   rule (if enabled) treats them as copies that have left the laptop.
+* Files an earlier Sentinel installation put on the SSD (a reinstalled laptop) are listed in its index and
+  checked by the office with the rest. Return to service records them in the same audit event (path,
+  fingerprint, size) and deletes them too, so the next office check does not report them as not listed
+  (hardening 2026-12-11). This is done only if the index on the SSD is the one Sentinel last wrote.
 * Then, and only then, the copies, the index and the playlists are deleted from the SSD.
 
 Sentinel does not see the office copy itself: that it exists and was checked rests on step 5 and on the

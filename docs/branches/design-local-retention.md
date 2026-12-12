@@ -30,7 +30,12 @@ fill before the next expected swap, and warns when the inserted archive drive is
 * `require_removed_drive = true` (default): only copies on archive drives that have **left the
   machine** count — the drive's presence sessions (new table `archive_drive_sessions`, maintained by
   the archive worker on every scan) are all closed. Unknown presence = still present (fail-safe); a
-  present-but-unreadable drive keeps sessions open.
+  present-but-unreadable drive keeps sessions open. Hardening 2026-12-11 (review 2026-12-10: one scan that
+  missed a full drive in the dock was enough): the worker closes a session only after 3 scans in a row
+  without the drive, spanning at least 5 minutes; and each pass that would remove something looks for the
+  archive drives itself first. A drive found connected is not relied on; when that look cannot tell
+  (volume list or a Sentinel drive unreadable), nothing that depends on a drive is removed in that pass.
+  Details and the trade-off: design-archive-drive.md, "Hardening 2026-12-11".
 * Oldest first (ledger insertion order); ineligible segments are skipped, never forced.
 
 Each removal: one transaction re-checks the archive record and drive state, inserts a

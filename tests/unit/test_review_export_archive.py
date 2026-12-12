@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from archive_helpers import FakeEjector, SwitchLocator, drain, make_drive
+from archive_helpers import FakeEjector, SwitchLocator, drain, make_drive, taken_out
 from conftest import make_config
 from sentinel.archive.ledger import ArchiveLedger
 from sentinel.archive.locator import DriveScan, VolumeScanLocator
@@ -190,6 +190,7 @@ def test_swapped_drive_is_not_written_again_after_a_restart(env: Env) -> None:
     assert w2.step() == "waiting_for_removal"
     assert w2.step() == "absent"
     assert not (env.cfg.data_path / CONTROL_DIR / SWAPPED_STATE).exists()
+    taken_out(w2)                                      # gone for several minutes (hardening 2026-12-11)
     s = env.ledger.query("SELECT gone_how FROM archive_drive_sessions")
     assert [r["gone_how"] for r in s] == ["swapped"]   # finding 7 as well
 
@@ -269,8 +270,7 @@ def test_one_undeletable_file_does_not_block_retention(tmp_path: Path, monkeypat
         w = e.worker(loc)
         drain(w)
         loc.target = None
-        w.step()
-        w.step()                                       # drive left the machine
+        taken_out(w)                                   # drive left the machine
         locked = e.ledger.get_segment(ids[0])["rel_path"].rsplit("/", 1)[-1]
         real_unlink = pathlib.Path.unlink
 
