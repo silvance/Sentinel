@@ -1,0 +1,172 @@
+{
+  "environment": {
+    "date_utc": "2026-12-12T02:47:54Z",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "sqlite_library": "3.50.4",
+    "openssl": "OpenSSL 3.0.18 30 Sep 2025",
+    "repo_commit": "217df8ccdae25b13c29d48e0b8a7004445d710f4",
+    "tools": {
+      "ffmpeg_path": {
+        "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+        "where": "PATH"
+      },
+      "ffprobe_path": {
+        "version": "ffprobe version 9.0.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+        "where": "PATH"
+      },
+      "ffmpeg_bundled": {
+        "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      },
+      "ffprobe_bundled": {
+        "version": "ffprobe version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      }
+    },
+    "pwsh": "7.6.11"
+  },
+  "cases": [
+    {
+      "id": "TC-PROV-01",
+      "self_test_events": 1,
+      "self_test_events_chained": 1,
+      "results": [
+        {
+          "tool": "ffmpeg",
+          "logged_sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+          "get_filehash": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+          "certutil": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+          "logged_path_is_configured_binary": true,
+          "manifest_field": "no build manifest",
+          "ok": true
+        },
+        {
+          "tool": "ffprobe",
+          "logged_sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+          "get_filehash": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+          "certutil": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+          "logged_path_is_configured_binary": true,
+          "manifest_field": "no build manifest",
+          "ok": true
+        }
+      ],
+      "every_run_command_names_that_ffmpeg": true,
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-PROV-02",
+      "runs": [
+        {
+          "run_id": "20261212T023307Z-d210596c",
+          "app_version": "0.3.33",
+          "app_version_ok": true,
+          "ffmpeg_version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+          "ffmpeg_version_ok": true,
+          "host_ok": true
+        },
+        {
+          "run_id": "20261212T023316Z-f38f7a91",
+          "app_version": "0.3.33",
+          "app_version_ok": true,
+          "ffmpeg_version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+          "ffmpeg_version_ok": true,
+          "host_ok": true
+        }
+      ],
+      "bundled_ffmpeg_version_line": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-PROV-03",
+      "result": {
+        "exit": 0,
+        "first_line": "Sentinel 0.3.32  (built program)",
+        "verify_lines": [
+          "installed files match the build manifest"
+        ],
+        "stderr": ""
+      },
+      "build_version": "0.3.32",
+      "build_git_commit": "3af7715a27a135f80453fb32194a2df7e52df248",
+      "manifest_files": 1171,
+      "sentinel_exe_listed": true,
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-PROV-04",
+      "result": {
+        "exit": 4,
+        "first_line": "Sentinel 0.3.32  (built program)",
+        "verify_lines": [
+          "FILES DIFFER FROM THE BUILD MANIFEST:",
+          "  licences/Sentinel-LICENSE.txt: changed"
+        ],
+        "stderr": ""
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-PROV-05",
+      "about_verify": {
+        "exit": 4,
+        "first_line": "Sentinel 0.3.32  (built program)",
+        "verify_lines": [
+          "FILES DIFFER FROM THE BUILD MANIFEST:",
+          "  ffmpeg/ffmpeg.exe: changed"
+        ],
+        "stderr": ""
+      },
+      "startup_check_problems": [
+        "the bundled ffmpeg differs from the build manifest (<copy>\\ffmpeg\\ffmpeg.exe); install this version again from its signed update file"
+      ],
+      "startup_check_manifest_field": "DIFFERS",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-PROV-06",
+      "result": {
+        "exit": 4,
+        "first_line": "Sentinel 0.3.32  (built program)",
+        "verify_lines": [
+          "FILES DIFFER FROM THE BUILD MANIFEST:",
+          "  licences/SOURCE-OFFER.txt: missing"
+        ],
+        "stderr": ""
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-PROV-07",
+      "result": {
+        "exit": 0,
+        "first_line": "Sentinel 0.3.32  (built program)",
+        "verify_lines": [
+          "installed files match the build manifest"
+        ],
+        "stderr": ""
+      },
+      "expected": "added file NOT reported (limit)",
+      "verdict": "PASS",
+      "note": "PASS here means the documented behaviour (only listed files are checked) was observed; it is a limitation, not a detection"
+    },
+    {
+      "id": "TC-PROV-08",
+      "result": {
+        "exit": 0,
+        "first_line": "Sentinel 0.3.32  (built program)",
+        "verify_lines": [
+          "installed files match the build manifest"
+        ],
+        "stderr": ""
+      },
+      "expected": "NOT detected (limit)",
+      "verdict": "PASS",
+      "note": "PASS = the documented limit was observed: the manifest does not protect itself"
+    }
+  ]
+}

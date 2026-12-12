@@ -1,0 +1,262 @@
+{
+ "recording": {
+  "name": "mpegts_g711_control_noaudio",
+  "law": "mulaw",
+  "transport": "mpegts",
+  "segment_seconds": 4,
+  "cpu_load_before_pct": 1.0,
+  "status_log": [
+   {
+    "t_unix": 1797052424.228123,
+    "audio_text": null,
+    "audio": {},
+    "alerts": [],
+    "overall": null
+   },
+   {
+    "t_unix": 1797052425.2296722,
+    "audio_text": null,
+    "audio": {},
+    "alerts": [
+     "Z-001"
+    ],
+    "overall": "STARTING"
+   },
+   {
+    "t_unix": 1797052429.2474153,
+    "audio_text": null,
+    "audio": {},
+    "alerts": [],
+    "overall": null
+   },
+   {
+    "t_unix": 1797052429.7485895,
+    "audio_text": null,
+    "audio": {},
+    "alerts": [
+     "Z-001"
+    ],
+    "overall": "STARTING"
+   },
+   {
+    "t_unix": 1797052434.764477,
+    "audio_text": null,
+    "audio": {},
+    "alerts": [
+     "R-001",
+     "Z-001"
+    ],
+    "overall": "INTERRUPTED"
+   },
+   {
+    "t_unix": 1797052449.3082662,
+    "audio_text": null,
+    "audio": {},
+    "alerts": [],
+    "overall": null
+   },
+   {
+    "t_unix": 1797052449.809628,
+    "audio_text": null,
+    "audio": {},
+    "alerts": [
+     "R-001",
+     "Z-001"
+    ],
+    "overall": "INTERRUPTED"
+   }
+  ],
+  "camera_t0_unix": 1797052424.2241108,
+  "harness_start_unix": 1797052424.2278168,
+  "ledger_verify_after_stop": "ok",
+  "cpu_load_after_pct": 2.0,
+  "camera_log": {
+   "t0_unix": 1797052424.2241108,
+   "law": "mulaw",
+   "fmt": "mpegts",
+   "connections": [
+    {
+     "k": 0,
+     "accepted_unix": 1797052424.9124415,
+     "start_second": 1,
+     "start_sample": 8000,
+     "encoder_start_unix": 1797052425.2380147,
+     "first_byte_sent_unix": 1797052425.3082821,
+     "bytes_sent": 144572,
+     "ended_unix": 1797052434.9183621
+    },
+    {
+     "k": 1,
+     "accepted_unix": 1797052435.5189133,
+     "start_second": 12,
+     "start_sample": 96000,
+     "encoder_start_unix": 1797052436.2461116,
+     "first_byte_sent_unix": 1797052436.335062,
+     "bytes_sent": 136676,
+     "ended_unix": 1797052445.507488
+    },
+    {
+     "k": 2,
+     "accepted_unix": 1797052446.581747,
+     "start_second": 23,
+     "start_sample": 184000,
+     "encoder_start_unix": 1797052447.2411685,
+     "first_byte_sent_unix": 1797052447.3067846,
+     "bytes_sent": 180668,
+     "ended_unix": 1797052459.358338
+    }
+   ]
+  },
+  "spool": "<home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool",
+  "segments": [],
+  "runs": [
+   {
+    "run_id": "20261212T051344Z-cadc81db",
+    "camera_id": "CAM01",
+    "directory": "CAM01/20261212T051344Z-cadc81db",
+    "launched_utc": "2026-12-12T05:13:44.830962Z",
+    "launch_mono": 85426.03709215,
+    "anchor_utc": null,
+    "anchor_method": null,
+    "last_stream_time_s": null,
+    "timeline_break_stream_s": null,
+    "timeline_shift_s": null,
+    "display_timezone": "UTC",
+    "ended_utc": "2026-12-12T05:13:54.908643Z",
+    "end_reason": "connect_timeout",
+    "exit_code": 1,
+    "end_detail": null,
+    "clock_anomaly": 0,
+    "gap_recorded": 1,
+    "app_version": "0.3.33",
+    "ffmpeg_version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+    "host": "<pc>",
+    "command_redacted": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f mpegts -i tcp://127.0.0.1:52626 -map 0:v:0 -an -dn -sn -c copy -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051344Z-cadc81db\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051344Z-cadc81db\\seg_%06d.ts",
+    "time_method": "reception_tracking_v1",
+    "time_correction_s": null,
+    "camera_drift_ppm": null,
+    "host_clock_drift_ppm": null,
+    "drift_measured_over_s": null,
+    "time_correction_limited_count": 0
+   },
+   {
+    "run_id": "20261212T051355Z-f553cd6c",
+    "camera_id": "CAM01",
+    "directory": "CAM01/20261212T051355Z-f553cd6c",
+    "launched_utc": "2026-12-12T05:13:55.419599Z",
+    "launch_mono": 85436.62572915,
+    "anchor_utc": null,
+    "anchor_method": null,
+    "last_stream_time_s": null,
+    "timeline_break_stream_s": null,
+    "timeline_shift_s": null,
+    "display_timezone": "UTC",
+    "ended_utc": "2026-12-12T05:14:05.448790Z",
+    "end_reason": "connect_timeout",
+    "exit_code": 1,
+    "end_detail": null,
+    "clock_anomaly": 0,
+    "gap_recorded": 1,
+    "app_version": "0.3.33",
+    "ffmpeg_version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+    "host": "<pc>",
+    "command_redacted": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f mpegts -i tcp://127.0.0.1:52626 -map 0:v:0 -an -dn -sn -c copy -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051355Z-f553cd6c\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051355Z-f553cd6c\\seg_%06d.ts",
+    "time_method": "reception_tracking_v1",
+    "time_correction_s": null,
+    "camera_drift_ppm": null,
+    "host_clock_drift_ppm": null,
+    "drift_measured_over_s": null,
+    "time_correction_limited_count": 0
+   },
+   {
+    "run_id": "20261212T051406Z-201abd1d",
+    "camera_id": "CAM01",
+    "directory": "CAM01/20261212T051406Z-201abd1d",
+    "launched_utc": "2026-12-12T05:14:06.472302Z",
+    "launch_mono": 85447.6784306,
+    "anchor_utc": null,
+    "anchor_method": null,
+    "last_stream_time_s": null,
+    "timeline_break_stream_s": null,
+    "timeline_shift_s": null,
+    "display_timezone": "UTC",
+    "ended_utc": "2026-12-12T05:14:19.353798Z",
+    "end_reason": "graceful_stop",
+    "exit_code": 1,
+    "end_detail": null,
+    "clock_anomaly": 0,
+    "gap_recorded": 1,
+    "app_version": "0.3.33",
+    "ffmpeg_version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+    "host": "<pc>",
+    "command_redacted": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f mpegts -i tcp://127.0.0.1:52626 -map 0:v:0 -an -dn -sn -c copy -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051406Z-201abd1d\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051406Z-201abd1d\\seg_%06d.ts",
+    "time_method": "reception_tracking_v1",
+    "time_correction_s": null,
+    "camera_drift_ppm": null,
+    "host_clock_drift_ppm": null,
+    "drift_measured_over_s": null,
+    "time_correction_limited_count": 0
+   }
+  ],
+  "gaps": [
+   {
+    "gap_id": 1,
+    "camera_id": "CAM01",
+    "kind": "between_runs",
+    "start_utc": "2026-12-12T05:13:44.830962Z",
+    "end_utc": null,
+    "duration_s": null,
+    "reason": "connect_timeout",
+    "prev_segment_id": null,
+    "next_segment_id": null,
+    "ended_run_id": "20261212T051406Z-201abd1d",
+    "start_basis": "run_launch",
+    "attempts": 3,
+    "clock_anomaly": 0,
+    "detail": "{\"exit_code\": 1, \"last_message\": \"\"}",
+    "opened_utc": "2026-12-12T05:13:54.910778Z",
+    "closed_utc": null
+   }
+  ],
+  "events": [
+   {
+    "event_id": 1,
+    "ts_utc": "2026-12-12T05:13:44.255387Z",
+    "severity": "audit",
+    "category": "recorder",
+    "code": "service_start",
+    "message": "Recorder service 0.3.33 started",
+    "detail": "{\"camera_id\": \"CAM01\", \"config_sha256\": null, \"platform\": \"windows\"}"
+   },
+   {
+    "event_id": 2,
+    "ts_utc": "2026-12-12T05:13:44.813317Z",
+    "severity": "audit",
+    "category": "recorder",
+    "code": "self_test",
+    "message": "Start-up self-test passed",
+    "detail": "{\"checks\": [{\"detail\": \"FIPS 180-4 test vectors; file-hashing path\", \"name\": \"sha256\", \"ok\": true}, {\"detail\": \"RFC 8785 number and string forms\", \"name\": \"canonical_json\", \"ok\": true}, {\"detail\": \"recording-log chain format 1 entry hash\", \"name\": \"ledger_chain\", \"ok\": true}, {\"detail\": \"RFC 8032 test 1; changed message and signature refused\", \"name\": \"ed25519\", \"ok\": true}, {\"detail\": \"3 decoded test pictures hashed as computed independently\", \"name\": \"picture_hash\", \"ok\": true}], \"frozen\": false, \"pid\": 16032, \"tools\": {\"ffmpeg\": {\"manifest\": \"no build manifest\", \"path\": \"<home>\\\\Documents\\\\Proc 6 Build\\\\dist\\\\Sentinel\\\\ffmpeg\\\\ffmpeg.exe\", \"sha256\": \"4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169\", \"size_bytes\": 132055040}, \"ffprobe\": {\"manifest\": \"no build manifest\", \"path\": \"<home>\\\\Documents\\\\Proc 6 Build\\\\dist\\\\Sentinel\\\\ffmpeg\\\\ffprobe.exe\", \"sha256\": \"91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301\", \"size_bytes\": 131855360}}}"
+   },
+   {
+    "event_id": 3,
+    "ts_utc": "2026-12-12T05:13:54.909720Z",
+    "severity": "warning",
+    "category": "recorder",
+    "code": "run_end_connect_timeout",
+    "message": "Recording run ended: connect_timeout",
+    "detail": "{\"exit_code\": 1, \"last_message\": \"\", \"media_seconds\": 0.0, \"run_id\": \"20261212T051344Z-cadc81db\"}"
+   },
+   {
+    "event_id": 4,
+    "ts_utc": "2026-12-12T05:14:20.211596Z",
+    "severity": "audit",
+    "category": "recorder",
+    "code": "service_stop",
+    "message": "Recorder service stopped",
+    "detail": "{\"drained\": true, \"exit_code\": 0}"
+   }
+  ],
+  "final_status_audio": null,
+  "stored_streams": []
+ }
+}

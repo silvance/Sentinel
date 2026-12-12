@@ -1,0 +1,219 @@
+[
+ {
+  "id": "X01",
+  "flag": true,
+  "versions": [
+   {
+    "app_version": "0.3.27",
+    "ffmpeg_version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "first": "2026-12-12T04:49:57.573689Z",
+    "last": "2026-12-12T04:49:57.573689Z",
+    "n": 1,
+    "known_defects": [
+     "H-GAPRACE",
+     "H-REBUILT",
+     "H-LEAP",
+     "H-PICTURES",
+     "H-UNSIGNED",
+     "H-NEWLOG",
+     "H-SUMMARY",
+     "H-VERIFY-LENIENT",
+     "H-INDEX",
+     "H-RETENTION-DOCK",
+     "H-MOTION-0331",
+     "H-AUDIO"
+    ]
+   }
+  ],
+  "legend": {
+   "H-GAPRACE": "a change of gap reason could be written ahead of files still being sealed: a planned gap over footage and a negative 'clock change' gap (needs pauses, motion or a storage-full stop)",
+   "H-REBUILT": "'ledger verify --anchors-from' reported a log rebuilt from its first entry as INTACT; a log verification made with this version is not reliable when its notes say fingerprints were set aside as 'another recording log' / 'earlier installation'",
+   "H-LEAP": "a camera whose time labels leap ahead: first seconds of a run timed hours early, a gap of hours logged inside the file that never happened",
+   "H-PICTURES": "pictures lost to damaged camera data shorter than max_internal_gap_s left no mark (no pictures_missing / pictures_not_decodable entries before 0.3.29, released in 0.3.30)",
+   "H-UNSIGNED": "installed from a full program folder without a signature check (docs/11 G5)",
+   "H-NEWLOG": "'Start a new recording log' emptied every plugged-in archive drive, including other cameras' folders on a shared drive",
+   "H-SUMMARY": "review-export summary: negative gaps printed as '-1 h 59 min'; overlapping recordings counted twice in the recorded-time total",
+   "H-VERIFY-LENIENT": "log verification accepted entries the recorder never writes (kind not fitting its table, row data not exactly the protected columns, true/false for numbers)",
+   "H-INDEX": "an archive drive's index (SHA256SUMS, archive_index.csv) could lag its files: not rewritten when copying stopped, at Safely remove, or for the full drive at a two-drive Swap",
+   "H-RETENTION-DOCK": "with retention on, local originals could be deleted although their only archive copy was on a drive still in the dock (one missed scan counted it as gone)",
+   "H-MOTION-0331": "motion detection defects fixed in 0.3.31: a restart dropped the running keep-recording timer; fail-safe recording stopped at the detector's first picture; a dropping or frozen detection stream looked healthy; decoder-thread delay; a detector without pictures was not reported outside motion periods",
+   "H-AUDIO": "sound, when switched on, is converted to AAC by the recorder; the camera's own sound is not kept (docs/11 G2)"
+  },
+  "note": "app_version is the version string written by the program itself; tie it to a build only through releases/<version>/release.json (no build hash is in logs before 0.3.33)"
+ },
+ {
+  "id": "X02",
+  "flag": false,
+  "hits": [],
+  "note": "a gap is a statement that nothing was recorded; footage inside it means the gap's reason and/or extent is wrong (the footage itself is not affected)"
+ },
+ {
+  "id": "X03",
+  "flag": false,
+  "hits": [],
+  "note": "a negative gap or clock_anomaly is either a real clock step (see X07) or a bookkeeping defect (gap race up to 0.3.31; janitor retry up to 0.3.12); look at X02 for footage inside the gap before it"
+ },
+ {
+  "id": "X04",
+  "flag": true,
+  "hits": [
+   {
+    "what": "footage timed before its run was launched",
+    "segment_id": "1f414659-a7cf-452c-a6bb-d160abd92d4c",
+    "seq": 0,
+    "start_utc": "2026-12-12T01:30:13.251757Z",
+    "launched_utc": "2026-12-12T04:49:57.573689Z",
+    "seconds_before_launch": 11984.3,
+    "app_version": "0.3.27"
+   },
+   {
+    "what": "gap inside a file longer than the whole run",
+    "gap_id": 1,
+    "duration_s": 11984.066667,
+    "run_id": "20261212T044957Z-60ee60f0",
+    "run_span_s": 14.8,
+    "app_version": "0.3.27"
+   }
+  ],
+  "camera_time_jump_events": 0,
+  "note": "0.3.27 and earlier: the leap's file keeps its sealed hash, but its start time, its file name and a gap inside it are wrong; the true start is about the run's launch time"
+ },
+ {
+  "id": "X05",
+  "flag": false,
+  "large_step_unmarked": [],
+  "fewer_pictures_decoded_than_packets": [],
+  "note": "max_pts_gap_s is the largest time step between packets of the file; a step of 4 or more of the run's usual steps means about 3 or more pictures in a row are not in the file. It cannot show WHY (camera, network); it says the file is not complete there. A run whose files all have large steps (a camera that varies its rate) makes this check blind; re-check such files with ffprobe."
+ },
+ {
+  "id": "X06",
+  "flag": false,
+  "hits": [],
+  "count": 0,
+  "note": "overlapping recordings are a time problem in themselves; export summaries up to 0.3.32 added their lengths twice"
+ },
+ {
+  "id": "X07",
+  "observations_by_sync_state": [
+   {
+    "synchronized": 0,
+    "n": 1,
+    "first": "2026-12-12T04:49:57.495667Z",
+    "last": "2026-12-12T04:49:57.495667Z"
+   }
+  ],
+  "observation_columns_with_offsets": [
+   "os_offset_s",
+   "ref_offset_s"
+  ],
+  "non_null_os_offset_s": 0,
+  "non_null_ref_offset_s": 0,
+  "clock_events": [],
+  "segments_by_time_source": [
+   {
+    "time_source": "run_anchor",
+    "n": 1
+   }
+  ],
+  "segments_clock_anomaly": 0,
+  "runs_clock_anomaly": 0,
+  "flag": true,
+  "note": "times are the recording computer's clock; with no synchronisation and no reference offset, they can only be stated as 'PC time, offset unknown' (docs/11 G1)"
+ },
+ {
+  "id": "X08",
+  "flag": false,
+  "runs_converting_sound_to_aac": 0,
+  "runs_copying_sound": 0,
+  "audio_events": [],
+  "note": "converted sound is a derived product made by the recorder; the camera's original sound was not kept. The file SHA-256 covers it from sealing on; the picture hashes do not"
+ },
+ {
+  "id": "X09",
+  "deletions_by_state": [],
+  "segments_deleted_locally": 0,
+  "flag": false,
+  "note": "each deletion row names the archive copies it relied on (archive_copies JSON); up to 0.3.32 a drive still in the dock could be counted as gone. Check that each relied-on copy is on a drive that really left (archive_drive_sessions) and is still readable"
+ },
+ {
+  "id": "X10",
+  "genesis": [
+   {
+    "seq": 0,
+    "adopted_rows": 0,
+    "last_anchor_before_restart": null
+   }
+  ],
+  "entries_by_kind": [
+   {
+    "kind": "clock_observation",
+    "n": 1
+   },
+   {
+    "kind": "event",
+    "n": 3
+   },
+   {
+    "kind": "gap_opened",
+    "n": 1
+   },
+   {
+    "kind": "gap_recorded",
+    "n": 1
+   },
+   {
+    "kind": "genesis",
+    "n": 1
+   },
+   {
+    "kind": "run_ended",
+    "n": 1
+   },
+   {
+    "kind": "run_started",
+    "n": 1
+   },
+   {
+    "kind": "run_updated",
+    "n": 2
+   },
+   {
+    "kind": "segment_sealed",
+    "n": 1
+   }
+  ],
+  "discrepancy_entries": [],
+  "chain_genesis_utc": [
+   "2026-12-12T04:49:57.419438Z"
+  ],
+  "row_number_holes": {},
+  "flag": false,
+  "note": "records adopted at the chain's genesis were not protected before then: a chain that starts over existing rows is what a rebuilt log looks like (and what a log of a version before the chain existed looks like). Missing row numbers mean rows were deleted or an insert was undone; verify with tools/sentinel_verify.py and Sentinel 0.3.33 'ledger verify --anchors-from' against every drive that left the computer"
+ },
+ {
+  "id": "X11",
+  "flag": false,
+  "hits": [],
+  "note": "a planned gap that contains a recorder start means the recorder was not running for part of it; the label 'planned' then covers a stop (or an outage before it)"
+ },
+ {
+  "id": "X12",
+  "copies_by_drive_state": [],
+  "index_lag": [],
+  "sessions": [],
+  "flag": false,
+  "note": "copies verified after the drive's last index generation are on the drive but not in its SHA256SUMS.txt / archive_index.csv (the journal may list them). A manual office check that reads only SHA256SUMS.txt will call them unlisted; use tools/sentinel_verify.py drive"
+ },
+ {
+  "id": "X13",
+  "flag": false,
+  "events": [],
+  "note": "the first entry of a new log says what was set aside and what was removed from the computer and from plugged-in archive drives; up to 0.3.31 a plugged-in drive was emptied whole"
+ },
+ {
+  "id": "X14",
+  "flag": false,
+  "batches": [],
+  "note": "summaries of exports made up to 0.3.32 may misstate negative gaps and double-count overlaps (X03, X06 inside the export interval)"
+ }
+]

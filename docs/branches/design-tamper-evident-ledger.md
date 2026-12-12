@@ -42,7 +42,7 @@ tampering impossible; see §6.
 * `docs/07_SECURITY.md`: design, anchoring, limits, key-less rationale, examiner specification.
 
 ## 4. Tests
-All commands were run from the worktree root with `"C:\Users\silva\Documents\Proc 6 Build\.venv\Scripts\python.exe"`
+All commands were run from the worktree root with `"<repository>\.venv\Scripts\python.exe"`
 (Windows 11, Python 3.14, FFmpeg 9.0.1).
 
 **After the review fixes (§8):**

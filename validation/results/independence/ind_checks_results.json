@@ -1,0 +1,139 @@
+{
+  "environment": {
+    "date_utc": "2026-12-12T04:45:02Z",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "sqlite_library": "3.50.4",
+    "openssl": "OpenSSL 3.0.18 30 Sep 2025",
+    "repo_commit": "5e5234556468e0955f8d48a4eecbd8a760633188",
+    "tools": {
+      "ffmpeg_path": {
+        "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+        "where": "PATH"
+      },
+      "ffprobe_path": {
+        "version": "ffprobe version 9.0.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+        "where": "PATH"
+      },
+      "ffmpeg_bundled": {
+        "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      },
+      "ffprobe_bundled": {
+        "version": "ffprobe version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      }
+    },
+    "pwsh": "7.6.11"
+  },
+  "IND-01": {
+    "imports": [
+      "__future__",
+      "argparse",
+      "csv",
+      "datetime",
+      "hashlib",
+      "io",
+      "itertools",
+      "json",
+      "os",
+      "pathlib",
+      "re",
+      "shutil",
+      "sqlite3",
+      "subprocess",
+      "sys"
+    ],
+    "all_stdlib": true,
+    "imports_sentinel": false,
+    "shared_at_run_time": {
+      "python": "3.14.3",
+      "hashlib_backend": "OpenSSL 3.0.18 30 Sep 2025",
+      "sqlite_library": "3.50.4",
+      "json_string_escaping": "both use the json module's C encoder (Sentinel: json.encoder.encode_basestring; verifier: json.dumps ensure_ascii=False)",
+      "number_digits": "both take the shortest round-trip digits from Python repr(float)",
+      "picture_decoding": "both run FFmpeg (-f framehash -hash sha256)"
+    }
+  },
+  "IND-02": {
+    "covered_tables_and_columns": {
+      "recording_runs": true,
+      "segments": true,
+      "recording_gaps": true,
+      "events": true,
+      "clock_observations": true,
+      "archive_copies": true,
+      "archive_problems": true,
+      "archive_drive_sessions": true,
+      "retention_deletions": true,
+      "same_table_set": true
+    },
+    "sealed_states": true,
+    "kinds": true,
+    "log_kinds": true,
+    "segment_write_once": true,
+    "set_once_rules": {
+      "archive_copies": [
+        true,
+        true
+      ],
+      "archive_problems": [
+        true,
+        true
+      ],
+      "archive_drive_sessions": [
+        true,
+        true
+      ],
+      "retention_deletions": [
+        true,
+        true
+      ]
+    },
+    "later_tables": true,
+    "verifier_has_per_table_kind_list (docs/12 8.2)": false,
+    "verifier_has_snapshot_shape_check (docs/12 8.10)": false
+  },
+  "IND-03": {
+    "mp4": "Recordings/2026-12-12/023309-023316_UTC.mp4",
+    "duration_original_s": 7.4,
+    "duration_retimed_s": 14.733333,
+    "sentinel_content_sha256_original": "6d982f8e6552735d8ba8af7a81f41f4a40c18f815acda2425893bf7f019661ab",
+    "sentinel_content_sha256_retimed": "6d982f8e6552735d8ba8af7a81f41f4a40c18f815acda2425893bf7f019661ab",
+    "sentinel_says_pictures_unchanged": true,
+    "verifier_frames": {
+      "result": "CONSISTENT",
+      "differing": []
+    },
+    "manifest_content_sha256": "6d982f8e6552735d8ba8af7a81f41f4a40c18f815acda2425893bf7f019661ab",
+    "expected": "both report the pictures unchanged; duration changed",
+    "verdict": "OBSERVED"
+  },
+  "IND-04": {
+    "rows_changed": 2,
+    "sentinel": {
+      "result": "INTACT",
+      "exit": 0,
+      "findings": [],
+      "not_checked": [],
+      "protection_gaps": [],
+      "first_problem": null,
+      "first_position": null
+    },
+    "verifier": {
+      "result": "CONSISTENT",
+      "exit": 0,
+      "problems": [],
+      "not_checked": [],
+      "first_problem": null,
+      "first_position": null,
+      "problem_paths": []
+    },
+    "expected": "Sentinel INTACT, verifier CONSISTENT (uncovered table; documented)",
+    "verdict": "OBSERVED"
+  }
+}

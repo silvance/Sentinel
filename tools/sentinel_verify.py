@@ -502,6 +502,52 @@ def _check_journal(path, rel_dir, listed, generated, listing, rep):
             listing.claim(p, sha, size, name + " (only if still present)")
 
 
+def _custody_forms(root, exports, listing, rep):
+    """Chain_of_Custody_<stamp>_<id8>.txt at the top of a review drive (hardening 2026-12-11): a printable form, in no
+    list, so its bytes are not protected. What it states is checked instead: the export it names must be on the drive,
+    and the SHA-256 of SHA256SUMS.txt written on it must be that file's SHA-256 now. A form that disagrees is a
+    custody discrepancy (the list changed after the form was printed, or the form was changed)."""
+    by_id = {}
+    for m in exports:
+        doc = None
+        try:
+            doc = json.loads((m / "Export_Manifest.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            pass
+        eid = doc.get("export_id") if isinstance(doc, dict) else None
+        if isinstance(eid, str) and (m / "SHA256SUMS.txt").is_file():
+            by_id[eid] = m
+    for f in sorted(root.glob("Chain_of_Custody_*.txt")):
+        rel = f.relative_to(root).as_posix()
+        try:
+            lines = [ln.strip() for ln in f.read_text("utf-8", errors="replace").splitlines()]
+        except OSError as exc:
+            rep.problem("custody_form_unreadable", "%s cannot be read: %s" % (rel, exc), path=rel)
+            continue
+        eid = stated = None
+        for i, ln in enumerate(lines):
+            if ln.startswith("Export ID:") and eid is None:
+                eid = ln.split(":", 1)[1].strip() or (lines[i + 1] if i + 1 < len(lines) else None)
+            if ln.startswith("SHA-256 of SHA256SUMS.txt") and stated is None:
+                for nxt in lines[i + 1:i + 4]:
+                    if re.fullmatch(r"[0-9a-f]{64}", nxt):
+                        stated = nxt
+                        break
+        m = by_id.get(eid or "")
+        if m is None or stated is None:
+            rep.problem("custody_form_unmatched", "%s names export %s, which is not on this drive, or states no SHA-256 "
+                        "of SHA256SUMS.txt." % (rel, eid or "(none)"), path=rel)
+            continue
+        actual = sha256_file(m / "SHA256SUMS.txt")[0]
+        if actual != stated:
+            rep.problem("custody_form_mismatch", "%s states that %s/SHA256SUMS.txt has SHA-256 %s, but it now has %s: the "
+                        "list was changed after the form was made, or the form was changed."
+                        % (rel, m.relative_to(root).as_posix(), stated, actual), path=rel)
+            continue
+        listing.outside[rel] = ("the chain-of-custody form of export %s (in no list; the SHA-256 of SHA256SUMS.txt "
+                                "written on it matches)" % eid)
+
+
 def check_drive(root, rep):
     root = Path(root)
     if not root.is_dir():
@@ -525,6 +571,7 @@ def check_drive(root, rep):
                       "(Sentinel\\<camera>\\INDEX) was found in %s. Give the top folder of the drive or of "
                       "its copy." % root)
         return
+    _custody_forms(root, exports, listing, rep)
     # Files Sentinel writes on purpose outside the lists (not evidence; their contents are not checked).
     for name, why in (("SENTINEL_DRIVE.json", "the drive's identity file"),
                       ("START HERE.txt", "the archive drive's note for people"),

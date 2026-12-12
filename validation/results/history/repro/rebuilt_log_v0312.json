@@ -1,0 +1,12 @@
+{
+ "version": "0.3.12",
+ "before_alteration": {
+  "exit": 0,
+  "text": "RECORDING LOG CHECK\n===================\nRESULT: INTACT - no sign that the recording log was altered.\nChecked: 7 log entries, 6 records, 2 saved copies of the log fingerprint, 0 recording files.\nLog head: entry 6, fingerprint ae851af79b9586b72e90ca2312d8187d24aec4b9d2c650c6f008a5d8d7dd182f, written 2026-12-12T05:00:43.959806Z\n\nThis check shows whether the log is consistent with itself, with the rules the recording software follows, and with saved copies of its fingerprint. It cannot rule out entries added after the last fingerprint saved off this computer (review drive, diagnostic report) that follow those rules; see the security documentation."
+ },
+ "after_rebuild": {
+  "exit": 1,
+  "text": "RECORDING LOG CHECK\n===================\nRESULT: ALTERED - the recording log has been altered.\nFirst problem at log entry 5: Log entry 5 differs from the copy of the log fingerprint saved on <scratch>\\out\\rebuilt_v0312\\case\\drive (in chain_heads.log line 1 (archive_attach)) at 2026-12-12T05:00:43.953737Z: the log was rewritten (anywhere up to entry 5).\nChecked: 6 log entries, 5 records, 3 saved copies of the log fingerprint, 0 recording files.\nLog head: entry 5, fingerprint 70d1aa980d36e50925b70014a36ad2e97d383255852a1f462372bf8c591d3019, written 2026-12-12T05:00:44.028297Z\n\nAll problems (2):\n  [entry 5] Log entry 5 differs from the copy of the log fingerprint saved on <scratch>\\out\\rebuilt_v0312\\case\\drive (in chain_heads.log line 1 (archive_attach)) at 2026-12-12T05:00:43.953737Z: the log was rewritten (anywhere up to entry 5).\n  [entry 6] The log ends at entry 5 but a copy of its fingerprint saved on <scratch>\\out\\rebuilt_v0312\\case\\drive (in chain_heads.log line 2 (archive_swap)) at 2026-12-12T05:00:43.960247Z shows it had reached entry 6: entries were removed from the end.\n\nNotes:\n  - 5 records created before 2026-12-12T05:00:44.028297Z (before tamper evidence was introduced) were adopted into the log at that time; changes made to them before then cannot be detected.\n\nThis check shows whether the log is consistent with itself, with the rules the recording software follows, and with saved copies of its fingerprint. It cannot rule out entries added after the last fingerprint saved off this computer (review drive, diagnostic report) that follow those rules; see the security documentation."
+ },
+ "defect_reproduced": false
+}

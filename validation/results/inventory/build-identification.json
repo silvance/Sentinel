@@ -1,0 +1,14 @@
+{
+ "version": "0.3.33",
+ "git_commit": "dc332299d986d9f3f7e57ff1bc7f61610feed543",
+ "git_dirty": false,
+ "built_utc": "2026-12-12T05:21:31Z",
+ "file_count": 1172,
+ "build_manifest_sha256": "22e0a49c520611cc4d64568c947d21971996c26b2aaca619444fb9c3ec420aeb",
+ "update_file": "Sentinel-update-0.3.33.sntu",
+ "update_file_bytes": 18542258,
+ "update_file_sha256": "49dc64392f93653deaa9ce1b94381be5e8ec88153ba74754eacd86e2254c2754",
+ "signing_key_ids": [
+  "ff5f219ae91aa82a"
+ ]
+}

@@ -1,0 +1,7261 @@
+{
+ "runs": {
+  "run_alaw_run1": {
+   "name": "alaw_run1",
+   "transport": "nut",
+   "law": "alaw",
+   "cpu_load_pct": [
+    10.0,
+    5.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 8000 Hz, 1 channel; converted by the recorder)"
+   ],
+   "alerts_seen": [
+    "Z-001"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 8000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "sealed_files": 13,
+   "recording_runs": 1,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f nut -i tcp://127.0.0.1:56436 -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\alaw_run1\\rec\\spool\\CAM01\\20261212T050750Z-867e6244\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\alaw_run1\\rec\\spool\\CAM01\\20261212T050750Z-867e6244\\seg_%06d.ts",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 8000,
+     "sound_samples_sent": 403968,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 50,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      8000,
+      411968
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T050750Z-867e6244",
+     "files": 13,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T05:07:50.476522Z",
+      "camera_time_of_first_picture_unix": 1797052070.8481793,
+      "label_minus_camera_s": -0.3717,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 12,
+      "min": 30527,
+      "max": 34996,
+      "mean": 32858.917
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 51,
+      "span_s": 50.0,
+      "slope_minus_1_ppm": 0.002,
+      "residual_max_samples": 0.006
+     },
+     "snr_within_sent": {
+      "samples": 402432,
+      "exact": false,
+      "snr_db": 35.34,
+      "gain_db": -0.019,
+      "snr_after_gain_db": 35.39
+     },
+     "snr_steady": {
+      "samples": 388096,
+      "exact": false,
+      "snr_db": 35.87,
+      "gain_db": -0.018,
+      "snr_after_gain_db": 35.92
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       50.56,
+       null,
+       0
+      ],
+      [
+       0.128,
+       50.432,
+       20.99,
+       1024
+      ],
+      [
+       0.256,
+       50.304,
+       21.98,
+       1024
+      ],
+      [
+       0.384,
+       50.176,
+       57.2,
+       1024
+      ],
+      [
+       0.512,
+       50.048,
+       44.03,
+       1024
+      ],
+      [
+       0.64,
+       49.92,
+       48.04,
+       1024
+      ],
+      [
+       0.768,
+       49.792,
+       48.04,
+       1024
+      ],
+      [
+       0.896,
+       49.664,
+       44.54,
+       1024
+      ],
+      [
+       49.536,
+       1.024,
+       53.4,
+       1024
+      ],
+      [
+       49.664,
+       0.896,
+       57.51,
+       1024
+      ],
+      [
+       49.792,
+       0.768,
+       52.7,
+       1024
+      ],
+      [
+       49.92,
+       0.64,
+       45.59,
+       1024
+      ],
+      [
+       50.048,
+       0.512,
+       44.68,
+       1024
+      ],
+      [
+       50.176,
+       0.384,
+       43.7,
+       1024
+      ],
+      [
+       50.304,
+       0.256,
+       38.86,
+       1024
+      ],
+      [
+       50.432,
+       0.128,
+       43.8,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 50,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      8000,
+      411968
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 512,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 12,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 12,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 12,
+      "min": 2.99,
+      "max": 3.39,
+      "mean": 3.185
+     },
+     "per_file_snr_db": {
+      "n": 13,
+      "min": 30.66,
+      "max": 44.06,
+      "mean": 39.198
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 13,
+      "min": 59.63,
+      "max": 64.0,
+      "mean": 61.402
+     },
+     "faad2_snr_db": {
+      "n": 13,
+      "min": 30.67,
+      "max": 43.97,
+      "mean": 39.934
+     },
+     "tones": {
+      "100 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.002,
+       "level_error_db_max": 0.002,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 39.22,
+       "sinad_ref_g711_db_mean": 39.46
+      },
+      "250 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 39.19,
+       "sinad_ref_g711_db_mean": 39.38
+      },
+      "500 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 38.29,
+       "sinad_ref_g711_db_mean": 38.46
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.013,
+       "level_error_db_max": -0.013,
+       "freq_error_hz_maxabs": 0.001,
+       "sinad_rec_db_mean": 37.56,
+       "sinad_ref_g711_db_mean": 37.78
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.003,
+       "level_error_db_max": 0.003,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 50.68,
+       "sinad_ref_g711_db_mean": 55.22
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.012,
+       "level_error_db_max": -0.012,
+       "freq_error_hz_maxabs": 0.0008,
+       "sinad_rec_db_mean": 37.57,
+       "sinad_ref_g711_db_mean": 37.78
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.008,
+       "freq_error_hz_maxabs": 0.0004,
+       "sinad_rec_db_mean": 40.9,
+       "sinad_ref_g711_db_mean": 41.48
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 34.79,
+       "sinad_ref_g711_db_mean": 34.79
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.0,
+       "level_error_db_max": -0.0,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 41.28,
+       "sinad_ref_g711_db_mean": 41.35
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.002,
+       "sinad_rec_db_mean": 34.16,
+       "sinad_ref_g711_db_mean": 34.51
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.022,
+       "level_error_db_max": -0.022,
+       "freq_error_hz_maxabs": 0.0004,
+       "sinad_rec_db_mean": 34.98,
+       "sinad_ref_g711_db_mean": 36.52
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.012,
+       "level_error_db_max": -0.01,
+       "freq_error_hz_maxabs": 0.0013,
+       "sinad_rec_db_mean": 16.13,
+       "sinad_ref_g711_db_mean": 16.15
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.008,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 39.17,
+       "sinad_ref_g711_db_mean": 39.46
+      },
+      "silence": {
+       "n": 4,
+       "rec_rms_max": 8.0222,
+       "rec_peak_max": 8.11
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        0.01
+       ],
+       [
+        89.9,
+        -0.0
+       ],
+       [
+        106.3,
+        -0.01
+       ],
+       [
+        125.7,
+        -0.01
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.01
+       ],
+       [
+        207.7,
+        -0.02
+       ],
+       [
+        245.6,
+        -0.02
+       ],
+       [
+        290.5,
+        0.01
+       ],
+       [
+        343.4,
+        -0.03
+       ],
+       [
+        406.1,
+        -0.07
+       ],
+       [
+        480.2,
+        -0.1
+       ],
+       [
+        567.8,
+        -0.23
+       ],
+       [
+        671.4,
+        -0.16
+       ],
+       [
+        793.8,
+        -0.25
+       ],
+       [
+        938.6,
+        -0.1
+       ],
+       [
+        1109.9,
+        -0.13
+       ],
+       [
+        1312.3,
+        -0.23
+       ],
+       [
+        1551.7,
+        -0.28
+       ],
+       [
+        1834.8,
+        -0.1
+       ],
+       [
+        2169.5,
+        -0.23
+       ],
+       [
+        2565.3,
+        -0.13
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": []
+  },
+  "run_l16_control_noaudio": {
+   "name": "l16_control_noaudio",
+   "transport": "rtsp_l16",
+   "law": "l16",
+   "cpu_load_pct": [
+    8.0,
+    19.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [],
+   "alerts_seen": [],
+   "audio_events": [],
+   "sealed_files": 11,
+   "recording_runs": 1,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rtsp_transport tcp -timeout 4000000 -i rtsp://127.0.0.1:56044/stream -map 0:v:0 -an -dn -sn -c copy -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_control_noaudio\\rec\\spool\\CAM01\\20261212T050908Z-f6dff5cf\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_control_noaudio\\rec\\spool\\CAM01\\20261212T050908Z-f6dff5cf\\seg_%06d.ts",
+   "sent": [],
+   "connections": [],
+   "outages": []
+  },
+  "run_l16_run1": {
+   "name": "l16_run1",
+   "transport": "rtsp_l16",
+   "law": "l16",
+   "cpu_load_pct": [
+    35.0,
+    40.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "sealed_files": 23,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rtsp_transport tcp -timeout 4000000 -i rtsp://127.0.0.1:53127/stream -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_run1\\rec\\spool\\CAM01\\20261212T045221Z-0cd18cd1\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_run1\\rec\\spool\\CAM01\\20261212T045221Z-0cd18cd1\\seg_%06d.ts",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 16000,
+     "sound_samples_sent": 946240,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      16000,
+      962240
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 1072000,
+     "sound_samples_sent": 467200,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      1072000,
+      1539200
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T045221Z-0cd18cd1",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T04:52:21.898726Z",
+      "camera_time_of_first_picture_unix": 1797051141.8841774,
+      "label_minus_camera_s": 0.0145,
+      "first_file_duration_s": 4.064011
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 48645,
+      "max": 60502,
+      "mean": 54946.071
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 59,
+      "span_s": 58.0,
+      "slope_minus_1_ppm": -0.132,
+      "residual_max_samples": 0.898
+     },
+     "snr_within_sent": {
+      "samples": 945216,
+      "exact": false,
+      "snr_db": 44.36,
+      "gain_db": -0.002,
+      "snr_after_gain_db": 44.37
+     },
+     "snr_steady": {
+      "samples": 931840,
+      "exact": false,
+      "snr_db": 51.6,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 51.67
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       59.264,
+       null,
+       0
+      ],
+      [
+       0.064,
+       59.2,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       59.136,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       59.072,
+       58.67,
+       1024
+      ],
+      [
+       0.256,
+       59.008,
+       53.76,
+       1024
+      ],
+      [
+       0.32,
+       58.944,
+       60.92,
+       1024
+      ],
+      [
+       0.384,
+       58.88,
+       null,
+       1024
+      ],
+      [
+       0.448,
+       58.816,
+       null,
+       1024
+      ],
+      [
+       58.752,
+       0.512,
+       56.99,
+       1024
+      ],
+      [
+       58.816,
+       0.448,
+       56.99,
+       1024
+      ],
+      [
+       58.88,
+       0.384,
+       57.91,
+       1024
+      ],
+      [
+       58.944,
+       0.32,
+       47.84,
+       1024
+      ],
+      [
+       59.008,
+       0.256,
+       37.7,
+       1024
+      ],
+      [
+       59.072,
+       0.192,
+       50.64,
+       1024
+      ],
+      [
+       59.136,
+       0.128,
+       50.51,
+       1024
+      ],
+      [
+       59.2,
+       0.064,
+       54.96,
+       64
+      ]
+     ],
+     "av_ms": {
+      "n": 59,
+      "min_ms": -0.022,
+      "max_ms": 0.056
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      16000,
+      962240
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 960,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 14,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 14,
+      "min": 1.85,
+      "max": 4.28,
+      "mean": 2.871
+     },
+     "per_file_snr_db": {
+      "n": 15,
+      "min": 31.55,
+      "max": 58.26,
+      "mean": 51.004
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 15,
+      "min": 60.63,
+      "max": 64.54,
+      "mean": 62.412
+     },
+     "faad2_snr_db": {
+      "n": 15,
+      "min": 46.43,
+      "max": 57.17,
+      "mean": 51.577
+     },
+     "tones": {
+      "100 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 55.22,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 56.35,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 57.09,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.78,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.68,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 56.71,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.97,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.18,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.36,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.35,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 68.03,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 63.43,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 47.19,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0016,
+       "sinad_rec_db_mean": 45.43,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.012,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.87,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "silence": {
+       "n": 4,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.0
+       ],
+       [
+        98.8,
+        -0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        -0.0
+       ],
+       [
+        177.3,
+        -0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.0
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.01
+       ],
+       [
+        1509.5,
+        -0.01
+       ],
+       [
+        1834.0,
+        -0.01
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.01
+       ],
+       [
+        3996.3,
+        -0.02
+       ],
+       [
+        4855.3,
+        -0.02
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T045327Z-5c4fc760",
+     "files": 8,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T04:53:27.903137Z",
+      "camera_time_of_first_picture_unix": 1797051207.8841774,
+      "label_minus_camera_s": 0.019,
+      "first_file_duration_s": 5.063967
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 7,
+      "min": 48669,
+      "max": 59772,
+      "mean": 55077.714
+     },
+     "per_file_aligned_by": [
+      "None",
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 29,
+      "span_s": 28.0,
+      "slope_minus_1_ppm": 0.037,
+      "residual_max_samples": 0.636
+     },
+     "snr_within_sent": {
+      "samples": 465920,
+      "exact": false,
+      "snr_db": 26.96,
+      "gain_db": -0.019,
+      "snr_after_gain_db": 26.95
+     },
+     "snr_steady": {
+      "samples": 451584,
+      "exact": false,
+      "snr_db": 51.05,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 51.13
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       29.248,
+       null,
+       0
+      ],
+      [
+       0.064,
+       29.184,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       29.12,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       29.056,
+       56.24,
+       1024
+      ],
+      [
+       0.256,
+       28.992,
+       53.91,
+       1024
+      ],
+      [
+       0.32,
+       28.928,
+       50.14,
+       1024
+      ],
+      [
+       0.384,
+       28.864,
+       65.13,
+       1024
+      ],
+      [
+       0.448,
+       28.8,
+       60.67,
+       1024
+      ],
+      [
+       28.736,
+       0.512,
+       56.99,
+       1024
+      ],
+      [
+       28.8,
+       0.448,
+       56.99,
+       1024
+      ],
+      [
+       28.864,
+       0.384,
+       57.91,
+       1024
+      ],
+      [
+       28.928,
+       0.32,
+       48.72,
+       1024
+      ],
+      [
+       28.992,
+       0.256,
+       42.61,
+       1024
+      ],
+      [
+       29.056,
+       0.192,
+       51.82,
+       1024
+      ],
+      [
+       29.12,
+       0.128,
+       56.33,
+       1024
+      ],
+      [
+       29.184,
+       0.064,
+       4.36,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 29,
+      "min_ms": -0.045,
+      "max_ms": 0.033
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      1072000,
+      1539200
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 256,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 1,
+     "boundary_pts_gap": {
+      "n": 7,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.67,
+      "max": 5.35,
+      "mean": 4.01
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 34.09,
+      "max": 53.65,
+      "mean": 48.647
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 60.27,
+      "max": 63.52,
+      "mean": 61.656
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 48.36,
+      "max": 52.85,
+      "mean": 50.4
+     },
+     "tones": {
+      "1000 Hz -10 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 63.47,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0009,
+       "sinad_rec_db_mean": 45.61,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 45.72,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.009,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.87,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "100 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.31,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "250 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 56.64,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.89,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.19,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 56.71,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 56.76,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 57.21,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.006,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.24,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.62,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 55.4,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 67.82,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "silence": {
+       "n": 2,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.0
+       ],
+       [
+        98.8,
+        -0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        0.0
+       ],
+       [
+        177.3,
+        0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.01
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.0
+       ],
+       [
+        1509.5,
+        -0.01
+       ],
+       [
+        1834.0,
+        -0.0
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.02
+       ],
+       [
+        3996.3,
+        -0.02
+       ],
+       [
+        4855.3,
+        -0.03
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 6.86,
+     "not_sent_by_camera_s": 6.86,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T04:53:21.156647Z",
+       "end_utc": "2026-12-12T04:53:27.903137Z",
+       "duration_s": 6.746490001678467,
+       "start_basis": "segment_end"
+      }
+     ],
+     "ledger_minus_missing_s": -0.1135
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/045222-045321_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 59,
+       "min_ms": -63.981,
+       "max_ms": 0.081
+      },
+      "drift": {
+       "windows": 59,
+       "span_s": 58.096,
+       "slope_minus_1_ppm": -2191.873,
+       "residual_max_samples": 540.649
+      },
+      "audio_pts_gaps_ms": [
+       32.0,
+       64.0
+      ],
+      "video_steps_ms": [
+       98.656,
+       130.655
+      ],
+      "snr": 44.36
+     },
+     {
+      "path": "Recordings/2026-12-12/045328-045357_UTC.mp4",
+      "sources": 8,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 29,
+       "min_ms": -0.041,
+       "max_ms": 0.033
+      },
+      "drift": {
+       "windows": 29,
+       "span_s": 28.0,
+       "slope_minus_1_ppm": 0.027,
+       "residual_max_samples": 0.6
+      },
+      "audio_pts_gaps_ms": [],
+      "video_steps_ms": [],
+      "snr": 26.96
+     }
+    ],
+    "sentences": [
+     {
+      "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+      "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 04:53:27 UTC (UTC+00:00) 2026-12-12 04:53:57 UTC (UTC+00:00) 29 s Recordings\\2026-12-12\\045328-045357_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_045443_UTC_cbb36ddb.html",
+      "text": "mp4 &mdash; sample of frames checked with sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     }
+    ]
+   },
+   "tamper": {
+    "segment": "CAM01/20261212T045221Z-0cd18cd1/seg_000000.ts",
+    "ledger_sha256": "459a5dec637757dddccc74a05013d7d9c676ab24ca8ddf95b42b8ef94a3e1bd2",
+    "ledger_content_sha256": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+    "variants": [
+     {
+      "variant": "original_copy",
+      "file_sha256": "459a5dec637757dddccc74a05013d7d9c676ab24ca8ddf95b42b8ef94a3e1bd2",
+      "file_sha256_equals_ledger": true,
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "verifier_exit": 0,
+      "verifier_result": "CONSISTENT",
+      "verifier_content_sha256_video": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+      "verifier_pictures": 60,
+      "content_sha256_equals_ledger": true
+     },
+     {
+      "variant": "sound_replaced_440Hz",
+      "file_sha256": "cea9ca9fd24718b9676606017546b9f9ac6351d454ce18c20239ccdb7ba2cb0d",
+      "file_sha256_equals_ledger": false,
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "verifier_exit": 0,
+      "verifier_result": "CONSISTENT",
+      "verifier_content_sha256_video": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+      "verifier_pictures": 60,
+      "content_sha256_equals_ledger": true
+     },
+     {
+      "variant": "sound_removed",
+      "file_sha256": "1f90d6517b76ea159129af770302d1a5fb320f704f67f0c8e124b3ffd0c43674",
+      "file_sha256_equals_ledger": false,
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ]
+      ],
+      "verifier_exit": 0,
+      "verifier_result": "CONSISTENT",
+      "verifier_content_sha256_video": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+      "verifier_pictures": 60,
+      "content_sha256_equals_ledger": true
+     }
+    ]
+   }
+  },
+  "run_l16_run2": {
+   "name": "l16_run2",
+   "transport": "rtsp_l16",
+   "law": "l16",
+   "cpu_load_pct": [
+    0.0,
+    5.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "sealed_files": 23,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rtsp_transport tcp -timeout 4000000 -i rtsp://127.0.0.1:54805/stream -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_run2\\rec\\spool\\CAM01\\20261212T045455Z-dc9da39f\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_run2\\rec\\spool\\CAM01\\20261212T045455Z-dc9da39f\\seg_%06d.ts",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 16000,
+     "sound_samples_sent": 946240,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      16000,
+      962240
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 1072000,
+     "sound_samples_sent": 466560,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      1072000,
+      1538560
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T045455Z-dc9da39f",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T04:54:56.112854Z",
+      "camera_time_of_first_picture_unix": 1797051296.0947006,
+      "label_minus_camera_s": 0.0182,
+      "first_file_duration_s": 5.063956
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 48504,
+      "max": 59462,
+      "mean": 55137.714
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 59,
+      "span_s": 58.0,
+      "slope_minus_1_ppm": 0.181,
+      "residual_max_samples": 0.811
+     },
+     "snr_within_sent": {
+      "samples": 945216,
+      "exact": false,
+      "snr_db": 44.36,
+      "gain_db": -0.002,
+      "snr_after_gain_db": 44.37
+     },
+     "snr_steady": {
+      "samples": 931840,
+      "exact": false,
+      "snr_db": 51.6,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 51.67
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       59.264,
+       null,
+       0
+      ],
+      [
+       0.064,
+       59.2,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       59.136,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       59.072,
+       58.67,
+       1024
+      ],
+      [
+       0.256,
+       59.008,
+       53.76,
+       1024
+      ],
+      [
+       0.32,
+       58.944,
+       60.92,
+       1024
+      ],
+      [
+       0.384,
+       58.88,
+       null,
+       1024
+      ],
+      [
+       0.448,
+       58.816,
+       null,
+       1024
+      ],
+      [
+       58.752,
+       0.512,
+       56.99,
+       1024
+      ],
+      [
+       58.816,
+       0.448,
+       56.99,
+       1024
+      ],
+      [
+       58.88,
+       0.384,
+       57.91,
+       1024
+      ],
+      [
+       58.944,
+       0.32,
+       47.84,
+       1024
+      ],
+      [
+       59.008,
+       0.256,
+       37.7,
+       1024
+      ],
+      [
+       59.072,
+       0.192,
+       50.64,
+       1024
+      ],
+      [
+       59.136,
+       0.128,
+       50.51,
+       1024
+      ],
+      [
+       59.2,
+       0.064,
+       54.96,
+       64
+      ]
+     ],
+     "av_ms": {
+      "n": 59,
+      "min_ms": -0.034,
+      "max_ms": 0.044
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      16000,
+      962240
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 960,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 14,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": -0.536,
+      "max": 0.0,
+      "mean": -0.077
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 14,
+      "min": 2.67,
+      "max": 5.35,
+      "mean": 4.01
+     },
+     "per_file_snr_db": {
+      "n": 15,
+      "min": 32.64,
+      "max": 57.75,
+      "mean": 50.781
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 15,
+      "min": 60.4,
+      "max": 64.63,
+      "mean": 62.294
+     },
+     "faad2_snr_db": {
+      "n": 15,
+      "min": 46.46,
+      "max": 57.03,
+      "mean": 51.417
+     },
+     "tones": {
+      "100 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 55.22,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 56.35,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 57.09,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.78,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.68,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 56.71,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.97,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.18,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.36,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.35,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 68.03,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 63.43,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 47.19,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0016,
+       "sinad_rec_db_mean": 45.43,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.012,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.87,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "silence": {
+       "n": 4,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.0
+       ],
+       [
+        98.8,
+        -0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        -0.0
+       ],
+       [
+        177.3,
+        -0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.0
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.01
+       ],
+       [
+        1509.5,
+        -0.01
+       ],
+       [
+        1834.0,
+        -0.01
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.01
+       ],
+       [
+        3996.3,
+        -0.02
+       ],
+       [
+        4855.3,
+        -0.02
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T045601Z-4c1b0630",
+     "files": 8,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T04:56:02.110933Z",
+      "camera_time_of_first_picture_unix": 1797051362.0947006,
+      "label_minus_camera_s": 0.0162,
+      "first_file_duration_s": 4.064011
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 7,
+      "min": 50107,
+      "max": 59687,
+      "mean": 55006.571
+     },
+     "per_file_aligned_by": [
+      "None",
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 29,
+      "span_s": 28.0,
+      "slope_minus_1_ppm": -1.184,
+      "residual_max_samples": 0.89
+     },
+     "snr_within_sent": {
+      "samples": 465536,
+      "exact": false,
+      "snr_db": 27.56,
+      "gain_db": -0.016,
+      "snr_after_gain_db": 27.55
+     },
+     "snr_steady": {
+      "samples": 451584,
+      "exact": false,
+      "snr_db": 51.05,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 51.13
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       29.248,
+       null,
+       0
+      ],
+      [
+       0.064,
+       29.184,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       29.12,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       29.056,
+       56.24,
+       1024
+      ],
+      [
+       0.256,
+       28.992,
+       53.91,
+       1024
+      ],
+      [
+       0.32,
+       28.928,
+       50.14,
+       1024
+      ],
+      [
+       0.384,
+       28.864,
+       65.13,
+       1024
+      ],
+      [
+       0.448,
+       28.8,
+       60.67,
+       1024
+      ],
+      [
+       28.736,
+       0.512,
+       56.99,
+       1024
+      ],
+      [
+       28.8,
+       0.448,
+       56.99,
+       1024
+      ],
+      [
+       28.864,
+       0.384,
+       57.91,
+       1024
+      ],
+      [
+       28.928,
+       0.32,
+       48.72,
+       1024
+      ],
+      [
+       28.992,
+       0.256,
+       42.61,
+       1024
+      ],
+      [
+       29.056,
+       0.192,
+       50.49,
+       1024
+      ],
+      [
+       29.12,
+       0.128,
+       42.96,
+       1024
+      ],
+      [
+       29.184,
+       0.064,
+       3.01,
+       640
+      ]
+     ],
+     "av_ms": {
+      "n": 29,
+      "min_ms": -0.022,
+      "max_ms": 0.056
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      1072000,
+      1538560
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 384,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 1,
+     "boundary_pts_gap": {
+      "n": 7,
+      "min": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.85,
+      "max": 4.28,
+      "mean": 3.565
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 32.32,
+      "max": 53.93,
+      "mean": 48.414
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 60.44,
+      "max": 63.49,
+      "mean": 61.644
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 48.21,
+      "max": 52.99,
+      "mean": 50.314
+     },
+     "tones": {
+      "1000 Hz -10 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 63.47,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0009,
+       "sinad_rec_db_mean": 45.61,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 45.72,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.009,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.87,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "100 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.31,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "250 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 56.64,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.89,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.19,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 56.71,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 56.76,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 57.21,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.006,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.24,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.62,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 55.4,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 67.82,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "silence": {
+       "n": 2,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.0
+       ],
+       [
+        98.8,
+        -0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        0.0
+       ],
+       [
+        177.3,
+        0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.01
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.0
+       ],
+       [
+        1509.5,
+        -0.01
+       ],
+       [
+        1834.0,
+        -0.0
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.02
+       ],
+       [
+        3996.3,
+        -0.02
+       ],
+       [
+        4855.3,
+        -0.03
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 6.86,
+     "not_sent_by_camera_s": 6.86,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T04:55:55.361386Z",
+       "end_utc": "2026-12-12T04:56:02.110933Z",
+       "duration_s": 6.749547004699707,
+       "start_basis": "segment_end"
+      }
+     ],
+     "ledger_minus_missing_s": -0.1105
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/045456-045555_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 59,
+       "min_ms": -56.022,
+       "max_ms": 0.067
+      },
+      "drift": {
+       "windows": 59,
+       "span_s": 58.28,
+       "slope_minus_1_ppm": -4669.57,
+       "residual_max_samples": 524.152
+      },
+      "audio_pts_gaps_ms": [
+       23.999,
+       24.0,
+       56.0,
+       23.999,
+       24.0,
+       23.938,
+       24.063,
+       55.937,
+       24.0
+      ],
+      "video_steps_ms": [
+       90.644,
+       90.711,
+       122.7,
+       90.7,
+       90.633,
+       90.633,
+       90.7,
+       122.633,
+       90.634
+      ],
+      "snr": 44.36
+     },
+     {
+      "path": "Recordings/2026-12-12/045602-045631_UTC.mp4",
+      "sources": 8,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 29,
+       "min_ms": -0.022,
+       "max_ms": 0.069
+      },
+      "drift": {
+       "windows": 29,
+       "span_s": 28.0,
+       "slope_minus_1_ppm": -4.31,
+       "residual_max_samples": 1.137
+      },
+      "audio_pts_gaps_ms": [],
+      "video_steps_ms": [],
+      "snr": 27.56
+     }
+    ],
+    "sentences": [
+     {
+      "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+      "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 04:56:02 UTC (UTC+00:00) 2026-12-12 04:56:31 UTC (UTC+00:00) 29 s Recordings\\2026-12-12\\045602-045631_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_045723_UTC_2377b805.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     }
+    ]
+   }
+  },
+  "run_l16_run3": {
+   "name": "l16_run3",
+   "transport": "rtsp_l16",
+   "law": "l16",
+   "cpu_load_pct": [
+    10.0,
+    27.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "sealed_files": 22,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rtsp_transport tcp -timeout 4000000 -i rtsp://127.0.0.1:61960/stream -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_run3\\rec\\spool\\CAM01\\20261212T045735Z-59719c4a\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\l16_run3\\rec\\spool\\CAM01\\20261212T045735Z-59719c4a\\seg_%06d.ts",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 16000,
+     "sound_samples_sent": 950720,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      16000,
+      966720
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 1088000,
+     "sound_samples_sent": 451200,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      1088000,
+      1539200
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T045735Z-59719c4a",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T04:57:36.263369Z",
+      "camera_time_of_first_picture_unix": 1797051456.239707,
+      "label_minus_camera_s": 0.0237,
+      "first_file_duration_s": 4.064
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 48645,
+      "max": 60498,
+      "mean": 54932.143
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 60,
+      "span_s": 59.0,
+      "slope_minus_1_ppm": -0.057,
+      "residual_max_samples": 0.969
+     },
+     "snr_within_sent": {
+      "samples": 949696,
+      "exact": false,
+      "snr_db": 44.38,
+      "gain_db": -0.002,
+      "snr_after_gain_db": 44.39
+     },
+     "snr_steady": {
+      "samples": 935936,
+      "exact": false,
+      "snr_db": 51.6,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 51.67
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       59.52,
+       null,
+       0
+      ],
+      [
+       0.064,
+       59.456,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       59.392,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       59.328,
+       58.67,
+       1024
+      ],
+      [
+       0.256,
+       59.264,
+       53.76,
+       1024
+      ],
+      [
+       0.32,
+       59.2,
+       60.92,
+       1024
+      ],
+      [
+       0.384,
+       59.136,
+       null,
+       1024
+      ],
+      [
+       0.448,
+       59.072,
+       null,
+       1024
+      ],
+      [
+       59.008,
+       0.512,
+       37.7,
+       1024
+      ],
+      [
+       59.072,
+       0.448,
+       54.75,
+       1024
+      ],
+      [
+       59.136,
+       0.384,
+       56.59,
+       1024
+      ],
+      [
+       59.2,
+       0.32,
+       56.0,
+       1024
+      ],
+      [
+       59.264,
+       0.256,
+       52.99,
+       1024
+      ],
+      [
+       59.328,
+       0.192,
+       44.2,
+       1024
+      ],
+      [
+       59.392,
+       0.128,
+       46.45,
+       1024
+      ],
+      [
+       59.456,
+       0.064,
+       46.49,
+       448
+      ]
+     ],
+     "av_ms": {
+      "n": 59,
+      "min_ms": -0.011,
+      "max_ms": 0.056
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      16000,
+      966720
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 576,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 14,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": 0.0,
+      "max": 0.536,
+      "mean": 0.038
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 14,
+      "min": 1.85,
+      "max": 4.28,
+      "mean": 3.218
+     },
+     "per_file_snr_db": {
+      "n": 15,
+      "min": 31.55,
+      "max": 58.26,
+      "mean": 51.085
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 15,
+      "min": 60.63,
+      "max": 64.54,
+      "mean": 62.395
+     },
+     "faad2_snr_db": {
+      "n": 15,
+      "min": 46.43,
+      "max": 57.17,
+      "mean": 51.673
+     },
+     "tones": {
+      "100 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 55.22,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 56.35,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 57.09,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.78,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.68,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 56.71,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.97,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.18,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.36,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.35,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 68.03,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 63.43,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 47.19,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0016,
+       "sinad_rec_db_mean": 45.43,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.012,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.87,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "silence": {
+       "n": 4,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.0
+       ],
+       [
+        98.8,
+        -0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        -0.0
+       ],
+       [
+        177.3,
+        -0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.0
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.01
+       ],
+       [
+        1509.5,
+        -0.01
+       ],
+       [
+        1834.0,
+        -0.01
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.01
+       ],
+       [
+        3996.3,
+        -0.02
+       ],
+       [
+        4855.3,
+        -0.02
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T045842Z-1af8daf2",
+     "files": 7,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T04:58:43.255035Z",
+      "camera_time_of_first_picture_unix": 1797051523.239707,
+      "label_minus_camera_s": 0.0153,
+      "first_file_duration_s": 5.063989
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 6,
+      "min": 50562,
+      "max": 60119,
+      "mean": 55167.833
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 28,
+      "span_s": 27.0,
+      "slope_minus_1_ppm": -0.49,
+      "residual_max_samples": 0.68
+     },
+     "snr_within_sent": {
+      "samples": 450176,
+      "exact": false,
+      "snr_db": 27.37,
+      "gain_db": -0.017,
+      "snr_after_gain_db": 27.36
+     },
+     "snr_steady": {
+      "samples": 436224,
+      "exact": false,
+      "snr_db": 49.58,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 49.64
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       28.288,
+       null,
+       0
+      ],
+      [
+       0.064,
+       28.224,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       28.16,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       28.096,
+       55.55,
+       1024
+      ],
+      [
+       0.256,
+       28.032,
+       52.45,
+       1024
+      ],
+      [
+       0.32,
+       27.968,
+       49.49,
+       1024
+      ],
+      [
+       0.384,
+       27.904,
+       38.1,
+       1024
+      ],
+      [
+       0.448,
+       27.84,
+       52.55,
+       1024
+      ],
+      [
+       27.776,
+       0.512,
+       56.99,
+       1024
+      ],
+      [
+       27.84,
+       0.448,
+       56.99,
+       1024
+      ],
+      [
+       27.904,
+       0.384,
+       57.91,
+       1024
+      ],
+      [
+       27.968,
+       0.32,
+       46.92,
+       1024
+      ],
+      [
+       28.032,
+       0.256,
+       43.27,
+       1024
+      ],
+      [
+       28.096,
+       0.192,
+       51.16,
+       1024
+      ],
+      [
+       28.16,
+       0.128,
+       45.33,
+       1024
+      ],
+      [
+       28.224,
+       0.064,
+       3.01,
+       640
+      ]
+     ],
+     "av_ms": {
+      "n": 28,
+      "min_ms": -0.056,
+      "max_ms": 0.022
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      1088000,
+      1539200
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 384,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 6,
+      "min": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.67,
+      "max": 5.35,
+      "mean": 4.01
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 16.39,
+      "max": 57.34,
+      "mean": 43.691
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 60.43,
+      "max": 63.65,
+      "mean": 61.667
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 17.6,
+      "max": 56.44,
+      "mean": 45.449
+     },
+     "tones": {
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 48.42,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0014,
+       "sinad_rec_db_mean": 45.29,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.011,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.91,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "100 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 54.57,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "250 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.61,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.0,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 58.01,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.34,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.92,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 56.81,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 56.99,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.28,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 53.75,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 55.51,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 68.1,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 63.2,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "silence": {
+       "n": 2,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.02
+       ],
+       [
+        98.8,
+        -0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        -0.01
+       ],
+       [
+        177.3,
+        -0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.0
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.0
+       ],
+       [
+        1509.5,
+        -0.0
+       ],
+       [
+        1834.0,
+        -0.0
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.01
+       ],
+       [
+        3996.3,
+        -0.03
+       ],
+       [
+        4855.3,
+        -0.02
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 7.58,
+     "not_sent_by_camera_s": 7.58,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T04:58:35.774552Z",
+       "end_utc": "2026-12-12T04:58:43.255035Z",
+       "duration_s": 7.480482816696167,
+       "start_basis": "segment_end"
+      }
+     ],
+     "ledger_minus_missing_s": -0.0995
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/045736-045836_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 59,
+       "min_ms": -0.011,
+       "max_ms": 0.052
+      },
+      "drift": {
+       "windows": 60,
+       "span_s": 59.0,
+       "slope_minus_1_ppm": -0.052,
+       "residual_max_samples": 0.912
+      },
+      "audio_pts_gaps_ms": [],
+      "video_steps_ms": [],
+      "snr": 44.38
+     },
+     {
+      "path": "Recordings/2026-12-12/045843-045911_UTC.mp4",
+      "sources": 7,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 28,
+       "min_ms": -0.052,
+       "max_ms": 0.022
+      },
+      "drift": {
+       "windows": 28,
+       "span_s": 27.0,
+       "slope_minus_1_ppm": -0.471,
+       "residual_max_samples": 0.629
+      },
+      "audio_pts_gaps_ms": [],
+      "video_steps_ms": [],
+      "snr": 27.37
+     }
+    ],
+    "sentences": [
+     {
+      "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+      "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 04:58:43 UTC (UTC+00:00) 2026-12-12 04:59:11 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\045843-045911_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050004_UTC_bd7f1ade.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     }
+    ]
+   }
+  },
+  "run_mpegts_g711": {
+   "name": "mpegts_g711",
+   "transport": "mpegts",
+   "law": "mulaw",
+   "cpu_load_pct": [
+    11.0,
+    3.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Not in the current recording (checking whether sound stops the video)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-001",
+    "Z-001"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ]
+   ],
+   "sealed_files": 0,
+   "recording_runs": 2,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f mpegts -i tcp://127.0.0.1:58851 -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711\\rec\\spool\\CAM01\\20261212T050956Z-c503e097\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711\\rec\\spool\\CAM01\\20261212T050956Z-c503e097\\seg_%06d.ts",
+   "sent": [],
+   "connections": [],
+   "outages": []
+  },
+  "run_mpegts_g711_control_noaudio": {
+   "name": "mpegts_g711_control_noaudio",
+   "transport": "mpegts",
+   "law": "mulaw",
+   "cpu_load_pct": [
+    1.0,
+    2.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [],
+   "alerts_seen": [
+    "R-001",
+    "Z-001"
+   ],
+   "audio_events": [],
+   "sealed_files": 0,
+   "recording_runs": 3,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f mpegts -i tcp://127.0.0.1:52626 -map 0:v:0 -an -dn -sn -c copy -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051344Z-cadc81db\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_control_noaudio\\rec\\spool\\CAM01\\20261212T051344Z-cadc81db\\seg_%06d.ts",
+   "sent": [],
+   "connections": [],
+   "outages": []
+  },
+  "run_mpegts_g711_long": {
+   "name": "mpegts_g711_long",
+   "transport": "mpegts",
+   "law": "mulaw",
+   "cpu_load_pct": [
+    7.0,
+    0.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Not in the current recording (checking whether sound stops the video)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-001",
+    "Z-001"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ]
+   ],
+   "sealed_files": 0,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f mpegts -i tcp://127.0.0.1:64438 -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_long\\rec\\spool\\CAM01\\20261212T051206Z-be86e22b\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mpegts_g711_long\\rec\\spool\\CAM01\\20261212T051206Z-be86e22b\\seg_%06d.ts",
+   "sent": [],
+   "connections": [],
+   "outages": []
+  },
+  "run_mulaw_run1": {
+   "name": "mulaw_run1",
+   "transport": "nut",
+   "law": "mulaw",
+   "cpu_load_pct": [
+    3.0,
+    5.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 8000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003",
+    "Z-001"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 8000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "sealed_files": 23,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f nut -i tcp://127.0.0.1:59377 -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mulaw_run1\\rec\\spool\\CAM01\\20261212T050034Z-58473888\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mulaw_run1\\rec\\spool\\CAM01\\20261212T050034Z-58473888\\seg_%06d.ts",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 8000,
+     "sound_samples_sent": 477184,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 59,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      8000,
+      485184
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 544000,
+     "sound_samples_sent": 226304,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 28,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      544000,
+      770304
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T050034Z-58473888",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T05:00:34.411191Z",
+      "camera_time_of_first_picture_unix": 1797051634.7675185,
+      "label_minus_camera_s": -0.3563,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 29661,
+      "max": 34464,
+      "mean": 32265.571
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 60,
+      "span_s": 59.0,
+      "slope_minus_1_ppm": -0.0,
+      "residual_max_samples": 0.002
+     },
+     "snr_within_sent": {
+      "samples": 476160,
+      "exact": false,
+      "snr_db": 37.01,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 37.03
+     },
+     "snr_steady": {
+      "samples": 461824,
+      "exact": false,
+      "snr_db": 37.44,
+      "gain_db": -0.01,
+      "snr_after_gain_db": 37.47
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       59.776,
+       null,
+       0
+      ],
+      [
+       0.128,
+       59.648,
+       22.08,
+       1024
+      ],
+      [
+       0.256,
+       59.52,
+       23.85,
+       1024
+      ],
+      [
+       0.384,
+       59.392,
+       51.36,
+       1024
+      ],
+      [
+       0.512,
+       59.264,
+       null,
+       1024
+      ],
+      [
+       0.64,
+       59.136,
+       null,
+       1024
+      ],
+      [
+       0.768,
+       59.008,
+       null,
+       1024
+      ],
+      [
+       0.896,
+       58.88,
+       null,
+       1024
+      ],
+      [
+       58.752,
+       1.024,
+       48.61,
+       1024
+      ],
+      [
+       58.88,
+       0.896,
+       48.23,
+       1024
+      ],
+      [
+       59.008,
+       0.768,
+       44.16,
+       1024
+      ],
+      [
+       59.136,
+       0.64,
+       48.03,
+       1024
+      ],
+      [
+       59.264,
+       0.512,
+       38.2,
+       1024
+      ],
+      [
+       59.392,
+       0.384,
+       22.68,
+       1024
+      ],
+      [
+       59.52,
+       0.256,
+       42.3,
+       1024
+      ],
+      [
+       59.648,
+       0.128,
+       42.4,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 59,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      8000,
+      485184
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 14,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 14,
+      "min": 2.9,
+      "max": 3.38,
+      "mean": 3.172
+     },
+     "per_file_snr_db": {
+      "n": 15,
+      "min": 31.85,
+      "max": 44.67,
+      "mean": 40.371
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 15,
+      "min": 59.65,
+      "max": 63.96,
+      "mean": 61.539
+     },
+     "faad2_snr_db": {
+      "n": 15,
+      "min": 31.87,
+      "max": 44.29,
+      "mean": 40.805
+     },
+     "tones": {
+      "100 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.013,
+       "level_error_db_max": -0.013,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 38.29,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 39.47,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "500 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 38.38,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 37.8,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.002,
+       "level_error_db_max": 0.002,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 48.92,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 37.78,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0012,
+       "sinad_rec_db_mean": 37.24,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.0,
+       "level_error_db_max": -0.0,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 35.3,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 44.01,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 45.19,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.023,
+       "level_error_db_max": -0.023,
+       "freq_error_hz_maxabs": 0.0018,
+       "sinad_rec_db_mean": 42.51,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0013,
+       "sinad_rec_db_mean": 30.52,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.008,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 38.21,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "silence": {
+       "n": 4,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.01
+       ],
+       [
+        89.9,
+        -0.01
+       ],
+       [
+        106.3,
+        0.0
+       ],
+       [
+        125.7,
+        0.0
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.01
+       ],
+       [
+        207.7,
+        -0.0
+       ],
+       [
+        245.6,
+        -0.04
+       ],
+       [
+        290.5,
+        -0.04
+       ],
+       [
+        343.4,
+        0.02
+       ],
+       [
+        406.1,
+        -0.04
+       ],
+       [
+        480.2,
+        -0.11
+       ],
+       [
+        567.8,
+        -0.02
+       ],
+       [
+        671.4,
+        -0.12
+       ],
+       [
+        793.8,
+        -0.06
+       ],
+       [
+        938.6,
+        -0.06
+       ],
+       [
+        1109.9,
+        -0.04
+       ],
+       [
+        1312.3,
+        -0.24
+       ],
+       [
+        1551.7,
+        -0.08
+       ],
+       [
+        1834.8,
+        -0.31
+       ],
+       [
+        2169.5,
+        -0.17
+       ],
+       [
+        2565.3,
+        -0.08
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T050140Z-edb73220",
+     "files": 8,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T05:01:41.395731Z",
+      "camera_time_of_first_picture_unix": 1797051701.7675185,
+      "label_minus_camera_s": -0.3718,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 7,
+      "min": 30879,
+      "max": 34484,
+      "mean": 33151.0
+     },
+     "per_file_aligned_by": [
+      "None",
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 28,
+      "span_s": 27.0,
+      "slope_minus_1_ppm": 0.001,
+      "residual_max_samples": 0.001
+     },
+     "snr_within_sent": {
+      "samples": 224256,
+      "exact": false,
+      "snr_db": 39.29,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 39.32
+     },
+     "snr_steady": {
+      "samples": 209920,
+      "exact": false,
+      "snr_db": 40.24,
+      "gain_db": -0.008,
+      "snr_after_gain_db": 40.28
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       28.288,
+       null,
+       0
+      ],
+      [
+       0.128,
+       28.16,
+       26.51,
+       1024
+      ],
+      [
+       0.256,
+       28.032,
+       26.1,
+       1024
+      ],
+      [
+       0.384,
+       27.904,
+       34.12,
+       1024
+      ],
+      [
+       0.512,
+       27.776,
+       44.63,
+       1024
+      ],
+      [
+       0.64,
+       27.648,
+       62.32,
+       1024
+      ],
+      [
+       0.768,
+       27.52,
+       55.25,
+       1024
+      ],
+      [
+       0.896,
+       27.392,
+       44.07,
+       1024
+      ],
+      [
+       27.264,
+       1.024,
+       44.81,
+       1024
+      ],
+      [
+       27.392,
+       0.896,
+       43.56,
+       1024
+      ],
+      [
+       27.52,
+       0.768,
+       53.66,
+       1024
+      ],
+      [
+       27.648,
+       0.64,
+       53.62,
+       1024
+      ],
+      [
+       27.776,
+       0.512,
+       55.56,
+       1024
+      ],
+      [
+       27.904,
+       0.384,
+       44.5,
+       1024
+      ],
+      [
+       28.032,
+       0.256,
+       44.0,
+       1024
+      ],
+      [
+       28.16,
+       0.128,
+       49.35,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 28,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      544000,
+      770304
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 1024,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 1,
+     "boundary_pts_gap": {
+      "n": 7,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.98,
+      "max": 3.31,
+      "mean": 3.178
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 32.7,
+      "max": 48.51,
+      "mean": 42.607
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 59.49,
+      "max": 63.7,
+      "mean": 61.369
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 32.53,
+      "max": 48.67,
+      "mean": 43.629
+     },
+     "tones": {
+      "500 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.019,
+       "level_error_db_max": -0.019,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 38.1,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.78,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.006,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0004,
+       "sinad_rec_db_mean": 54.73,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.79,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 37.35,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 35.31,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 44.0,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 45.25,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.02,
+       "level_error_db_max": -0.02,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 42.51,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 30.39,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0009,
+       "sinad_rec_db_mean": 38.15,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "100 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 38.34,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "250 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.009,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 39.43,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "silence": {
+       "n": 1,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.02
+       ],
+       [
+        89.9,
+        -0.03
+       ],
+       [
+        106.3,
+        -0.01
+       ],
+       [
+        125.7,
+        -0.02
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.0
+       ],
+       [
+        207.7,
+        -0.0
+       ],
+       [
+        245.6,
+        -0.01
+       ],
+       [
+        290.5,
+        -0.02
+       ],
+       [
+        343.4,
+        -0.04
+       ],
+       [
+        406.1,
+        -0.05
+       ],
+       [
+        480.2,
+        -0.18
+       ],
+       [
+        567.8,
+        -0.18
+       ],
+       [
+        671.4,
+        -0.07
+       ],
+       [
+        793.8,
+        -0.18
+       ],
+       [
+        938.6,
+        -0.07
+       ],
+       [
+        1109.9,
+        -0.16
+       ],
+       [
+        1312.3,
+        -0.13
+       ],
+       [
+        1551.7,
+        -0.11
+       ],
+       [
+        1834.8,
+        -0.11
+       ],
+       [
+        2169.5,
+        -0.04
+       ],
+       [
+        2565.3,
+        -0.02
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 7.352,
+     "not_sent_by_camera_s": 7.352,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T05:01:34.096343Z",
+       "end_utc": "2026-12-12T05:01:41.395731Z",
+       "duration_s": 7.2993879318237305,
+       "start_basis": "segment_end"
+      }
+     ],
+     "ledger_minus_missing_s": -0.0526
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/050034-050134_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 59,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 60,
+       "span_s": 59.352,
+       "slope_minus_1_ppm": -5969.733,
+       "residual_max_samples": 285.868
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667
+      ],
+      "snr": 37.01
+     },
+     {
+      "path": "Recordings/2026-12-12/050141-050210_UTC.mp4",
+      "sources": 8,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 28,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 28,
+       "span_s": 27.16,
+       "slope_minus_1_ppm": -5985.996,
+       "residual_max_samples": 275.62
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0,
+       32.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667,
+       98.667
+      ],
+      "snr": 39.29
+     }
+    ],
+    "sentences": [
+     {
+      "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+      "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+      "text": "mp4 &mdash; sample of frames checked with sound 2026-12-12 05:01:41 UTC (UTC+00:00) 2026-12-12 05:02:09 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\050141-050210_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050248_UTC_654df47b.html",
+      "text": "mp4 &mdash; sample of frames checked with sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     }
+    ]
+   },
+   "tamper": {
+    "segment": "CAM01/20261212T050034Z-58473888/seg_000000.ts",
+    "ledger_sha256": "b106c194c23b3abfa63d7fdd11d300fd4d34a29dfed49cb60dc768b2cc5146b5",
+    "ledger_content_sha256": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+    "variants": [
+     {
+      "variant": "original_copy",
+      "file_sha256": "b106c194c23b3abfa63d7fdd11d300fd4d34a29dfed49cb60dc768b2cc5146b5",
+      "file_sha256_equals_ledger": true,
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "verifier_exit": 0,
+      "verifier_result": "CONSISTENT",
+      "verifier_content_sha256_video": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+      "verifier_pictures": 60,
+      "content_sha256_equals_ledger": true
+     },
+     {
+      "variant": "sound_replaced_440Hz",
+      "file_sha256": "32d38b2501972daa924b3f968c5912a46e4bd1a1442c24e092d1b6dda1eb3f91",
+      "file_sha256_equals_ledger": false,
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "verifier_exit": 0,
+      "verifier_result": "CONSISTENT",
+      "verifier_content_sha256_video": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+      "verifier_pictures": 60,
+      "content_sha256_equals_ledger": true
+     },
+     {
+      "variant": "sound_removed",
+      "file_sha256": "606b1256a49f643a6bf42a292b80923e1789cd31c8ac76521658ef36ff13dfe2",
+      "file_sha256_equals_ledger": false,
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ]
+      ],
+      "verifier_exit": 0,
+      "verifier_result": "CONSISTENT",
+      "verifier_content_sha256_video": "3f62350e6f8e491e21c49bdb77d3f34ddfb3b6326af7afab924d5ddd87b1640f",
+      "verifier_pictures": 60,
+      "content_sha256_equals_ledger": true
+     }
+    ]
+   }
+  },
+  "run_mulaw_run2": {
+   "name": "mulaw_run2",
+   "transport": "nut",
+   "law": "mulaw",
+   "cpu_load_pct": [
+    1.0,
+    11.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 8000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003",
+    "Z-001"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 8000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "sealed_files": 23,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f nut -i tcp://127.0.0.1:53123 -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mulaw_run2\\rec\\spool\\CAM01\\20261212T050258Z-89a784e9\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mulaw_run2\\rec\\spool\\CAM01\\20261212T050258Z-89a784e9\\seg_%06d.ts",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 8000,
+     "sound_samples_sent": 477696,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 59,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      8000,
+      485696
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 544000,
+     "sound_samples_sent": 226304,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 28,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      544000,
+      770304
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T050258Z-89a784e9",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T05:02:58.672473Z",
+      "camera_time_of_first_picture_unix": 1797051779.0829656,
+      "label_minus_camera_s": -0.4105,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 29661,
+      "max": 34464,
+      "mean": 32265.571
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 60,
+      "span_s": 59.0,
+      "slope_minus_1_ppm": -0.0,
+      "residual_max_samples": 0.002
+     },
+     "snr_within_sent": {
+      "samples": 476672,
+      "exact": false,
+      "snr_db": 37.01,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 37.03
+     },
+     "snr_steady": {
+      "samples": 462848,
+      "exact": false,
+      "snr_db": 37.45,
+      "gain_db": -0.01,
+      "snr_after_gain_db": 37.47
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       59.904,
+       null,
+       0
+      ],
+      [
+       0.128,
+       59.776,
+       22.08,
+       1024
+      ],
+      [
+       0.256,
+       59.648,
+       23.85,
+       1024
+      ],
+      [
+       0.384,
+       59.52,
+       51.36,
+       1024
+      ],
+      [
+       0.512,
+       59.392,
+       null,
+       1024
+      ],
+      [
+       0.64,
+       59.264,
+       null,
+       1024
+      ],
+      [
+       0.768,
+       59.136,
+       null,
+       1024
+      ],
+      [
+       0.896,
+       59.008,
+       null,
+       1024
+      ],
+      [
+       58.88,
+       1.024,
+       48.23,
+       1024
+      ],
+      [
+       59.008,
+       0.896,
+       44.16,
+       1024
+      ],
+      [
+       59.136,
+       0.768,
+       48.03,
+       1024
+      ],
+      [
+       59.264,
+       0.64,
+       38.2,
+       1024
+      ],
+      [
+       59.392,
+       0.512,
+       22.68,
+       1024
+      ],
+      [
+       59.52,
+       0.384,
+       42.3,
+       1024
+      ],
+      [
+       59.648,
+       0.256,
+       42.45,
+       1024
+      ],
+      [
+       59.776,
+       0.128,
+       43.2,
+       512
+      ]
+     ],
+     "av_ms": {
+      "n": 59,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      8000,
+      485696
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 512,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 14,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 14,
+      "min": 2.9,
+      "max": 3.38,
+      "mean": 3.172
+     },
+     "per_file_snr_db": {
+      "n": 15,
+      "min": 31.85,
+      "max": 44.67,
+      "mean": 40.371
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 15,
+      "min": 59.65,
+      "max": 63.96,
+      "mean": 61.539
+     },
+     "faad2_snr_db": {
+      "n": 15,
+      "min": 31.87,
+      "max": 44.29,
+      "mean": 40.805
+     },
+     "tones": {
+      "100 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.013,
+       "level_error_db_max": -0.013,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 38.29,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 39.47,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "500 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 38.38,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 37.8,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.002,
+       "level_error_db_max": 0.002,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 48.92,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 37.78,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0012,
+       "sinad_rec_db_mean": 37.24,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.0,
+       "level_error_db_max": -0.0,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 35.3,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 44.01,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 45.19,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.023,
+       "level_error_db_max": -0.023,
+       "freq_error_hz_maxabs": 0.0018,
+       "sinad_rec_db_mean": 42.51,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0013,
+       "sinad_rec_db_mean": 30.52,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.008,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 38.21,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "silence": {
+       "n": 4,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.01
+       ],
+       [
+        89.9,
+        -0.01
+       ],
+       [
+        106.3,
+        0.0
+       ],
+       [
+        125.7,
+        0.0
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.01
+       ],
+       [
+        207.7,
+        -0.0
+       ],
+       [
+        245.6,
+        -0.04
+       ],
+       [
+        290.5,
+        -0.04
+       ],
+       [
+        343.4,
+        0.02
+       ],
+       [
+        406.1,
+        -0.04
+       ],
+       [
+        480.2,
+        -0.11
+       ],
+       [
+        567.8,
+        -0.02
+       ],
+       [
+        671.4,
+        -0.12
+       ],
+       [
+        793.8,
+        -0.06
+       ],
+       [
+        938.6,
+        -0.06
+       ],
+       [
+        1109.9,
+        -0.04
+       ],
+       [
+        1312.3,
+        -0.24
+       ],
+       [
+        1551.7,
+        -0.08
+       ],
+       [
+        1834.8,
+        -0.31
+       ],
+       [
+        2169.5,
+        -0.17
+       ],
+       [
+        2565.3,
+        -0.08
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T050405Z-074e8f7d",
+     "files": 8,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T05:04:05.678524Z",
+      "camera_time_of_first_picture_unix": 1797051846.0829656,
+      "label_minus_camera_s": -0.4044,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 7,
+      "min": 30879,
+      "max": 34484,
+      "mean": 33151.0
+     },
+     "per_file_aligned_by": [
+      "None",
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 28,
+      "span_s": 27.0,
+      "slope_minus_1_ppm": 0.001,
+      "residual_max_samples": 0.001
+     },
+     "snr_within_sent": {
+      "samples": 224256,
+      "exact": false,
+      "snr_db": 39.29,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 39.32
+     },
+     "snr_steady": {
+      "samples": 209920,
+      "exact": false,
+      "snr_db": 40.24,
+      "gain_db": -0.008,
+      "snr_after_gain_db": 40.28
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       28.288,
+       null,
+       0
+      ],
+      [
+       0.128,
+       28.16,
+       26.51,
+       1024
+      ],
+      [
+       0.256,
+       28.032,
+       26.1,
+       1024
+      ],
+      [
+       0.384,
+       27.904,
+       34.12,
+       1024
+      ],
+      [
+       0.512,
+       27.776,
+       44.63,
+       1024
+      ],
+      [
+       0.64,
+       27.648,
+       62.32,
+       1024
+      ],
+      [
+       0.768,
+       27.52,
+       55.25,
+       1024
+      ],
+      [
+       0.896,
+       27.392,
+       44.07,
+       1024
+      ],
+      [
+       27.264,
+       1.024,
+       44.81,
+       1024
+      ],
+      [
+       27.392,
+       0.896,
+       43.56,
+       1024
+      ],
+      [
+       27.52,
+       0.768,
+       53.66,
+       1024
+      ],
+      [
+       27.648,
+       0.64,
+       53.62,
+       1024
+      ],
+      [
+       27.776,
+       0.512,
+       55.56,
+       1024
+      ],
+      [
+       27.904,
+       0.384,
+       44.5,
+       1024
+      ],
+      [
+       28.032,
+       0.256,
+       44.0,
+       1024
+      ],
+      [
+       28.16,
+       0.128,
+       49.35,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 28,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      544000,
+      770304
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 1024,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 1,
+     "boundary_pts_gap": {
+      "n": 7,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.98,
+      "max": 3.31,
+      "mean": 3.178
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 32.7,
+      "max": 48.51,
+      "mean": 42.607
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 59.49,
+      "max": 63.7,
+      "mean": 61.369
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 32.53,
+      "max": 48.67,
+      "mean": 43.629
+     },
+     "tones": {
+      "500 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.019,
+       "level_error_db_max": -0.019,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 38.1,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.78,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.006,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0004,
+       "sinad_rec_db_mean": 54.73,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.79,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 37.35,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 35.31,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 44.0,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 45.25,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.02,
+       "level_error_db_max": -0.02,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 42.51,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 30.39,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0009,
+       "sinad_rec_db_mean": 38.15,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "100 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 38.34,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "250 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.009,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 39.43,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "silence": {
+       "n": 1,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.02
+       ],
+       [
+        89.9,
+        -0.03
+       ],
+       [
+        106.3,
+        -0.01
+       ],
+       [
+        125.7,
+        -0.02
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.0
+       ],
+       [
+        207.7,
+        -0.0
+       ],
+       [
+        245.6,
+        -0.01
+       ],
+       [
+        290.5,
+        -0.02
+       ],
+       [
+        343.4,
+        -0.04
+       ],
+       [
+        406.1,
+        -0.05
+       ],
+       [
+        480.2,
+        -0.18
+       ],
+       [
+        567.8,
+        -0.18
+       ],
+       [
+        671.4,
+        -0.07
+       ],
+       [
+        793.8,
+        -0.18
+       ],
+       [
+        938.6,
+        -0.07
+       ],
+       [
+        1109.9,
+        -0.16
+       ],
+       [
+        1312.3,
+        -0.13
+       ],
+       [
+        1551.7,
+        -0.11
+       ],
+       [
+        1834.8,
+        -0.11
+       ],
+       [
+        2169.5,
+        -0.04
+       ],
+       [
+        2565.3,
+        -0.02
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 7.288,
+     "not_sent_by_camera_s": 7.288,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T05:03:58.479499Z",
+       "end_utc": "2026-12-12T05:04:05.678524Z",
+       "duration_s": 7.19902491569519,
+       "start_basis": "segment_end"
+      }
+     ],
+     "ledger_minus_missing_s": -0.089
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/050259-050358_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 59,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 60,
+       "span_s": 59.352,
+       "slope_minus_1_ppm": -5969.733,
+       "residual_max_samples": 285.868
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667
+      ],
+      "snr": 37.01
+     },
+     {
+      "path": "Recordings/2026-12-12/050406-050434_UTC.mp4",
+      "sources": 8,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 28,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 28,
+       "span_s": 27.16,
+       "slope_minus_1_ppm": -5985.996,
+       "residual_max_samples": 275.62
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0,
+       32.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667,
+       98.667
+      ],
+      "snr": 39.29
+     }
+    ],
+    "sentences": [
+     {
+      "file": "Export_Summary_2026-12-12_050514_UTC_393b62b6.html",
+      "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050514_UTC_393b62b6.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050514_UTC_393b62b6.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 05:04:05 UTC (UTC+00:00) 2026-12-12 05:04:33 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\050406-050434_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050514_UTC_393b62b6.html",
+      "text": "mp4 &mdash; sample of frames checked with sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     }
+    ]
+   }
+  },
+  "run_mulaw_run3": {
+   "name": "mulaw_run3",
+   "transport": "nut",
+   "law": "mulaw",
+   "cpu_load_pct": [
+    13.0,
+    3.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 8000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003",
+    "Z-001"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 8000 Hz, 1 channel; converted to AAC by the recorder)"
+    ]
+   ],
+   "sealed_files": 23,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f nut -i tcp://127.0.0.1:51645 -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mulaw_run3\\rec\\spool\\CAM01\\20261212T050522Z-c05f23b2\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\aud\\full2\\mulaw_run3\\rec\\spool\\CAM01\\20261212T050522Z-c05f23b2\\seg_%06d.ts",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 8000,
+     "sound_samples_sent": 477696,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 59,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      8000,
+      485696
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 544000,
+     "sound_samples_sent": 225792,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 28,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      544000,
+      769792
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T050522Z-c05f23b2",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T05:05:22.569493Z",
+      "camera_time_of_first_picture_unix": 1797051922.9768348,
+      "label_minus_camera_s": -0.4073,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 29661,
+      "max": 34464,
+      "mean": 32265.571
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 60,
+      "span_s": 59.0,
+      "slope_minus_1_ppm": -0.0,
+      "residual_max_samples": 0.002
+     },
+     "snr_within_sent": {
+      "samples": 476160,
+      "exact": false,
+      "snr_db": 37.01,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 37.03
+     },
+     "snr_steady": {
+      "samples": 461824,
+      "exact": false,
+      "snr_db": 37.44,
+      "gain_db": -0.01,
+      "snr_after_gain_db": 37.47
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       59.776,
+       null,
+       0
+      ],
+      [
+       0.128,
+       59.648,
+       22.08,
+       1024
+      ],
+      [
+       0.256,
+       59.52,
+       23.85,
+       1024
+      ],
+      [
+       0.384,
+       59.392,
+       51.36,
+       1024
+      ],
+      [
+       0.512,
+       59.264,
+       null,
+       1024
+      ],
+      [
+       0.64,
+       59.136,
+       null,
+       1024
+      ],
+      [
+       0.768,
+       59.008,
+       null,
+       1024
+      ],
+      [
+       0.896,
+       58.88,
+       null,
+       1024
+      ],
+      [
+       58.752,
+       1.024,
+       48.61,
+       1024
+      ],
+      [
+       58.88,
+       0.896,
+       48.23,
+       1024
+      ],
+      [
+       59.008,
+       0.768,
+       44.16,
+       1024
+      ],
+      [
+       59.136,
+       0.64,
+       48.03,
+       1024
+      ],
+      [
+       59.264,
+       0.512,
+       38.2,
+       1024
+      ],
+      [
+       59.392,
+       0.384,
+       22.68,
+       1024
+      ],
+      [
+       59.52,
+       0.256,
+       42.3,
+       1024
+      ],
+      [
+       59.648,
+       0.128,
+       42.4,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 59,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      8000,
+      485696
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 512,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 14,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 14,
+      "min": 2.9,
+      "max": 3.38,
+      "mean": 3.172
+     },
+     "per_file_snr_db": {
+      "n": 15,
+      "min": 31.85,
+      "max": 44.67,
+      "mean": 40.371
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 15,
+      "min": 59.65,
+      "max": 63.96,
+      "mean": 61.539
+     },
+     "faad2_snr_db": {
+      "n": 15,
+      "min": 31.87,
+      "max": 44.29,
+      "mean": 40.805
+     },
+     "tones": {
+      "100 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.013,
+       "level_error_db_max": -0.013,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 38.29,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 39.47,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "500 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 38.38,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 37.8,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.002,
+       "level_error_db_max": 0.002,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 48.92,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 37.78,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0012,
+       "sinad_rec_db_mean": 37.24,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.0,
+       "level_error_db_max": -0.0,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 35.3,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 44.01,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.004,
+       "level_error_db_max": 0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 45.19,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.023,
+       "level_error_db_max": -0.023,
+       "freq_error_hz_maxabs": 0.0018,
+       "sinad_rec_db_mean": 42.51,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0013,
+       "sinad_rec_db_mean": 30.52,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.008,
+       "freq_error_hz_maxabs": 0.0007,
+       "sinad_rec_db_mean": 38.21,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "silence": {
+       "n": 4,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.01
+       ],
+       [
+        89.9,
+        -0.01
+       ],
+       [
+        106.3,
+        0.0
+       ],
+       [
+        125.7,
+        0.0
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.01
+       ],
+       [
+        207.7,
+        -0.0
+       ],
+       [
+        245.6,
+        -0.04
+       ],
+       [
+        290.5,
+        -0.04
+       ],
+       [
+        343.4,
+        0.02
+       ],
+       [
+        406.1,
+        -0.04
+       ],
+       [
+        480.2,
+        -0.11
+       ],
+       [
+        567.8,
+        -0.02
+       ],
+       [
+        671.4,
+        -0.12
+       ],
+       [
+        793.8,
+        -0.06
+       ],
+       [
+        938.6,
+        -0.06
+       ],
+       [
+        1109.9,
+        -0.04
+       ],
+       [
+        1312.3,
+        -0.24
+       ],
+       [
+        1551.7,
+        -0.08
+       ],
+       [
+        1834.8,
+        -0.31
+       ],
+       [
+        2169.5,
+        -0.17
+       ],
+       [
+        2565.3,
+        -0.08
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T050629Z-cea11e2c",
+     "files": 8,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T05:06:29.595586Z",
+      "camera_time_of_first_picture_unix": 1797051989.9768348,
+      "label_minus_camera_s": -0.3812,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "CORRUPT",
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"audio\", \"mp2\", \"0\", 0]]",
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}",
+      "{\"codec\": \"mp2\", \"sample_rate\": 0, \"channels\": 0}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 7,
+      "min": 30879,
+      "max": 34484,
+      "mean": 33151.0
+     },
+     "per_file_aligned_by": [
+      "None",
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 28,
+      "span_s": 27.0,
+      "slope_minus_1_ppm": 0.001,
+      "residual_max_samples": 0.001
+     },
+     "snr_within_sent": {
+      "samples": 224256,
+      "exact": false,
+      "snr_db": 39.29,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 39.32
+     },
+     "snr_steady": {
+      "samples": 209920,
+      "exact": false,
+      "snr_db": 40.24,
+      "gain_db": -0.008,
+      "snr_after_gain_db": 40.28
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       28.288,
+       null,
+       0
+      ],
+      [
+       0.128,
+       28.16,
+       26.51,
+       1024
+      ],
+      [
+       0.256,
+       28.032,
+       26.1,
+       1024
+      ],
+      [
+       0.384,
+       27.904,
+       34.12,
+       1024
+      ],
+      [
+       0.512,
+       27.776,
+       44.63,
+       1024
+      ],
+      [
+       0.64,
+       27.648,
+       62.32,
+       1024
+      ],
+      [
+       0.768,
+       27.52,
+       55.25,
+       1024
+      ],
+      [
+       0.896,
+       27.392,
+       44.07,
+       1024
+      ],
+      [
+       27.264,
+       1.024,
+       44.81,
+       1024
+      ],
+      [
+       27.392,
+       0.896,
+       43.56,
+       1024
+      ],
+      [
+       27.52,
+       0.768,
+       53.66,
+       1024
+      ],
+      [
+       27.648,
+       0.64,
+       53.62,
+       1024
+      ],
+      [
+       27.776,
+       0.512,
+       55.56,
+       1024
+      ],
+      [
+       27.904,
+       0.384,
+       44.5,
+       1024
+      ],
+      [
+       28.032,
+       0.256,
+       44.0,
+       1024
+      ],
+      [
+       28.16,
+       0.128,
+       49.35,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 28,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      544000,
+      769792
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 512,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 1,
+     "boundary_pts_gap": {
+      "n": 7,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.98,
+      "max": 3.31,
+      "mean": 3.178
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 32.7,
+      "max": 48.51,
+      "mean": 42.607
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 59.49,
+      "max": 63.7,
+      "mean": 61.369
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 32.53,
+      "max": 48.67,
+      "mean": 43.629
+     },
+     "tones": {
+      "500 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.019,
+       "level_error_db_max": -0.019,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 38.1,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.78,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.006,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0004,
+       "sinad_rec_db_mean": 54.73,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.79,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 37.35,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 35.31,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 44.0,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 45.25,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.02,
+       "level_error_db_max": -0.02,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 42.51,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 30.39,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0009,
+       "sinad_rec_db_mean": 38.15,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "100 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 38.34,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "250 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.009,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 39.43,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "silence": {
+       "n": 1,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.02
+       ],
+       [
+        89.9,
+        -0.03
+       ],
+       [
+        106.3,
+        -0.01
+       ],
+       [
+        125.7,
+        -0.02
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.0
+       ],
+       [
+        207.7,
+        -0.0
+       ],
+       [
+        245.6,
+        -0.01
+       ],
+       [
+        290.5,
+        -0.02
+       ],
+       [
+        343.4,
+        -0.04
+       ],
+       [
+        406.1,
+        -0.05
+       ],
+       [
+        480.2,
+        -0.18
+       ],
+       [
+        567.8,
+        -0.18
+       ],
+       [
+        671.4,
+        -0.07
+       ],
+       [
+        793.8,
+        -0.18
+       ],
+       [
+        938.6,
+        -0.07
+       ],
+       [
+        1109.9,
+        -0.16
+       ],
+       [
+        1312.3,
+        -0.13
+       ],
+       [
+        1551.7,
+        -0.11
+       ],
+       [
+        1834.8,
+        -0.11
+       ],
+       [
+        2169.5,
+        -0.04
+       ],
+       [
+        2565.3,
+        -0.02
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 7.352,
+     "not_sent_by_camera_s": 7.288,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T05:06:22.319689Z",
+       "end_utc": "2026-12-12T05:06:29.595586Z",
+       "duration_s": 7.275897026062012,
+       "start_basis": "segment_end"
+      },
+      {
+       "gap_id": 2,
+       "kind": "within_segment",
+       "reason": "corrupt_segment",
+       "start_utc": "2026-12-12T05:06:57.712762Z",
+       "end_utc": "2026-12-12T05:06:57.837567Z",
+       "duration_s": 0.12480497360229492,
+       "start_basis": null
+      }
+     ],
+     "ledger_minus_missing_s": -0.0761
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/050523-050622_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 59,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 60,
+       "span_s": 59.352,
+       "slope_minus_1_ppm": -5969.733,
+       "residual_max_samples": 285.868
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667
+      ],
+      "snr": 37.01
+     },
+     {
+      "path": "Recordings/2026-12-12/050630-050658_UTC.mp4",
+      "sources": 7,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "copied unchanged (-c:a copy)"
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 28,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 28,
+       "span_s": 27.16,
+       "slope_minus_1_ppm": -5985.996,
+       "residual_max_samples": 275.62
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667
+      ],
+      "snr": 39.25
+     }
+    ],
+    "sentences": [
+     {
+      "file": "Export_Summary_2026-12-12_050741_UTC_9f802268.html",
+      "text": "2 of 2 videos have the sound that was recorded with them (see Notes)"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050741_UTC_9f802268.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050741_UTC_9f802268.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound 2026-12-12 05:06:29 UTC (UTC+00:00) 2026-12-12 05:06:57 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\050630-050658_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_050741_UTC_9f802268.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     }
+    ]
+   }
+  }
+ },
+ "tc_aud_01": {
+  "g711_self_check": {
+   "ok": true,
+   "checks": [
+    {
+     "check": "ulaw 0x80 -> +32124 (positive full scale, 8031 x 4)",
+     "ok": true,
+     "detail": "32124"
+    },
+    {
+     "check": "ulaw 0x00 -> -32124",
+     "ok": true,
+     "detail": "-32124"
+    },
+    {
+     "check": "ulaw 0xFF -> 0 (+0)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "ulaw 0x7F -> 0 (-0)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "ulaw 0xFE -> +8 (first step, 2 x 4)",
+     "ok": true,
+     "detail": "8"
+    },
+    {
+     "check": "ulaw 0xF0 -> +120 (end of segment 0: 30 x 4)",
+     "ok": true,
+     "detail": "120"
+    },
+    {
+     "check": "ulaw 0xEF -> +132 (start of segment 1: 33 x 4)",
+     "ok": true,
+     "detail": "132"
+    },
+    {
+     "check": "ulaw 0xE0 -> +372 (end of segment 1: 93 x 4)",
+     "ok": true,
+     "detail": "372"
+    },
+    {
+     "check": "ulaw positive outputs strictly increasing 0xFF..0x80",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "ulaw symmetric: expand(c) == -expand(c ^ 0x80)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "ulaw compress(expand(c)) == c for all codes except -0 (0x7F -> 0xFF)",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "ulaw clip: +32767 -> 0x80, -32768 -> 0x00",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "alaw 0xD5 -> +8 (smallest positive)",
+     "ok": true,
+     "detail": "8"
+    },
+    {
+     "check": "alaw 0x55 -> -8",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "alaw 0xAA -> +32256 (positive full scale, 4032 x 8)",
+     "ok": true,
+     "detail": "32256"
+    },
+    {
+     "check": "alaw 0x2A -> -32256",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "alaw 128 distinct positive outputs",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "alaw compress(expand(c)) == c for all 256 codes",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "ffmpeg_decode": [
+   {
+    "ffmpeg": "analysis (system)",
+    "law": "mulaw",
+    "samples_ref": 3200000,
+    "samples_ffmpeg": 3200000,
+    "differing_samples": 0
+   },
+   {
+    "ffmpeg": "analysis (system)",
+    "law": "alaw",
+    "samples_ref": 3200000,
+    "samples_ffmpeg": 3200000,
+    "differing_samples": 0
+   },
+   {
+    "ffmpeg": "recorder (bundled)",
+    "law": "mulaw",
+    "samples_ref": 3200000,
+    "samples_ffmpeg": 3200000,
+    "differing_samples": 0
+   },
+   {
+    "ffmpeg": "recorder (bundled)",
+    "law": "alaw",
+    "samples_ref": 3200000,
+    "samples_ffmpeg": 3200000,
+    "differing_samples": 0
+   }
+  ],
+  "verdict": "PASS"
+ },
+ "l16_rtsp_copy_check": {
+  "analysis FFmpeg (system)": {
+   "exit": 0,
+   "stderr_tail": "[nut @ 000001d2b787d280] Timestamps are unset in a packet for stream 0. This is deprecated and will stop working in the future. Fix your code to set the timestamps properly\r\n",
+   "streams_seen_by_ffprobe": [
+    [
+     "video",
+     "h264",
+     null,
+     null
+    ],
+    [
+     "audio",
+     "pcm_s16be",
+     "16000",
+     1
+    ]
+   ],
+   "decoded_samples": 320000,
+   "spans": [
+    {
+     "lag": 32000,
+     "first_i": 0,
+     "last_i": 304000,
+     "from": 0,
+     "to": 320000
+    }
+   ],
+   "snr": {
+    "samples": 320000,
+    "exact": true,
+    "snr_db": null,
+    "gain_db": 0.0,
+    "snr_after_gain_db": null
+   },
+   "pts_discontinuities": [],
+   "av_offset_ms": {
+    "n": 20,
+    "min": -0.041,
+    "max": 0.033
+   }
+  },
+  "recorder FFmpeg (bundled)": {
+   "exit": 0,
+   "stderr_tail": "[nut @ 0000021c589cc5c0] Timestamps are unset in a packet for stream 0. This is deprecated and will stop working in the future. Fix your code to set the timestamps properly\r\n",
+   "streams_seen_by_ffprobe": [
+    [
+     "video",
+     "h264",
+     null,
+     null
+    ],
+    [
+     "audio",
+     "pcm_s16be",
+     "16000",
+     1
+    ]
+   ],
+   "decoded_samples": 320000,
+   "spans": [
+    {
+     "lag": 384000,
+     "first_i": 0,
+     "last_i": 304000,
+     "from": 0,
+     "to": 320000
+    }
+   ],
+   "snr": {
+    "samples": 320000,
+    "exact": true,
+    "snr_db": null,
+    "gain_db": 0.0,
+    "snr_after_gain_db": null
+   },
+   "pts_discontinuities": [],
+   "av_offset_ms": {
+    "n": 20,
+    "min": -0.011,
+    "max": 0.063
+   }
+  },
+  "camera": {
+   "t0_unix": 1797051092.5494714,
+   "rate": 16000,
+   "payload_type": 97,
+   "rtpmap": "97 L16/16000/1",
+   "outages": [],
+   "connections": [
+    {
+     "k": 0,
+     "played": true,
+     "play_unix": 1797051094.1475253,
+     "first_send_unix": 1797051094.55233,
+     "closed_unix": 1797051114.7528274,
+     "start_sample": 32000,
+     "samples_sent": 323200,
+     "contiguous": true,
+     "sent_range": [
+      32000,
+      355200
+     ],
+     "differing_bytes": 0
+    },
+    {
+     "k": 1,
+     "played": true,
+     "play_unix": 1797051116.2916179,
+     "first_send_unix": 1797051116.552292,
+     "closed_unix": 1797051136.689339,
+     "start_sample": 384000,
+     "samples_sent": 321920,
+     "contiguous": true,
+     "sent_range": [
+      384000,
+      705920
+     ],
+     "differing_bytes": 0
+    }
+   ]
+  }
+ },
+ "environment": {
+  "date_utc": "2026-12-12T05:11:58+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.3",
+  "cpus": 20,
+  "sentinel_commit": "c5459bc921eccbfe01b228364914d5439e7f7dbf",
+  "recorder_ffmpeg": {
+   "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+   "ffmpeg_sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+   "ffprobe_sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+   "role": "Sentinel's bundled LGPL build: the recorder under test (encodes AAC)"
+  },
+  "analysis_ffmpeg": {
+   "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+   "ffmpeg_sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+   "ffprobe_sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+   "role": "test camera (libx264, G.711 copy into NUT) and all decoding for analysis"
+  },
+  "vlc": {
+   "exe_sha256": "bfa5740f028a8f310ca01c779bbc5f2f1b435c41539c54de592f715bb0c10389",
+   "faad_plugin_sha256": "97c075864dc401003d12a2bc9a291d1d8881198d9c232c0f5d7d43e63248f6f9",
+   "role": "independent AAC decoder (FAAD2) cross-check"
+  }
+ }
+}

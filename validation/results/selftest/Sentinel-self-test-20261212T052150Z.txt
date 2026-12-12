@@ -1,0 +1,52 @@
+SENTINEL TOOL SELF-TEST
+=======================
+The program testing itself on this computer. It is evidence a validation can use; it is not a validation.
+
+RESULT: PASS
+Sentinel 0.3.33
+Started 2026-12-12T05:21:50.279357Z, ended 2026-12-12T05:23:23.140107Z
+Computer: Windows-11-10.0.26300-SP0, 20 processors
+Test picture: FFmpeg testsrc2 640x480, 15 pictures a second, H.264, MPEG-TS over 127.0.0.1; files of 10 s; camera off for 8 s half way
+
+PASS  known answer: sha256
+      FIPS 180-4 test vectors; file-hashing path
+PASS  known answer: canonical_json
+      RFC 8785 number and string forms
+PASS  known answer: ledger_chain
+      recording-log chain format 1 entry hash
+PASS  known answer: ed25519
+      RFC 8032 test 1; changed message and signature refused
+PASS  known answer: picture_hash
+      3 decoded test pictures hashed as computed independently
+PASS  tool: ffmpeg
+      <program folder>\ffmpeg\ffmpeg.exe  sha256 4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169  (matches)
+PASS  tool: ffprobe
+      <program folder>\ffmpeg\ffprobe.exe  sha256 91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301  (matches)
+PASS  program files
+      every file matches the build manifest
+PASS  recorder stop
+      stopped the supported way (exit code 0)
+PASS  files sealed
+      9 files, states ['FINALIZED']; warnings on files (information): {'time_correction_limited': 1}
+PASS  file hashes recomputed
+      SHA-256 and size of 9 files recomputed and equal to the log
+PASS  sealed files read-only
+      every sealed file is read-only
+PASS  picture hashes recomputed
+      decoded-picture hashes of 8 files recomputed and equal to the log and their per-picture lists
+PASS  files follow each other
+      9 files in 2 recording run(s); each starts where the one before ended (within 0.25 s)
+PASS  recording times
+      every file's times lie within the test, and its length agrees with its times
+PASS  camera-off time is a gap
+      the 8 s with the camera off (2026-12-12T05:22:30.879077Z - 2026-12-12T05:22:38.892931Z) is recorded as a gap: source_ended, 2026-12-12T05:22:30.991167Z - 2026-12-12T05:22:38.922582Z
+PASS  no gap over footage
+      no gap overlaps a recording, none is negative or flagged
+PASS  recording log
+      INTACT: 49 entries, 9 files checked
+PASS  tamper: one bit of a recording
+      reported: The recording file SELFTEST/20261212T052238Z-45aec097/seg_000000.ts no longer matches the fingerprint recorded in log entry 32: the file was changed.
+PASS  tamper: a log entry changed
+      reported: The log event #1 (service_start) was changed after log entry 1 recorded it: message was 'Recorder service 0.3.33 started' and is now 'Recorder service 0.3.33 started (changed)'.
+PASS  tamper: end of the log removed
+      reported: The log ends at entry 45 but a copy of its fingerprint saved written down at the end of the self-test shows it had reached entry 48: entries were removed from the end.

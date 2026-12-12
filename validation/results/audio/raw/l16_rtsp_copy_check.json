@@ -1,0 +1,123 @@
+{
+ "analysis FFmpeg (system)": {
+  "exit": 0,
+  "stderr_tail": "[nut @ 000001d2b787d280] Timestamps are unset in a packet for stream 0. This is deprecated and will stop working in the future. Fix your code to set the timestamps properly\r\n",
+  "streams_seen_by_ffprobe": [
+   [
+    "video",
+    "h264",
+    null,
+    null
+   ],
+   [
+    "audio",
+    "pcm_s16be",
+    "16000",
+    1
+   ]
+  ],
+  "decoded_samples": 320000,
+  "spans": [
+   {
+    "lag": 32000,
+    "first_i": 0,
+    "last_i": 304000,
+    "from": 0,
+    "to": 320000
+   }
+  ],
+  "snr": {
+   "samples": 320000,
+   "exact": true,
+   "snr_db": null,
+   "gain_db": 0.0,
+   "snr_after_gain_db": null
+  },
+  "pts_discontinuities": [],
+  "av_offset_ms": {
+   "n": 20,
+   "min": -0.041,
+   "max": 0.033
+  }
+ },
+ "recorder FFmpeg (bundled)": {
+  "exit": 0,
+  "stderr_tail": "[nut @ 0000021c589cc5c0] Timestamps are unset in a packet for stream 0. This is deprecated and will stop working in the future. Fix your code to set the timestamps properly\r\n",
+  "streams_seen_by_ffprobe": [
+   [
+    "video",
+    "h264",
+    null,
+    null
+   ],
+   [
+    "audio",
+    "pcm_s16be",
+    "16000",
+    1
+   ]
+  ],
+  "decoded_samples": 320000,
+  "spans": [
+   {
+    "lag": 384000,
+    "first_i": 0,
+    "last_i": 304000,
+    "from": 0,
+    "to": 320000
+   }
+  ],
+  "snr": {
+   "samples": 320000,
+   "exact": true,
+   "snr_db": null,
+   "gain_db": 0.0,
+   "snr_after_gain_db": null
+  },
+  "pts_discontinuities": [],
+  "av_offset_ms": {
+   "n": 20,
+   "min": -0.011,
+   "max": 0.063
+  }
+ },
+ "camera": {
+  "t0_unix": 1797051092.5494714,
+  "rate": 16000,
+  "payload_type": 97,
+  "rtpmap": "97 L16/16000/1",
+  "outages": [],
+  "connections": [
+   {
+    "k": 0,
+    "played": true,
+    "play_unix": 1797051094.1475253,
+    "first_send_unix": 1797051094.55233,
+    "closed_unix": 1797051114.7528274,
+    "start_sample": 32000,
+    "samples_sent": 323200,
+    "contiguous": true,
+    "sent_range": [
+     32000,
+     355200
+    ],
+    "differing_bytes": 0
+   },
+   {
+    "k": 1,
+    "played": true,
+    "play_unix": 1797051116.2916179,
+    "first_send_unix": 1797051116.552292,
+    "closed_unix": 1797051136.689339,
+    "start_sample": 384000,
+    "samples_sent": 321920,
+    "contiguous": true,
+    "sent_range": [
+     384000,
+     705920
+    ],
+    "differing_bytes": 0
+   }
+  ]
+ }
+}

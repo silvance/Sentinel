@@ -69,7 +69,9 @@ def test_real_recordings_review_drive_pictures_and_log(tmp_path: Path) -> None:
     # 1. The drive: every file as listed, nothing else, the same files Sentinel recorded as verified.
     code, doc = verify("drive", root)
     assert code == 0, doc["problems"]
-    assert doc["files"] == {p: s for p, s in verified.items() if not p.endswith("/SHA256SUMS.txt")}
+    # The chain-of-custody form is in no list on the drive; the verifier checks what it states instead.
+    assert doc["files"] == {p: s for p, s in verified.items()
+                            if not p.endswith("/SHA256SUMS.txt") and not p.startswith("Chain_of_Custody_")}
     manifest_rel = next(p for p in verified if p.endswith("Export_Manifest.json"))
     manifest = json.loads((root / manifest_rel).read_bytes())
     assert manifest["derivatives"], "the export made no MP4 video"

@@ -62,7 +62,7 @@ clock synchronised, to what, how far off) so an examiner can state how accurate 
 Baseline before changes: `pytest tests/unit tests/integration/test_recorder_faults.py
 tests/integration/test_unattended.py` → **68 passed**.
 
-Interpreter: `"C:\Users\silva\Documents\Proc 6 Build\.venv\Scripts\python.exe" -m pytest ... -q -p no:cacheprovider`
+Interpreter: `"<repository>\.venv\Scripts\python.exe" -m pytest ... -q -p no:cacheprovider`
 
 | # | Command (from worktree root) | Result |
 |---|---|---|

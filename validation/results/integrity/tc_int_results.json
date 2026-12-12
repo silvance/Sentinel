@@ -1,0 +1,1087 @@
+{
+  "environment": {
+    "date_utc": "2026-12-12T02:39:34Z",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "sqlite_library": "3.50.4",
+    "openssl": "OpenSSL 3.0.18 30 Sep 2025",
+    "repo_commit": "4613bb5bc63fdf08144a1000afccf2f0e14ca863",
+    "tools": {
+      "ffmpeg_path": {
+        "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+        "where": "PATH"
+      },
+      "ffprobe_path": {
+        "version": "ffprobe version 9.0.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+        "where": "PATH"
+      },
+      "ffmpeg_bundled": {
+        "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      },
+      "ffprobe_bundled": {
+        "version": "ffprobe version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      }
+    },
+    "pwsh": "7.6.11"
+  },
+  "cases": [
+    {
+      "id": "TC-INT-01",
+      "assertion": "Get-FileHash and certutil give FIPS 180-4 known answers",
+      "results": [
+        {
+          "message_len": 3,
+          "expected": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "get_filehash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "certutil": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "ok": true
+        },
+        {
+          "message_len": 56,
+          "expected": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+          "get_filehash": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+          "certutil": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+          "ok": true
+        },
+        {
+          "message_len": 0,
+          "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "get_filehash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "certutil": null,
+          "ok": true
+        }
+      ],
+      "certutil_empty_file": "certutil failed on an empty file: CertUtil: -hashfile command FAILED: 0x800703ee (WIN32: 1006 ERROR_FILE_INVALID)\nCertUtil: The volume for a file has been",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-INT-02",
+      "assertion": "sentinel.hashing.sha256_file equals Windows at chunk edges",
+      "chunk_bytes": 4194304,
+      "results": [
+        {
+          "bytes": 0,
+          "sentinel": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "get_filehash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "certutil": null,
+          "ok": true
+        },
+        {
+          "bytes": 1,
+          "sentinel": "04b8d34e20e604cadb04b9db8f6778c35f45a2d2a3335ea517dafe8c9cd9b06e",
+          "get_filehash": "04b8d34e20e604cadb04b9db8f6778c35f45a2d2a3335ea517dafe8c9cd9b06e",
+          "certutil": "04b8d34e20e604cadb04b9db8f6778c35f45a2d2a3335ea517dafe8c9cd9b06e",
+          "ok": true
+        },
+        {
+          "bytes": 4194303,
+          "sentinel": "94b603514e5d3706e73980a9fcdc9f5cfab9a9b17131b913f5e878d6e92cd99e",
+          "get_filehash": "94b603514e5d3706e73980a9fcdc9f5cfab9a9b17131b913f5e878d6e92cd99e",
+          "certutil": "94b603514e5d3706e73980a9fcdc9f5cfab9a9b17131b913f5e878d6e92cd99e",
+          "ok": true
+        },
+        {
+          "bytes": 4194304,
+          "sentinel": "77fd2ab73cb25997b82d2d5d3e5f2630e451d19dbdf95f68c067c702ba9d5ff4",
+          "get_filehash": "77fd2ab73cb25997b82d2d5d3e5f2630e451d19dbdf95f68c067c702ba9d5ff4",
+          "certutil": "77fd2ab73cb25997b82d2d5d3e5f2630e451d19dbdf95f68c067c702ba9d5ff4",
+          "ok": true
+        },
+        {
+          "bytes": 4194305,
+          "sentinel": "fbdcec8992810e1697a13c818b703fd8c53c58a0a9518ebb4fb7ff003e730014",
+          "get_filehash": "fbdcec8992810e1697a13c818b703fd8c53c58a0a9518ebb4fb7ff003e730014",
+          "certutil": "fbdcec8992810e1697a13c818b703fd8c53c58a0a9518ebb4fb7ff003e730014",
+          "ok": true
+        },
+        {
+          "bytes": 12582919,
+          "sentinel": "1f216723f3781dd31d6c56095916031d0bd17e0b6a975a03c4258dfbc5509871",
+          "get_filehash": "1f216723f3781dd31d6c56095916031d0bd17e0b6a975a03c4258dfbc5509871",
+          "certutil": "1f216723f3781dd31d6c56095916031d0bd17e0b6a975a03c4258dfbc5509871",
+          "ok": true
+        }
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-INT-03",
+      "assertion": "logged SHA-256 of 100 % of sealed files = Get-FileHash = certutil",
+      "files": 16,
+      "matching": 16,
+      "results": [
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000000.ts",
+          "kind": "recording",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "certutil": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000000.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "52fa896fa72dd1166d9c2d07b6a61c678ce70128f8b06fa57116d1869061a53f",
+          "get_filehash": "52fa896fa72dd1166d9c2d07b6a61c678ce70128f8b06fa57116d1869061a53f",
+          "certutil": "52fa896fa72dd1166d9c2d07b6a61c678ce70128f8b06fa57116d1869061a53f",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000001.ts",
+          "kind": "recording",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "certutil": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000001.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "e2178713616e26da234755744e754359a9c153abc148ac2924308385f510b729",
+          "get_filehash": "e2178713616e26da234755744e754359a9c153abc148ac2924308385f510b729",
+          "certutil": "e2178713616e26da234755744e754359a9c153abc148ac2924308385f510b729",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000002.ts",
+          "kind": "recording",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "certutil": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000002.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "37055c760ebc06476191fc1e2612c1616dcf657933ec4f1a898d7f3fe65116f8",
+          "get_filehash": "37055c760ebc06476191fc1e2612c1616dcf657933ec4f1a898d7f3fe65116f8",
+          "certutil": "37055c760ebc06476191fc1e2612c1616dcf657933ec4f1a898d7f3fe65116f8",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000003.ts",
+          "kind": "recording",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "certutil": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023307Z-d210596c/seg_000003.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "2ce3821bcff7c2efc9fd4cd262f2603509c29a48011f75617c6faf015de54773",
+          "get_filehash": "2ce3821bcff7c2efc9fd4cd262f2603509c29a48011f75617c6faf015de54773",
+          "certutil": "2ce3821bcff7c2efc9fd4cd262f2603509c29a48011f75617c6faf015de54773",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000000.ts",
+          "kind": "recording",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "certutil": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000000.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "99e5bb9df35ce0c59c74e5b7589bf31c3b5a5c6f68b337390a65a73a0ab04927",
+          "get_filehash": "99e5bb9df35ce0c59c74e5b7589bf31c3b5a5c6f68b337390a65a73a0ab04927",
+          "certutil": "99e5bb9df35ce0c59c74e5b7589bf31c3b5a5c6f68b337390a65a73a0ab04927",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000001.ts",
+          "kind": "recording",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "certutil": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000001.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "faf4e76fce4040df77645d5b00ca1cd4d6d2ceb2dcaa74f09ce20843f4ee1532",
+          "get_filehash": "faf4e76fce4040df77645d5b00ca1cd4d6d2ceb2dcaa74f09ce20843f4ee1532",
+          "certutil": "faf4e76fce4040df77645d5b00ca1cd4d6d2ceb2dcaa74f09ce20843f4ee1532",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000002.ts",
+          "kind": "recording",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "certutil": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000002.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "df952b366c86ec8fd91c0394ea322d0f5365bcf1442c3bf07232950212cabee8",
+          "get_filehash": "df952b366c86ec8fd91c0394ea322d0f5365bcf1442c3bf07232950212cabee8",
+          "certutil": "df952b366c86ec8fd91c0394ea322d0f5365bcf1442c3bf07232950212cabee8",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000003.ts",
+          "kind": "recording",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "certutil": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "size_ok": true,
+          "ok": true
+        },
+        {
+          "file": "spool/CAM01/20261212T023316Z-f38f7a91/seg_000003.framehash.txt",
+          "kind": "per-picture list",
+          "logged": "56856fa174726e37b720e20ae5ba9ee7cacda3ddfd7bce84982dac8a05c717b5",
+          "get_filehash": "56856fa174726e37b720e20ae5ba9ee7cacda3ddfd7bce84982dac8a05c717b5",
+          "certutil": "56856fa174726e37b720e20ae5ba9ee7cacda3ddfd7bce84982dac8a05c717b5",
+          "size_ok": true,
+          "ok": true
+        }
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-INT-04",
+      "assertion": "logged SHA-256 of 100 % of verified archive copies and export items = Get-FileHash",
+      "files": 40,
+      "matching": 40,
+      "results": [
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023308Z_023311Z_30e8f126.ts",
+          "kind": "archive copy",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts",
+          "kind": "archive copy",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023313Z_023315Z_354bb59f.ts",
+          "kind": "archive copy",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023315Z_023315Z_cce48823.ts",
+          "kind": "archive copy",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023317Z_023319Z_68f02b7c.ts",
+          "kind": "archive copy",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023319Z_023321Z_f5eb568e.ts",
+          "kind": "archive copy",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023321Z_023323Z_6e63737c.ts",
+          "kind": "archive copy",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/2026-12-12/023323Z_023324Z_785f5320.ts",
+          "kind": "archive copy",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023308Z_023311Z_30e8f126.framehash.txt",
+          "kind": "archive copy",
+          "logged": "52fa896fa72dd1166d9c2d07b6a61c678ce70128f8b06fa57116d1869061a53f",
+          "get_filehash": "52fa896fa72dd1166d9c2d07b6a61c678ce70128f8b06fa57116d1869061a53f",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023311Z_023313Z_291794f7.framehash.txt",
+          "kind": "archive copy",
+          "logged": "e2178713616e26da234755744e754359a9c153abc148ac2924308385f510b729",
+          "get_filehash": "e2178713616e26da234755744e754359a9c153abc148ac2924308385f510b729",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023313Z_023315Z_354bb59f.framehash.txt",
+          "kind": "archive copy",
+          "logged": "37055c760ebc06476191fc1e2612c1616dcf657933ec4f1a898d7f3fe65116f8",
+          "get_filehash": "37055c760ebc06476191fc1e2612c1616dcf657933ec4f1a898d7f3fe65116f8",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023315Z_023315Z_cce48823.framehash.txt",
+          "kind": "archive copy",
+          "logged": "2ce3821bcff7c2efc9fd4cd262f2603509c29a48011f75617c6faf015de54773",
+          "get_filehash": "2ce3821bcff7c2efc9fd4cd262f2603509c29a48011f75617c6faf015de54773",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023317Z_023319Z_68f02b7c.framehash.txt",
+          "kind": "archive copy",
+          "logged": "99e5bb9df35ce0c59c74e5b7589bf31c3b5a5c6f68b337390a65a73a0ab04927",
+          "get_filehash": "99e5bb9df35ce0c59c74e5b7589bf31c3b5a5c6f68b337390a65a73a0ab04927",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023319Z_023321Z_f5eb568e.framehash.txt",
+          "kind": "archive copy",
+          "logged": "faf4e76fce4040df77645d5b00ca1cd4d6d2ceb2dcaa74f09ce20843f4ee1532",
+          "get_filehash": "faf4e76fce4040df77645d5b00ca1cd4d6d2ceb2dcaa74f09ce20843f4ee1532",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023321Z_023323Z_6e63737c.framehash.txt",
+          "kind": "archive copy",
+          "logged": "df952b366c86ec8fd91c0394ea322d0f5365bcf1442c3bf07232950212cabee8",
+          "get_filehash": "df952b366c86ec8fd91c0394ea322d0f5365bcf1442c3bf07232950212cabee8",
+          "ok": true
+        },
+        {
+          "file": "archive_A/Sentinel/CAM01/Fingerprints/2026-12-12/023323Z_023324Z_785f5320.framehash.txt",
+          "kind": "archive copy",
+          "logged": "56856fa174726e37b720e20ae5ba9ee7cacda3ddfd7bce84982dac8a05c717b5",
+          "get_filehash": "56856fa174726e37b720e20ae5ba9ee7cacda3ddfd7bce84982dac8a05c717b5",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000000.ts",
+          "kind": "review export item",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000000.framehash.txt",
+          "kind": "review export item",
+          "logged": "52fa896fa72dd1166d9c2d07b6a61c678ce70128f8b06fa57116d1869061a53f",
+          "get_filehash": "52fa896fa72dd1166d9c2d07b6a61c678ce70128f8b06fa57116d1869061a53f",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000001.ts",
+          "kind": "review export item",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000001.framehash.txt",
+          "kind": "review export item",
+          "logged": "e2178713616e26da234755744e754359a9c153abc148ac2924308385f510b729",
+          "get_filehash": "e2178713616e26da234755744e754359a9c153abc148ac2924308385f510b729",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000002.ts",
+          "kind": "review export item",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000002.framehash.txt",
+          "kind": "review export item",
+          "logged": "37055c760ebc06476191fc1e2612c1616dcf657933ec4f1a898d7f3fe65116f8",
+          "get_filehash": "37055c760ebc06476191fc1e2612c1616dcf657933ec4f1a898d7f3fe65116f8",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000003.ts",
+          "kind": "review export item",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023307Z-d210596c/seg_000003.framehash.txt",
+          "kind": "review export item",
+          "logged": "2ce3821bcff7c2efc9fd4cd262f2603509c29a48011f75617c6faf015de54773",
+          "get_filehash": "2ce3821bcff7c2efc9fd4cd262f2603509c29a48011f75617c6faf015de54773",
+          "ok": true
+        },
+        {
+          "file": "review/Recordings/2026-12-12/023309-023316_UTC.mp4",
+          "kind": "review export item",
+          "logged": "d0d55040d14d6ef0c44518a7fb0551f3282a7570fa3ab2ed6e36f4876c36a9a1",
+          "get_filehash": "d0d55040d14d6ef0c44518a7fb0551f3282a7570fa3ab2ed6e36f4876c36a9a1",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000000.ts",
+          "kind": "review export item",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000000.framehash.txt",
+          "kind": "review export item",
+          "logged": "99e5bb9df35ce0c59c74e5b7589bf31c3b5a5c6f68b337390a65a73a0ab04927",
+          "get_filehash": "99e5bb9df35ce0c59c74e5b7589bf31c3b5a5c6f68b337390a65a73a0ab04927",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000001.ts",
+          "kind": "review export item",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000001.framehash.txt",
+          "kind": "review export item",
+          "logged": "faf4e76fce4040df77645d5b00ca1cd4d6d2ceb2dcaa74f09ce20843f4ee1532",
+          "get_filehash": "faf4e76fce4040df77645d5b00ca1cd4d6d2ceb2dcaa74f09ce20843f4ee1532",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000002.ts",
+          "kind": "review export item",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000002.framehash.txt",
+          "kind": "review export item",
+          "logged": "df952b366c86ec8fd91c0394ea322d0f5365bcf1442c3bf07232950212cabee8",
+          "get_filehash": "df952b366c86ec8fd91c0394ea322d0f5365bcf1442c3bf07232950212cabee8",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000003.ts",
+          "kind": "review export item",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "ok": true
+        },
+        {
+          "file": "review/Originals/CAM01/20261212T023316Z-f38f7a91/seg_000003.framehash.txt",
+          "kind": "review export item",
+          "logged": "56856fa174726e37b720e20ae5ba9ee7cacda3ddfd7bce84982dac8a05c717b5",
+          "get_filehash": "56856fa174726e37b720e20ae5ba9ee7cacda3ddfd7bce84982dac8a05c717b5",
+          "ok": true
+        },
+        {
+          "file": "review/Recordings/2026-12-12/023318-023325_UTC.mp4",
+          "kind": "review export item",
+          "logged": "6a6b4defc99a9970e9ce6f2d27028d5d187405eea11d60cbae50cfa9c281053d",
+          "get_filehash": "6a6b4defc99a9970e9ce6f2d27028d5d187405eea11d60cbae50cfa9c281053d",
+          "ok": true
+        },
+        {
+          "file": "review/README_FIRST.txt",
+          "kind": "review export item",
+          "logged": "f417ecd224d3c2ce9dd724d673e31f6bd608122af33d5e32fee93b47c7d21fa7",
+          "get_filehash": "f417ecd224d3c2ce9dd724d673e31f6bd608122af33d5e32fee93b47c7d21fa7",
+          "ok": true
+        },
+        {
+          "file": "review/Reports/Export_Summary_2026-12-12_023325_UTC_eb0c8e13.html",
+          "kind": "review export item",
+          "logged": "786f3b2fc060ac130cdbc5385c0d6643fb0238706f859ebbf50f8fc02374deec",
+          "get_filehash": "786f3b2fc060ac130cdbc5385c0d6643fb0238706f859ebbf50f8fc02374deec",
+          "ok": true
+        },
+        {
+          "file": "review/Manifests/Export_2026-12-12_023325_UTC_eb0c8e13/Export_Manifest.csv",
+          "kind": "review export item",
+          "logged": "5abf5d1e4e4890f7813e0b256a59e0750cb71a5716bdae7cc9c8e977fef2fff3",
+          "get_filehash": "5abf5d1e4e4890f7813e0b256a59e0750cb71a5716bdae7cc9c8e977fef2fff3",
+          "ok": true
+        },
+        {
+          "file": "review/Manifests/Export_2026-12-12_023325_UTC_eb0c8e13/Export_Manifest.json",
+          "kind": "review export item",
+          "logged": "9dcb2ea0e9444d0f7d9321ccd9387f6e296677d70c88b17b79c9910258f46f6a",
+          "get_filehash": "9dcb2ea0e9444d0f7d9321ccd9387f6e296677d70c88b17b79c9910258f46f6a",
+          "ok": true
+        },
+        {
+          "file": "review/Manifests/Export_2026-12-12_023325_UTC_eb0c8e13/SHA256SUMS.txt",
+          "kind": "review export item",
+          "logged": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+          "get_filehash": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+          "ok": true
+        },
+        {
+          "file": "review/Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+          "kind": "review export item",
+          "logged": "77bc3a3e9be813a088c7244443a81bb59c4ce7cb6351eeabe1daeb8aff5dc64e",
+          "get_filehash": "77bc3a3e9be813a088c7244443a81bb59c4ce7cb6351eeabe1daeb8aff5dc64e",
+          "ok": true
+        }
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-INT-05",
+      "assertion": "a one-bit change is detected in 100 % of cases",
+      "changes": 64,
+      "detected": 64,
+      "results": [
+        {
+          "file": "f00_bit0_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "f61bc518fffb5276f3cbbdf84256987fb4e5ebdf0ad72953c460312c3c27554f",
+          "certutil": "f61bc518fffb5276f3cbbdf84256987fb4e5ebdf0ad72953c460312c3c27554f",
+          "detected": true
+        },
+        {
+          "file": "f00_bit1_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "4345b2f26a481ce7466865aa5d0d3136a788d47b8c00947c312bfd8c551a00fc",
+          "certutil": "4345b2f26a481ce7466865aa5d0d3136a788d47b8c00947c312bfd8c551a00fc",
+          "detected": true
+        },
+        {
+          "file": "f00_bit2_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "0f93af3379ecbcf35a40f296700591067b77e9fec1ea4d9c1bc6ca508f17a76f",
+          "certutil": "0f93af3379ecbcf35a40f296700591067b77e9fec1ea4d9c1bc6ca508f17a76f",
+          "detected": true
+        },
+        {
+          "file": "f00_bit3_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "996e2a91c22a71df65dc996f240a33f1a0af61c20ac07b9fc84b20492da3f0f8",
+          "certutil": "996e2a91c22a71df65dc996f240a33f1a0af61c20ac07b9fc84b20492da3f0f8",
+          "detected": true
+        },
+        {
+          "file": "f00_bit4_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "6f2e32eb2ae2dc97f4e687530255bdccc253eeb736399f25f036cd4a6197eb2a",
+          "certutil": "6f2e32eb2ae2dc97f4e687530255bdccc253eeb736399f25f036cd4a6197eb2a",
+          "detected": true
+        },
+        {
+          "file": "f00_bit5_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "16f083fb864972ec056a8351bf58ed52f91bdff234b8da33a2f635920fc820b7",
+          "certutil": "16f083fb864972ec056a8351bf58ed52f91bdff234b8da33a2f635920fc820b7",
+          "detected": true
+        },
+        {
+          "file": "f00_bit6_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "c1090fdab6ebc011a8dd3cc65cd58d6500955c8c3948a562e453b26b44ba0316",
+          "certutil": "c1090fdab6ebc011a8dd3cc65cd58d6500955c8c3948a562e453b26b44ba0316",
+          "detected": true
+        },
+        {
+          "file": "f00_bit7_seg_000000.ts",
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "4d547a54679e2fd85944023afa848e0d79c40a5fca5fc06e6c3c27a7dc7862f7",
+          "certutil": "4d547a54679e2fd85944023afa848e0d79c40a5fca5fc06e6c3c27a7dc7862f7",
+          "detected": true
+        },
+        {
+          "file": "f02_bit0_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "765ca8291ab9fbab768f6b8ebb3ae09514e4fa1afac2d623de4c8e029bdcf965",
+          "certutil": "765ca8291ab9fbab768f6b8ebb3ae09514e4fa1afac2d623de4c8e029bdcf965",
+          "detected": true
+        },
+        {
+          "file": "f02_bit1_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "08ae94acfcc1ea0b3365e38e0c730a9237b2b90e8605aa5aa058c93a2be3eb37",
+          "certutil": "08ae94acfcc1ea0b3365e38e0c730a9237b2b90e8605aa5aa058c93a2be3eb37",
+          "detected": true
+        },
+        {
+          "file": "f02_bit2_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "63bf9499a145d93533a26d40a60e0b5aa8ace2c9668d732079186bee6b66d1c6",
+          "certutil": "63bf9499a145d93533a26d40a60e0b5aa8ace2c9668d732079186bee6b66d1c6",
+          "detected": true
+        },
+        {
+          "file": "f02_bit3_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "ce2311417c100c61345163ae6160acca68dd031a2049a899bf5f12c8fe3f5043",
+          "certutil": "ce2311417c100c61345163ae6160acca68dd031a2049a899bf5f12c8fe3f5043",
+          "detected": true
+        },
+        {
+          "file": "f02_bit4_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "c22d723aa60b2ce6bc94308af8673f3cccbcb8d610d7a2b8fe4baaa1ca18b2ad",
+          "certutil": "c22d723aa60b2ce6bc94308af8673f3cccbcb8d610d7a2b8fe4baaa1ca18b2ad",
+          "detected": true
+        },
+        {
+          "file": "f02_bit5_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "014bef50740ee54b44f0dacc7e9787840d67ed589cadb60542b2e134b2025d58",
+          "certutil": "014bef50740ee54b44f0dacc7e9787840d67ed589cadb60542b2e134b2025d58",
+          "detected": true
+        },
+        {
+          "file": "f02_bit6_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "94538b2d7f06a3856f83d34da4aa8f5527df90c8072271531cbbd15f80b9a758",
+          "certutil": "94538b2d7f06a3856f83d34da4aa8f5527df90c8072271531cbbd15f80b9a758",
+          "detected": true
+        },
+        {
+          "file": "f02_bit7_seg_000001.ts",
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "52ff461def9e7a474d68b963c59e1d9755de727bd855837090c8edc9fa9bae62",
+          "certutil": "52ff461def9e7a474d68b963c59e1d9755de727bd855837090c8edc9fa9bae62",
+          "detected": true
+        },
+        {
+          "file": "f04_bit0_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "76358a4b0abdacc9d09515301b89ecbca29d1f3801c47c80fee7843ab894be7d",
+          "certutil": "76358a4b0abdacc9d09515301b89ecbca29d1f3801c47c80fee7843ab894be7d",
+          "detected": true
+        },
+        {
+          "file": "f04_bit1_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "1c5da2a995d152cffe89eb7ed65fc27fec78d8f84be4c2d84918f48a07a04988",
+          "certutil": "1c5da2a995d152cffe89eb7ed65fc27fec78d8f84be4c2d84918f48a07a04988",
+          "detected": true
+        },
+        {
+          "file": "f04_bit2_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "9b3343736207ceb1c39aedcbbb6603688646b888f12ae521d97f0b3eea50fab8",
+          "certutil": "9b3343736207ceb1c39aedcbbb6603688646b888f12ae521d97f0b3eea50fab8",
+          "detected": true
+        },
+        {
+          "file": "f04_bit3_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "b6a1ad46b7a93b57e9832d017702d02afd92a2c86d66e2c2dc17d76a1808499d",
+          "certutil": "b6a1ad46b7a93b57e9832d017702d02afd92a2c86d66e2c2dc17d76a1808499d",
+          "detected": true
+        },
+        {
+          "file": "f04_bit4_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "3e265a4b05b86121eac7f4d7d128a36296823464ec524564e02f469fc0cc6a88",
+          "certutil": "3e265a4b05b86121eac7f4d7d128a36296823464ec524564e02f469fc0cc6a88",
+          "detected": true
+        },
+        {
+          "file": "f04_bit5_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "4a4fc463273bc31736935cb91e5b04d30db421662d9a8b6a3463bb6f510021c0",
+          "certutil": "4a4fc463273bc31736935cb91e5b04d30db421662d9a8b6a3463bb6f510021c0",
+          "detected": true
+        },
+        {
+          "file": "f04_bit6_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "93d7461fe4ad2977bac9aacdcb93a7ba30124829f992c6ba2e58e59ad686ba96",
+          "certutil": "93d7461fe4ad2977bac9aacdcb93a7ba30124829f992c6ba2e58e59ad686ba96",
+          "detected": true
+        },
+        {
+          "file": "f04_bit7_seg_000002.ts",
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "8e2c3f5297a831097b379a2fbdcc164382ab6dc36b0795d36a9d7d6528838a18",
+          "certutil": "8e2c3f5297a831097b379a2fbdcc164382ab6dc36b0795d36a9d7d6528838a18",
+          "detected": true
+        },
+        {
+          "file": "f06_bit0_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "576b4f119885826fa5a07719a608cb18e95b7a5bca474e6fc946a7b42a07b96d",
+          "certutil": "576b4f119885826fa5a07719a608cb18e95b7a5bca474e6fc946a7b42a07b96d",
+          "detected": true
+        },
+        {
+          "file": "f06_bit1_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "79485bcc12c4343b05ec2a9069749e87813c929c6503f2a65ce3035d198868ba",
+          "certutil": "79485bcc12c4343b05ec2a9069749e87813c929c6503f2a65ce3035d198868ba",
+          "detected": true
+        },
+        {
+          "file": "f06_bit2_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "6ecb117c0252055bb7a7a3a76c65e94c0d16b59844708cf67de711d30dbc9e47",
+          "certutil": "6ecb117c0252055bb7a7a3a76c65e94c0d16b59844708cf67de711d30dbc9e47",
+          "detected": true
+        },
+        {
+          "file": "f06_bit3_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "09e13457a3156afd70c81ff3a32581e7fd9770b163c78203b91a016bd128749e",
+          "certutil": "09e13457a3156afd70c81ff3a32581e7fd9770b163c78203b91a016bd128749e",
+          "detected": true
+        },
+        {
+          "file": "f06_bit4_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "ccd31ffa6a68762bf5bfd56bc4d1061f96d84d460f2a11e23bfa683795067108",
+          "certutil": "ccd31ffa6a68762bf5bfd56bc4d1061f96d84d460f2a11e23bfa683795067108",
+          "detected": true
+        },
+        {
+          "file": "f06_bit5_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "6866ea273751d08b95b9c57739904f0a1f977b7e74cd10cc1f45a2e379b4d3a7",
+          "certutil": "6866ea273751d08b95b9c57739904f0a1f977b7e74cd10cc1f45a2e379b4d3a7",
+          "detected": true
+        },
+        {
+          "file": "f06_bit6_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "4f515ea7408ef50fef2aee698c10f366b3b5eb27b943826ed56c4e10f428f74e",
+          "certutil": "4f515ea7408ef50fef2aee698c10f366b3b5eb27b943826ed56c4e10f428f74e",
+          "detected": true
+        },
+        {
+          "file": "f06_bit7_seg_000003.ts",
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "f3709dfef8fdbdd6ca7f4eb419bec710d553f3039fa27529b5aba0f7fb8e44a0",
+          "certutil": "f3709dfef8fdbdd6ca7f4eb419bec710d553f3039fa27529b5aba0f7fb8e44a0",
+          "detected": true
+        },
+        {
+          "file": "f08_bit0_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "a762a3d171d52b8e922ffe4a49ba82f749b2801cb1f0cf4058c76f71cb47ad07",
+          "certutil": "a762a3d171d52b8e922ffe4a49ba82f749b2801cb1f0cf4058c76f71cb47ad07",
+          "detected": true
+        },
+        {
+          "file": "f08_bit1_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "7a4344af9b43386a995700a66e704011c75b78fe2c5077e806c09a2cc6874f7d",
+          "certutil": "7a4344af9b43386a995700a66e704011c75b78fe2c5077e806c09a2cc6874f7d",
+          "detected": true
+        },
+        {
+          "file": "f08_bit2_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "f33b3f40998c7d7af75f9d9a771f5730a55aa1cfd9adf8c12bfe1a0555e221a3",
+          "certutil": "f33b3f40998c7d7af75f9d9a771f5730a55aa1cfd9adf8c12bfe1a0555e221a3",
+          "detected": true
+        },
+        {
+          "file": "f08_bit3_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "eb2924295fd2769995064b487bd2ddc7bc3af9fd2df2b8fbc6759dc3b1b7f44e",
+          "certutil": "eb2924295fd2769995064b487bd2ddc7bc3af9fd2df2b8fbc6759dc3b1b7f44e",
+          "detected": true
+        },
+        {
+          "file": "f08_bit4_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "5898c0666b75ef0dc4656fb15a871819194ddf07285353f22b8a07771a1cb7be",
+          "certutil": "5898c0666b75ef0dc4656fb15a871819194ddf07285353f22b8a07771a1cb7be",
+          "detected": true
+        },
+        {
+          "file": "f08_bit5_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "92c8c582e8d73a7e0e96d263eadfd41aed17ad315cf246c255ba479c5d17f012",
+          "certutil": "92c8c582e8d73a7e0e96d263eadfd41aed17ad315cf246c255ba479c5d17f012",
+          "detected": true
+        },
+        {
+          "file": "f08_bit6_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "100bca1ae86199097b96fb7387db78c9285f661e0822587de2d3f291091f7b19",
+          "certutil": "100bca1ae86199097b96fb7387db78c9285f661e0822587de2d3f291091f7b19",
+          "detected": true
+        },
+        {
+          "file": "f08_bit7_seg_000000.ts",
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "0a33af450f453dc66e2e1f72516d0b7b06bca8a7e4c512dea27d60fb3d866e81",
+          "certutil": "0a33af450f453dc66e2e1f72516d0b7b06bca8a7e4c512dea27d60fb3d866e81",
+          "detected": true
+        },
+        {
+          "file": "f10_bit0_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "b02e9813dd40ca2949dd4696777e338cd040d8dfe8ef09d41d709f978e841073",
+          "certutil": "b02e9813dd40ca2949dd4696777e338cd040d8dfe8ef09d41d709f978e841073",
+          "detected": true
+        },
+        {
+          "file": "f10_bit1_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "120d4afa45388f5af206e90b57901f193df754ce69e119ac5b52b41ff12f24e2",
+          "certutil": "120d4afa45388f5af206e90b57901f193df754ce69e119ac5b52b41ff12f24e2",
+          "detected": true
+        },
+        {
+          "file": "f10_bit2_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "f60d1e3621dcedb0c8a911cfda009fe24c4d6d64739633397982c5c4fd30adf4",
+          "certutil": "f60d1e3621dcedb0c8a911cfda009fe24c4d6d64739633397982c5c4fd30adf4",
+          "detected": true
+        },
+        {
+          "file": "f10_bit3_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "876365a7cf95e27059ff9d9e78b29197272dbb5833329d0b1c77aa538483f1a1",
+          "certutil": "876365a7cf95e27059ff9d9e78b29197272dbb5833329d0b1c77aa538483f1a1",
+          "detected": true
+        },
+        {
+          "file": "f10_bit4_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "51b708e9559089bd1ed26c2f5fe2a0c486f3b520926e0a6ceac28c3b941f6701",
+          "certutil": "51b708e9559089bd1ed26c2f5fe2a0c486f3b520926e0a6ceac28c3b941f6701",
+          "detected": true
+        },
+        {
+          "file": "f10_bit5_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "1f3c143ea201bf6f0ceed7baab8c15e2efebc673dc6fc1975177fda4064765f6",
+          "certutil": "1f3c143ea201bf6f0ceed7baab8c15e2efebc673dc6fc1975177fda4064765f6",
+          "detected": true
+        },
+        {
+          "file": "f10_bit6_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "0968f8f9b7f712e906d907e4d7bdca676b8dacdd8ec79d8e76b02961eb87c6fa",
+          "certutil": "0968f8f9b7f712e906d907e4d7bdca676b8dacdd8ec79d8e76b02961eb87c6fa",
+          "detected": true
+        },
+        {
+          "file": "f10_bit7_seg_000001.ts",
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "33a92b2d2480fdf1f703c7fbb44c82c49b9a32b57d1cea671ed6e42543779452",
+          "certutil": "33a92b2d2480fdf1f703c7fbb44c82c49b9a32b57d1cea671ed6e42543779452",
+          "detected": true
+        },
+        {
+          "file": "f12_bit0_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "e793d277ee750362ac927c00928a25aa48da4dcf82addca46d1dbe9a6213ada1",
+          "certutil": "e793d277ee750362ac927c00928a25aa48da4dcf82addca46d1dbe9a6213ada1",
+          "detected": true
+        },
+        {
+          "file": "f12_bit1_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "1d05773344a06191ce1553b0a5ed97e7ed8683aed5d95f907307f75795520c97",
+          "certutil": "1d05773344a06191ce1553b0a5ed97e7ed8683aed5d95f907307f75795520c97",
+          "detected": true
+        },
+        {
+          "file": "f12_bit2_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "d4e566d3f7f8db5b4a51b908386ae350425a252e2bca972d79609d487b12a0a4",
+          "certutil": "d4e566d3f7f8db5b4a51b908386ae350425a252e2bca972d79609d487b12a0a4",
+          "detected": true
+        },
+        {
+          "file": "f12_bit3_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "4548df93e6167970fba9ff838a31c231ea7a19001ba1a5e417bf07bef3226196",
+          "certutil": "4548df93e6167970fba9ff838a31c231ea7a19001ba1a5e417bf07bef3226196",
+          "detected": true
+        },
+        {
+          "file": "f12_bit4_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "d46135a1287e746ab8d2e59d271d60cff17722db61d54b39250297ee7f698e74",
+          "certutil": "d46135a1287e746ab8d2e59d271d60cff17722db61d54b39250297ee7f698e74",
+          "detected": true
+        },
+        {
+          "file": "f12_bit5_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "b5fc789a856fa20805dc200c49814c054cf54abc68032cdac97e119501c5fd86",
+          "certutil": "b5fc789a856fa20805dc200c49814c054cf54abc68032cdac97e119501c5fd86",
+          "detected": true
+        },
+        {
+          "file": "f12_bit6_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "68d73ec38ec5c363ab3fcd6583c2116c33bf1f01fa34b2774b5ecdabb0ccd3b3",
+          "certutil": "68d73ec38ec5c363ab3fcd6583c2116c33bf1f01fa34b2774b5ecdabb0ccd3b3",
+          "detected": true
+        },
+        {
+          "file": "f12_bit7_seg_000002.ts",
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "d8dfe7e5479a4afa1449a65705a8df65d6f56a578120edec99ff271526a4331a",
+          "certutil": "d8dfe7e5479a4afa1449a65705a8df65d6f56a578120edec99ff271526a4331a",
+          "detected": true
+        },
+        {
+          "file": "f14_bit0_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "cfcbf5bfe0c3bd75e75e8c0e3c73747036dd3851ba2cd6e8251247acfc9bcdef",
+          "certutil": "cfcbf5bfe0c3bd75e75e8c0e3c73747036dd3851ba2cd6e8251247acfc9bcdef",
+          "detected": true
+        },
+        {
+          "file": "f14_bit1_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "f07ed318a7628705a613b6e921d370e492a8be618c6bfe75602d18048220cf35",
+          "certutil": "f07ed318a7628705a613b6e921d370e492a8be618c6bfe75602d18048220cf35",
+          "detected": true
+        },
+        {
+          "file": "f14_bit2_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "aa99d04c55abf9c54819472c8a25ac982f9d6788cc34e35b7cc2850475d6b7ac",
+          "certutil": "aa99d04c55abf9c54819472c8a25ac982f9d6788cc34e35b7cc2850475d6b7ac",
+          "detected": true
+        },
+        {
+          "file": "f14_bit3_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "43e1583b9bc4da9001747052b3e2129eee9c4e586aae100ea79196c97524c702",
+          "certutil": "43e1583b9bc4da9001747052b3e2129eee9c4e586aae100ea79196c97524c702",
+          "detected": true
+        },
+        {
+          "file": "f14_bit4_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "c5a8f1e3d99a6b9e1a218c70859cdc187854a2197857c6033768a02159d63ee4",
+          "certutil": "c5a8f1e3d99a6b9e1a218c70859cdc187854a2197857c6033768a02159d63ee4",
+          "detected": true
+        },
+        {
+          "file": "f14_bit5_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "e1ab4fa712e888b8dc403f43571c0a2490570502f94fb78744b4f1a372cdca33",
+          "certutil": "e1ab4fa712e888b8dc403f43571c0a2490570502f94fb78744b4f1a372cdca33",
+          "detected": true
+        },
+        {
+          "file": "f14_bit6_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "55fa92cfe60edf8703ea8d401ba0ab0483c565ea71b50034195e651d667f5d30",
+          "certutil": "55fa92cfe60edf8703ea8d401ba0ab0483c565ea71b50034195e651d667f5d30",
+          "detected": true
+        },
+        {
+          "file": "f14_bit7_seg_000003.ts",
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "ba1aa5ca5a9adb3f525c547b36594bb63df2b631f3195b9488eaa744922d73c0",
+          "certutil": "ba1aa5ca5a9adb3f525c547b36594bb63df2b631f3195b9488eaa744922d73c0",
+          "detected": true
+        }
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-INT-06",
+      "assertion": "a same-size change is detected in 100 % of cases",
+      "changes": 8,
+      "detected": 8,
+      "all_sizes_unchanged": true,
+      "results": [
+        {
+          "file": "f00_same_seg_000000.ts",
+          "size_unchanged": true,
+          "logged": "f236a91704e9289cefe662f2a726a9ec32cb3f2a51ae4ffbe5b06c260246ac5e",
+          "get_filehash": "10844f62a53d53facfdb85d78e34785d2d0728ccab01481bf0f8d806b5a6a0b2",
+          "certutil": "10844f62a53d53facfdb85d78e34785d2d0728ccab01481bf0f8d806b5a6a0b2",
+          "detected": true
+        },
+        {
+          "file": "f02_same_seg_000001.ts",
+          "size_unchanged": true,
+          "logged": "4ba9d9506fc3013948cfa8d91e0b13712f95a393bc15f57f2064f4e433eca6e3",
+          "get_filehash": "54ba92287068243fe7584e160686585f358940210b242fa7e5ccd6925ec47ca9",
+          "certutil": "54ba92287068243fe7584e160686585f358940210b242fa7e5ccd6925ec47ca9",
+          "detected": true
+        },
+        {
+          "file": "f04_same_seg_000002.ts",
+          "size_unchanged": true,
+          "logged": "dbc7ff230758411d432890718683d3040a44fc3ea9ea5efcebdbe112f7a11a97",
+          "get_filehash": "74d0aee8973fce485f36418ae8719d7e3310c492dbc3bc6d9b79e9c29f9b9772",
+          "certutil": "74d0aee8973fce485f36418ae8719d7e3310c492dbc3bc6d9b79e9c29f9b9772",
+          "detected": true
+        },
+        {
+          "file": "f06_same_seg_000003.ts",
+          "size_unchanged": true,
+          "logged": "7254a84ee05953f0ad29c8181e2f8da2b01916f840c565d6e4ef51df89891960",
+          "get_filehash": "ff269bb913e1218408008b7756613a99cc6050b94ece6ca89c493eb0c7559e2d",
+          "certutil": "ff269bb913e1218408008b7756613a99cc6050b94ece6ca89c493eb0c7559e2d",
+          "detected": true
+        },
+        {
+          "file": "f08_same_seg_000000.ts",
+          "size_unchanged": true,
+          "logged": "0f7db8631058f54c66bc42e6d539dba51c327a3e4e0065463ff18502571dcd1b",
+          "get_filehash": "ad31f110ba66844bf40aaddb6894fea5e8127a212234fd0e5fcb95381dc115a9",
+          "certutil": "ad31f110ba66844bf40aaddb6894fea5e8127a212234fd0e5fcb95381dc115a9",
+          "detected": true
+        },
+        {
+          "file": "f10_same_seg_000001.ts",
+          "size_unchanged": true,
+          "logged": "d21fee56096e1517ae0935272a213761d8075431437259011b97337bd3b8e589",
+          "get_filehash": "6022ba48660805685f762d67d5fe02fad7c9b37e3ec1fbad47459148c059c86e",
+          "certutil": "6022ba48660805685f762d67d5fe02fad7c9b37e3ec1fbad47459148c059c86e",
+          "detected": true
+        },
+        {
+          "file": "f12_same_seg_000002.ts",
+          "size_unchanged": true,
+          "logged": "b458772cd42fa975afac1347db77f475435eaeab493c3b5c1ba752110ec9a91c",
+          "get_filehash": "ea3fe8b9b24877da2e17eac80d0dc1f5f779b99c108afb6efab95efd0563c2b2",
+          "certutil": "ea3fe8b9b24877da2e17eac80d0dc1f5f779b99c108afb6efab95efd0563c2b2",
+          "detected": true
+        },
+        {
+          "file": "f14_same_seg_000003.ts",
+          "size_unchanged": true,
+          "logged": "bbd93203e17b529816a45224596f84f3aa0b95e39c72827b0462cfc083dcbc9f",
+          "get_filehash": "215a5b04e5d8e9735542aeeade75d052f1f74ab9eba96478494fb23fee6e9ae1",
+          "certutil": "215a5b04e5d8e9735542aeeade75d052f1f74ab9eba96478494fb23fee6e9ae1",
+          "detected": true
+        }
+      ],
+      "verdict": "PASS"
+    }
+  ]
+}

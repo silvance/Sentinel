@@ -1,0 +1,163 @@
+{
+  "environment": {
+    "date_utc": "2026-12-12T04:43:51Z",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "sqlite_library": "3.50.4",
+    "openssl": "OpenSSL 3.0.18 30 Sep 2025",
+    "repo_commit": "396ef541b6f804e1297c0b6dfecde95962ca80db",
+    "tools": {
+      "ffmpeg_path": {
+        "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+        "where": "PATH"
+      },
+      "ffprobe_path": {
+        "version": "ffprobe version 9.0.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+        "where": "PATH"
+      },
+      "ffmpeg_bundled": {
+        "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      },
+      "ffprobe_bundled": {
+        "version": "ffprobe version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      }
+    },
+    "pwsh": "7.6.11"
+  },
+  "old_version": "0.3.28 (ecc67cb)",
+  "cases": [
+    {
+      "id": "TC-EXP-28",
+      "title": "0.3.28 drive whose index lags its files: genuine",
+      "index_software": {
+        "app_version": "0.3.28"
+      },
+      "index_copies": 0,
+      "sha256sums_lines": 0,
+      "verifier_drive": {
+        "result": "CONSISTENT",
+        "exit": 0,
+        "problems": [],
+        "not_checked": [],
+        "first_problem": null,
+        "first_position": null,
+        "problem_paths": []
+      },
+      "std_journal": {
+        "result": "not detected",
+        "journal_files": 26,
+        "differ": [],
+        "missing": [],
+        "unlisted": []
+      },
+      "sentinel_setaside_log_vs_drive": {
+        "exit": 0,
+        "result": "INTACT",
+        "findings": [],
+        "not_checked": [],
+        "heads_found_on_drive": 1
+      },
+      "verifier_setaside_log_vs_drive": {
+        "result": "CONSISTENT",
+        "exit": 0,
+        "problems": [],
+        "not_checked": [],
+        "first_problem": null,
+        "first_position": null,
+        "problem_paths": []
+      },
+      "sentinel_current_log_vs_drive": {
+        "exit": 2,
+        "result": "NOT CONFIRMED",
+        "findings": [],
+        "not_checked": [
+          "drive_not_compared"
+        ],
+        "heads_found_on_drive": 1
+      },
+      "verifier_current_log_vs_drive": {
+        "result": "NOT CONFIRMED",
+        "exit": 2,
+        "problems": [],
+        "not_checked": [
+          "drive_not_compared"
+        ],
+        "first_problem": null,
+        "first_position": null,
+        "problem_paths": []
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-29",
+      "title": "0.3.28 lagging drive: one bit changed in a journal-only copy",
+      "file": "Sentinel/CAM01/2026-12-12/025127Z_025129Z_6e13e5a1.ts",
+      "verifier_drive": {
+        "result": "ALTERED",
+        "exit": 1,
+        "problems": [
+          "file_altered"
+        ],
+        "not_checked": [],
+        "first_problem": null,
+        "first_position": null,
+        "problem_paths": [
+          "Sentinel/CAM01/2026-12-12/025127Z_025129Z_6e13e5a1.ts"
+        ]
+      },
+      "std_journal": {
+        "result": "detected",
+        "journal_files": 26,
+        "differ": [
+          "Sentinel/CAM01/2026-12-12/025127Z_025129Z_6e13e5a1.ts"
+        ],
+        "missing": [],
+        "unlisted": []
+      },
+      "setaside_log": {
+        "result": "detected",
+        "copies_in_log": 26,
+        "differ_or_missing": [
+          "Sentinel/CAM01/2026-12-12/025127Z_025129Z_6e13e5a1.ts"
+        ]
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-30",
+      "title": "0.3.28 lagging drive: copy changed and its journal line rewritten",
+      "file": "Sentinel/CAM01/2026-12-12/025127Z_025129Z_6e13e5a1.ts",
+      "verifier_drive": {
+        "result": "CONSISTENT",
+        "exit": 0,
+        "problems": [],
+        "not_checked": [],
+        "first_problem": null,
+        "first_position": null,
+        "problem_paths": []
+      },
+      "std_journal": {
+        "result": "not detected",
+        "journal_files": 26,
+        "differ": [],
+        "missing": [],
+        "unlisted": []
+      },
+      "setaside_log": {
+        "result": "detected",
+        "copies_in_log": 26,
+        "differ_or_missing": [
+          "Sentinel/CAM01/2026-12-12/025127Z_025129Z_6e13e5a1.ts"
+        ]
+      },
+      "verdict": "PASS",
+      "note": "PASS = the documented limit was observed for the drive alone; detection needs the log"
+    }
+  ]
+}

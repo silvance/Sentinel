@@ -1,0 +1,24 @@
+.......                                                                  [100%]
+=================================== PASSES ====================================
+________ test_a_row_left_pending_by_one_process_is_repaired_by_another ________
+------------------------------ Captured log call ------------------------------
+CRITICAL sentinel.db:db.py:541 could not write recording-log chain entry (segments update)
+Traceback (most recent call last):
+  File "<home>\Documents\Proc 6 Build\.claude\worktrees\agent-a8251bbda65e6c616\src\sentinel\db.py", line 563, in _chain_guard
+    fn()
+    ~~^^
+  File "<home>\Documents\Proc 6 Build\.claude\worktrees\agent-a8251bbda65e6c616\src\sentinel\db.py", line 603, in work
+    d = chain.record_change(c, t, now)
+  File "<home>\Documents\Proc 6 Build\.claude\worktrees\agent-a8251bbda65e6c616\tests\unit\test_ledgerchain_hardening_1211.py", line 57, in failing
+    raise sqlite3.OperationalError("disk I/O error (simulated)")
+sqlite3.OperationalError: disk I/O error (simulated)
+WARNING  sentinel.db:db.py:583 re-recorded 1 ledger row(s) whose chain entry had failed (protection gap)
+=========================== short test summary info ===========================
+PASSED tests/unit/test_ledgerchain_hardening_1211.py::test_a_row_left_pending_by_one_process_is_repaired_by_another
+PASSED tests/unit/test_ledgerchain_hardening_1211.py::test_an_entry_whose_kind_does_not_fit_its_table_is_altered
+PASSED tests/unit/test_ledgerchain_hardening_1211.py::test_an_entry_for_a_table_that_is_not_covered_is_altered
+PASSED tests/unit/test_ledgerchain_hardening_1211.py::test_a_row_entry_without_a_key_is_altered
+PASSED tests/unit/test_ledgerchain_hardening_1211.py::test_a_row_entry_with_other_members_than_the_covered_columns_is_altered
+PASSED tests/unit/test_ledgerchain_hardening_1211.py::test_a_structural_entry_without_data_is_altered
+PASSED tests/unit/test_ledgerchain_hardening_1211.py::test_json_true_and_false_are_not_the_numbers_one_and_zero
+7 passed in 0.42s

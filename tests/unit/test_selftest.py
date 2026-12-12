@@ -91,7 +91,7 @@ def test_the_recorder_writes_the_self_test_and_tool_hashes_into_the_log(tmp_path
 def test_a_failed_self_test_keeps_the_recorder_from_recording(tmp_path: Path, monkeypatch) -> None:
     cfg = make_config(tmp_path)
     monkeypatch.setattr(selftest, "known_answer_tests",
-                        lambda ff: [selftest.Check("sha256", False, "gave the wrong answer")])
+                        lambda ff, work=None: [selftest.Check("sha256", False, "gave the wrong answer")])
     svc = RecorderService(cfg)
     monkeypatch.setattr("sentinel.service.Finalizer", _Stop)
     from sentinel.service import EXIT_CONFIG
@@ -115,3 +115,16 @@ class _Stopped(Exception):
 class _Stop:
     def __init__(self, *a, **k) -> None:
         raise _Stopped
+
+
+def test_a_missing_temporary_folder_does_not_stop_the_recorder(tmp_path: Path, monkeypatch) -> None:
+    """Full suite 2026-12-11: with the system's temporary folder missing (a service account's can be), the
+    self-test failed and the recorder refused to record. It works in the recorder's own data folder."""
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "no-such-folder"))
+    assert not all(c.ok for c in selftest.known_answer_tests("ffmpeg"))          # as it failed in the suite
+    work = tmp_path / "data"
+    work.mkdir()
+    assert all(c.ok for c in selftest.known_answer_tests("ffmpeg", work))
+    assert list(work.iterdir()) == []                                            # nothing left behind

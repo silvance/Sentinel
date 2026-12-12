@@ -1,0 +1,29 @@
+X01: FLAGGED
+   versions: [{"app_version": "0.3.28", "ffmpeg_version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers", "first": "2026-12-12T04:47:13.045614Z", "last": "2026-12-12T04:47:40.067390Z", "n": 3, "known_defects": ["H-GAPRACE", "H-REBUILT", "H-PICTURES", "H-UNSIGNED", "H-NEWLOG", "H-SUMMARY", "H-VERIFY-LENIENT", "H-INDEX", "H-RETENTION-DOCK", "H-MOTION-0331", "H-AUDIO"]}]
+   note: app_version is the version string written by the program itself; tie it to a build only through releases/<version>/release.json (no build hash is in logs before 0.3.33)
+X02: FLAGGED
+   hits: [{"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:47:25.147590Z", "2026-12-12T04:47:40.066387Z"], "segment_id": "60b44ea9-7311-4d0a-b54a-2c49c5bbaeb6", "run_id": "20261212T044726Z-18f2940c", "segment": ["2026-12-12T04:47:26.974564Z", "2026-12-12T04:47:28.974564Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:47:25.147590Z", "2026-12-12T04:47:40.066387Z"], "segment_id": "c74a268c-cb2c-441b-acdf-44c18a89b5d8", "run_id": "20261212T044726Z-18f2940c", "segment": ["2026-12-12T04:47:28.974564Z", "2026-12-12T04:47:30.974564Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:47:25.147590Z", "2026-12-12T04:47:40.066387Z"], "segment_id": "1bd0eb91-fe70-4b57-be6a-30686f2e73ce", "run_id": "20261212T044726Z-18f2940c", "segment": ["2026-12-12T04:47:30.974564Z", "2026-12-12T04:47:32.974564Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:47:25.147590Z", "2026-12-12T04:47:40.066387Z"], "segment_id": "5c929c03-ecae-4f0a-8509-667e337b8854", "run_id": "20261212T044726Z-18f2940c", "segment": ["2026-12-12T04:47:32.974564Z", "2026-12-12T04:47:34.974564Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:47:25.147590Z", "2026-12-12T04:47:40.066387Z"], "segment_id": "1b8c2593-6b84-4290-b3c0-b48f4c654519", "run_id": "20261212T044726Z-18f2940c", "segment": ["2026-12-12T04:47:34.974564Z", "2026-12-12T04:47:36.996564Z"], "overlap_s": 2.022}]
+   note: a gap is a statement that nothing was recorded; footage inside it means the gap's reason and/or extent is wrong (the footage itself is not affected)
+X03: FLAGGED
+   hits: [{"gap_id": 2, "reason": "resuming", "start_utc": "2026-12-12T04:47:40.066387Z", "end_utc": "2026-12-12T04:47:26.974564Z", "duration_s": -13.091822862625122, "clock_anomaly": 1, "start_basis": "recording_resumed", "detail": "{\"after_gap_id\": 1}"}]
+   note: a negative gap or clock_anomaly is either a real clock step (see X07) or a bookkeeping defect (gap race up to 0.3.31; janitor retry up to 0.3.12); look at X02 for footage inside the gap before it
+X04: nothing found
+X05: nothing found
+X06: nothing found
+X07: FLAGGED
+   observations_by_sync_state: [{"synchronized": 0, "n": 1, "first": "2026-12-12T04:47:02.410796Z", "last": "2026-12-12T04:47:02.410796Z"}]
+   observation_columns_with_offsets: ["os_offset_s", "ref_offset_s"]
+   clock_events: [{"code": "time_correction_limited", "n": 2, "first": "2026-12-12T04:47:21.177373Z", "last": "2026-12-12T04:47:37.160535Z"}]
+   segments_by_time_source: [{"time_source": "run_anchor", "n": 18}]
+   note: times are the recording computer's clock; with no synchronisation and no reference offset, they can only be stated as 'PC time, offset unknown' (docs/11 G1)
+X08: nothing found
+X09: nothing found
+X10: nothing found
+   genesis: [{"seq": 0, "adopted_rows": 0, "last_anchor_before_restart": null}]
+   entries_by_kind: [{"kind": "clock_observation", "n": 1}, {"kind": "event", "n": 15}, {"kind": "gap_closed", "n": 3}, {"kind": "gap_opened", "n": 4}, {"kind": "genesis", "n": 1}, {"kind": "run_ended", "n": 3}, {"kind": "run_started", "n": 3}, {"kind": "run_updated", "n": 19}, {"kind": "segment_sealed", "n": 18}, {"kind": "segment_updated", "n": 18}]
+   chain_genesis_utc: ["2026-12-12T04:47:02.348360Z"]
+X11: nothing found
+X12: nothing found
+X13: nothing found
+X14: nothing found
+exit=1

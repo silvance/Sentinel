@@ -484,7 +484,10 @@ def test_genuine_review_export_is_consistent_and_matches_sentinels_records(site:
     verified = {r["dest_rel_path"]: r["sha256"] for r in items}
     sums_rel = next(p for p in verified if p.endswith("/SHA256SUMS.txt"))
     # SHA256SUMS.txt lists every file but itself; the verifier reports it with the other lists.
-    assert doc["files"] == {p: h for p, h in verified.items() if p != sums_rel}
+    # The chain-of-custody form is an export item but in no list on the drive (hardening 2026-12-11); it is
+    # checked by what it states (test_the_custody_form_is_checked_against_the_drive_not_ignored).
+    assert doc["files"] == {p: h for p, h in verified.items()
+                            if p != sums_rel and not p.startswith("Chain_of_Custody_")}
     # The lists not covered by any list are reported with their SHA-256, which Sentinel's log also holds.
     batch = site.ledger.query("SELECT * FROM export_batches")[0]
     lists = {x["path"]: x["sha256"] for x in doc["lists"]}
@@ -608,3 +611,36 @@ def test_drive_check_handles_a_copy_made_elsewhere(site: Site) -> None:
     shutil.copytree(site.root, copy)
     code, doc = verify("drive", copy)
     assert code == 0, doc["problems"]
+
+
+# ---------------------------------------------------------------------- the chain-of-custody form (hardening 2026-12-11)
+def _form(root: Path) -> Path:
+    forms = sorted(root.glob("Chain_of_Custody_*.txt"))
+    assert len(forms) == 1, forms
+    return forms[0]
+
+
+def test_the_custody_form_is_checked_against_the_drive_not_ignored(site: Site) -> None:
+    """The form is in no list, so its bytes are not protected; what it states is checked instead."""
+    target, _drive = _review_export(site)
+    root = Path(target.root)
+    form = _form(root)
+    code, doc = verify("drive", root)
+    assert code == 0 and not codes(doc), doc["problems"]
+    # The hash written on the form is changed: a custody discrepancy.
+    text = form.read_text("utf-8")
+    sums = next(m for m in root.glob("Manifests/*/SHA256SUMS.txt"))
+    real = hashlib.sha256(sums.read_bytes()).hexdigest()
+    assert real in text
+    _writable(form)
+    form.write_text(text.replace(real, "0" * 64), "utf-8")
+    code, doc = verify("drive", root)
+    assert code == 1 and "custody_form_mismatch" in codes(doc)
+    form.write_text(text, "utf-8")
+    # A form naming an export that is not on the drive.
+    fake = root / "Chain_of_Custody_2026-01-01_000000_UTC_deadbeef.txt"
+    fake.write_text("Export ID:    00000000-not-on-this-drive\n", "utf-8")
+    code, doc = verify("drive", root)
+    assert code == 1 and "custody_form_unmatched" in codes(doc)
+    fake.unlink()
+    assert verify("drive", root)[0] == 0

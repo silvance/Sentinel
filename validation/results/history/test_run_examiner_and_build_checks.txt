@@ -1,0 +1,34 @@
+........................                                                 [100%]
+=================================== PASSES ====================================
+________________________ test_identical_folder_matches ________________________
+---------------------------- Captured stdout call -----------------------------
+9.9.9 (abc1234): EXACT MATCH - 3 listed, 0 missing, 0 changed, 0 unlisted (0 code)
+__________ test_the_real_0332_build_matches_its_record_and_not_0328 ___________
+---------------------------- Captured stdout call -----------------------------
+{"0.3.32": {"release": "C:\\Users\\<user>\\Documents\\Proc 6 Build\\releases\\0.3.32\\release.json", "version": "0.3.32", "git_commit": "3af7715a27a135f80453fb32194a2df7e52df248", "files_listed": 1173, "missing": 0, "changed": 0, "unlisted": 0, "unlisted_code": 0, "exact_match": true}, "0.3.28": {"release": "C:\\Users\\<user>\\Documents\\Proc 6 Build\\releases\\0.3.28\\release.json", "version": "0.3.28", "git_commit": "ecc67cb6d9f7842d65c3c4ab80feb8b1929ebe70", "files_listed": 1173, "missing": 0, "changed": 34, "unlisted": 0, "unlisted_code": 0, "exact_match": false}}
+=========================== short test summary info ===========================
+PASSED validation/tests/history/test_build_identity_check.py::test_identical_folder_matches
+PASSED validation/tests/history/test_build_identity_check.py::test_one_changed_byte_and_a_planted_dll_are_found
+PASSED validation/tests/history/test_build_identity_check.py::test_the_real_0332_build_matches_its_record_and_not_0328
+PASSED validation/tests/history/test_examiner_checks.py::test_a_clean_log_flags_nothing_defect_related
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_over_footage_and_negative_gap
+PASSED validation/tests/history/test_examiner_checks.py::test_leap_symptoms
+PASSED validation/tests/history/test_examiner_checks.py::test_pictures_missing_heuristic
+PASSED validation/tests/history/test_examiner_checks.py::test_overlap_audio_archive_planned_restart_holes
+PASSED validation/tests/history/test_examiner_checks.py::test_versions_are_mapped_to_known_defects
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_race_logs_of_old_versions_are_flagged[gaprace_0328_run2]
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_race_logs_of_old_versions_are_flagged[gaprace_0328_run3]
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_race_logs_of_old_versions_are_flagged[gaprace_0328_run4]
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_race_logs_of_old_versions_are_flagged[gaprace_0327_run1]
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_race_controls_of_0333_are_not_flagged[gaprace_0333_run1]
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_race_controls_of_0333_are_not_flagged[gaprace_0333_run2]
+PASSED validation/tests/history/test_examiner_checks.py::test_gap_race_controls_of_0333_are_not_flagged[gaprace_0333_run3]
+PASSED validation/tests/history/test_examiner_checks.py::test_leap_log_of_0327_is_flagged_and_0328_is_not
+PASSED validation/tests/history/test_examiner_checks.py::test_unmarked_damaged_files_of_0328_are_flagged[0]
+PASSED validation/tests/history/test_examiner_checks.py::test_unmarked_damaged_files_of_0328_are_flagged[1]
+PASSED validation/tests/history/test_examiner_checks.py::test_unmarked_damaged_files_of_0328_are_flagged[2]
+PASSED validation/tests/history/test_examiner_checks.py::test_unmarked_damaged_files_of_0328_are_flagged[3]
+PASSED validation/tests/history/test_examiner_checks.py::test_unmarked_damaged_files_of_0328_are_flagged[4]
+PASSED validation/tests/history/test_examiner_checks.py::test_rebuilt_log_is_flagged_by_its_chain_start
+PASSED validation/tests/history/test_examiner_checks.py::test_spool_files_not_in_the_log_and_absent_files
+24 passed in 3.68s

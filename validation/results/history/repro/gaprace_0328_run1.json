@@ -1,0 +1,63 @@
+{
+ "version": "0.3.28",
+ "runs": 3,
+ "segments": 18,
+ "gaps": [
+  {
+   "gap_id": 1,
+   "camera_id": "CAM01",
+   "kind": "between_runs",
+   "start_utc": "2026-12-12T04:44:58.971487Z",
+   "end_utc": "2026-12-12T04:45:00.302119Z",
+   "duration_s": 1.330631971359253,
+   "reason": "motion_idle",
+   "prev_segment_id": "e8209c9e-2ae0-4633-a379-809b678d096e",
+   "next_segment_id": "de4ff63b-a9ba-4ba5-93ed-d2d9da8df295",
+   "ended_run_id": "20261212T044446Z-74a4d303",
+   "start_basis": "segment_end",
+   "attempts": 1,
+   "clock_anomaly": 0,
+   "detail": "{\"exit_code\": 0, \"last_message\": \"[h264 @ 000001251170c880] no frame!\"}",
+   "opened_utc": "2026-12-12T04:45:09.595596Z",
+   "closed_utc": "2026-12-12T04:45:09.597181Z"
+  },
+  {
+   "gap_id": 2,
+   "camera_id": "CAM01",
+   "kind": "between_runs",
+   "start_utc": "2026-12-12T04:45:10.966852Z",
+   "end_utc": "2026-12-12T04:45:14.317641Z",
+   "duration_s": 3.3507890701293945,
+   "reason": "motion_idle",
+   "prev_segment_id": "4d274793-81a5-4d7c-9ef4-1124ca653fbc",
+   "next_segment_id": "d052dc35-d255-456f-bf40-b73fe4160a02",
+   "ended_run_id": "20261212T044500Z-1d29f504",
+   "start_basis": "segment_end",
+   "attempts": 1,
+   "clock_anomaly": 0,
+   "detail": "{\"exit_code\": 0, \"last_message\": \"[h264 @ 000001beff4bc880] no frame!\"}",
+   "opened_utc": "2026-12-12T04:45:25.235911Z",
+   "closed_utc": "2026-12-12T04:45:25.236861Z"
+  },
+  {
+   "gap_id": 3,
+   "camera_id": "CAM01",
+   "kind": "between_runs",
+   "start_utc": "2026-12-12T04:45:25.026441Z",
+   "end_utc": null,
+   "duration_s": null,
+   "reason": "motion_idle",
+   "prev_segment_id": "a17efd1e-2ecd-4a4b-aaab-1300c0554353",
+   "next_segment_id": null,
+   "ended_run_id": "20261212T044514Z-4eb62364",
+   "start_basis": "segment_end",
+   "attempts": 1,
+   "clock_anomaly": 0,
+   "detail": "{\"exit_code\": 0, \"last_message\": \"[h264 @ 00000209e597c880] no frame!\"}",
+   "opened_utc": "2026-12-12T04:45:40.721680Z",
+   "closed_utc": null
+  }
+ ],
+ "defect_instances": [],
+ "defect_reproduced": false
+}

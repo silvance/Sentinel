@@ -1,0 +1,7 @@
+date_utc: 2026-12-12T04:59:33Z
+os: Microsoft Windows [Version 10.0.26300.10251]
+python: 3.14.3
+ffmpeg (PATH, used by the test harness and the simulated cameras): ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers
+ffmpeg sha256: 57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a
+ffprobe sha256: afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208
+old-version worktrees: 0.3.27=c10c2a0 0.3.28=ecc67cb 0.3.31=655107a; current=dc33229

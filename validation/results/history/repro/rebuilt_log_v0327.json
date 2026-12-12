@@ -1,0 +1,12 @@
+{
+ "version": "0.3.27",
+ "before_alteration": {
+  "exit": 0,
+  "text": "RECORDING LOG CHECK\n===================\nRESULT: INTACT - no sign that the recording log was altered.\nChecked: 7 log entries, 6 records, 2 saved copies of the log fingerprint, 0 recording files.\n  of which 2 saved on <scratch>\\out\\rebuilt_v0327\\case\\drive\nLog head: entry 6, fingerprint 4274e2f873d28ecaf64da35114e00fcf9fddf1960ef888af650e0aed2206ec1a, written 2026-12-12T05:00:45.010685Z\n\nThis check shows whether the log is consistent with itself, with the rules the recording software follows, and with saved copies of its fingerprint. It cannot rule out entries added after the last fingerprint saved off this computer (review drive, diagnostic report) that follow those rules; see the security documentation."
+ },
+ "after_rebuild": {
+  "exit": 0,
+  "text": "RECORDING LOG CHECK\n===================\nRESULT: INTACT - no sign that the recording log was altered.\nChecked: 6 log entries, 5 records, 1 saved copies of the log fingerprint, 0 recording files.\n  of which 1 saved on <scratch>\\out\\rebuilt_v0327\\case\\drive\nLog head: entry 5, fingerprint 1540b0e0fd391473b1d598e15d509e83f225ac244a1d67198f0eaac99b3006c8, written 2026-12-12T05:00:45.081517Z\n\nNotes:\n  - 5 records created before 2026-12-12T05:00:45.081517Z (before tamper evidence was introduced) were adopted into the log at that time; changes made to them before then cannot be detected.\n  - 2 saved fingerprint(s) on <scratch>\\out\\rebuilt_v0327\\case\\drive belong to another recording log saved before this log was started (2026-12-12T05:00:45.081517Z): an earlier installation or another computer. They were not compared.\n\nThis check shows whether the log is consistent with itself, with the rules the recording software follows, and with saved copies of its fingerprint. It cannot rule out entries added after the last fingerprint saved off this computer (review drive, diagnostic report) that follow those rules; see the security documentation."
+ },
+ "defect_reproduced": true
+}

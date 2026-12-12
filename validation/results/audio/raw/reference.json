@@ -1,0 +1,133 @@
+{
+ "sample_rate": 8000,
+ "seconds": 400,
+ "samples": 3200000,
+ "layout": {
+  "click": [
+   0,
+   32
+  ],
+  "counter": [
+   160,
+   2080
+  ],
+  "bit_len": 160,
+  "bits": 12,
+  "bit_freqs": [
+   1200.0,
+   2400.0
+  ],
+  "content_span": [
+   2400,
+   7600
+  ],
+  "content_ramp": 80
+ },
+ "content_cycle": [
+  {
+   "kind": "sweep",
+   "f0": 50.0,
+   "f1": 3900.0,
+   "dbfs": -6.0
+  },
+  {
+   "kind": "silence"
+  },
+  {
+   "kind": "tone",
+   "f": 100.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 250.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 500.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 2000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 3000.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 3600.0,
+   "dbfs": -20.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -3.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -10.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -30.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -40.0
+  },
+  {
+   "kind": "tone",
+   "f": 1000.0,
+   "dbfs": -60.0
+  },
+  {
+   "kind": "twotone",
+   "f": 697.0,
+   "f2": 1209.0,
+   "dbfs": -12.0
+  },
+  {
+   "kind": "tone",
+   "f": 3900.0,
+   "dbfs": -20.0
+  }
+ ],
+ "files": {
+  "ideal_s16le.raw": {
+   "bytes": 6400000,
+   "sha256": "38fb89a8a88ac7452f3c6bdc658933badc75e95df4093b6e9590a451e248e887"
+  },
+  "ref_mulaw.raw": {
+   "bytes": 3200000,
+   "sha256": "bdef0485b400c8b7a42ae375e7ac0a839466a3cc9c52343eb1cdfbf29c467026",
+   "g711_quantisation_snr_db": 36.35
+  },
+  "ref_mulaw_pcm_s16le.raw": {
+   "bytes": 6400000,
+   "sha256": "51ccbf3d9b20a5c5593b021b7556e6c0bfacdd61708ba2a630b75b931985059e"
+  },
+  "ref_alaw.raw": {
+   "bytes": 3200000,
+   "sha256": "b41cff0df984522508990ab97a5407e3ce7d81ba3a894e54925422507c068df7",
+   "g711_quantisation_snr_db": 36.39
+  },
+  "ref_alaw_pcm_s16le.raw": {
+   "bytes": 6400000,
+   "sha256": "96a8de743bc314b923ef22906bd26650030145a0cc000ff9bcd1dd78e09c4de6"
+  }
+ },
+ "generator": "validation/tests/audio/refgen.py (Python standard library; G.711 per ITU-T G.191 g711.c)"
+}

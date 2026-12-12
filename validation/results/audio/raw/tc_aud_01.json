@@ -1,0 +1,128 @@
+{
+ "g711_self_check": {
+  "ok": true,
+  "checks": [
+   {
+    "check": "ulaw 0x80 -> +32124 (positive full scale, 8031 x 4)",
+    "ok": true,
+    "detail": "32124"
+   },
+   {
+    "check": "ulaw 0x00 -> -32124",
+    "ok": true,
+    "detail": "-32124"
+   },
+   {
+    "check": "ulaw 0xFF -> 0 (+0)",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "ulaw 0x7F -> 0 (-0)",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "ulaw 0xFE -> +8 (first step, 2 x 4)",
+    "ok": true,
+    "detail": "8"
+   },
+   {
+    "check": "ulaw 0xF0 -> +120 (end of segment 0: 30 x 4)",
+    "ok": true,
+    "detail": "120"
+   },
+   {
+    "check": "ulaw 0xEF -> +132 (start of segment 1: 33 x 4)",
+    "ok": true,
+    "detail": "132"
+   },
+   {
+    "check": "ulaw 0xE0 -> +372 (end of segment 1: 93 x 4)",
+    "ok": true,
+    "detail": "372"
+   },
+   {
+    "check": "ulaw positive outputs strictly increasing 0xFF..0x80",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "ulaw symmetric: expand(c) == -expand(c ^ 0x80)",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "ulaw compress(expand(c)) == c for all codes except -0 (0x7F -> 0xFF)",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "check": "ulaw clip: +32767 -> 0x80, -32768 -> 0x00",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "alaw 0xD5 -> +8 (smallest positive)",
+    "ok": true,
+    "detail": "8"
+   },
+   {
+    "check": "alaw 0x55 -> -8",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "alaw 0xAA -> +32256 (positive full scale, 4032 x 8)",
+    "ok": true,
+    "detail": "32256"
+   },
+   {
+    "check": "alaw 0x2A -> -32256",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "alaw 128 distinct positive outputs",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "alaw compress(expand(c)) == c for all 256 codes",
+    "ok": true,
+    "detail": "[]"
+   }
+  ]
+ },
+ "ffmpeg_decode": [
+  {
+   "ffmpeg": "analysis (system)",
+   "law": "mulaw",
+   "samples_ref": 3200000,
+   "samples_ffmpeg": 3200000,
+   "differing_samples": 0
+  },
+  {
+   "ffmpeg": "analysis (system)",
+   "law": "alaw",
+   "samples_ref": 3200000,
+   "samples_ffmpeg": 3200000,
+   "differing_samples": 0
+  },
+  {
+   "ffmpeg": "recorder (bundled)",
+   "law": "mulaw",
+   "samples_ref": 3200000,
+   "samples_ffmpeg": 3200000,
+   "differing_samples": 0
+  },
+  {
+   "ffmpeg": "recorder (bundled)",
+   "law": "alaw",
+   "samples_ref": 3200000,
+   "samples_ffmpeg": 3200000,
+   "differing_samples": 0
+  }
+ ],
+ "verdict": "PASS"
+}

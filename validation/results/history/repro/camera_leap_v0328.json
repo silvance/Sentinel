@@ -1,0 +1,47 @@
+{
+ "version": "0.3.28",
+ "test_wall_start": 1797051013.6748497,
+ "test_wall_end": 1797051028.9724371,
+ "run": {
+  "run_id": "20261212T045013Z-be8431ff",
+  "camera_id": "CAM01",
+  "directory": "CAM01/20261212T045013Z-be8431ff",
+  "launched_utc": "2026-12-12T04:50:13.888837Z",
+  "launch_mono": 84015.09496675001,
+  "anchor_utc": "2026-12-12T04:50:13.593030Z",
+  "anchor_method": "progress_min",
+  "last_stream_time_s": 15.00727650000772,
+  "timeline_break_stream_s": null,
+  "timeline_shift_s": null,
+  "display_timezone": "UTC",
+  "ended_utc": "2026-12-12T04:50:28.671383Z",
+  "end_reason": "graceful_stop",
+  "exit_code": 0,
+  "end_detail": null,
+  "clock_anomaly": 0,
+  "gap_recorded": 1,
+  "app_version": "0.3.28",
+  "ffmpeg_version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "host": "<pc>",
+  "command_redacted": "<home>\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-full_build\\bin\\ffmpeg.exe -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f nut -i tcp://127.0.0.1:64709 -map 0:v:0 -an -dn -sn -c copy -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 3600 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-1220\\test_camera_leap_on_this_versi0\\spool\\CAM01\\20261212T045013Z-be8431ff\\segments.csv -segment_list_type csv -segment_atclocktime 1 -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-1220\\test_camera_leap_on_this_versi0\\spool\\CAM01\\20261212T045013Z-be8431ff\\seg_%06d.ts",
+  "time_method": "reception_tracking_v1",
+  "time_correction_s": 0.035007,
+  "camera_drift_ppm": null,
+  "host_clock_drift_ppm": null,
+  "drift_measured_over_s": 15.007,
+  "time_correction_limited_count": 1
+ },
+ "segments": [
+  {
+   "seq": 0,
+   "start_utc": "2026-12-12T04:50:13.600324Z",
+   "end_utc": "2026-12-12T04:50:28.635314Z",
+   "duration_s": 14.999999663677954,
+   "warnings": "[\"camera_time_jump\", \"internal_timestamp_gap\", \"lead_in_unverified\", \"time_correction_limited\"]",
+   "start_minus_launch_s": -0.28851318359375
+  }
+ ],
+ "within_segment_gaps": [],
+ "problems": [],
+ "defect_reproduced": false
+}

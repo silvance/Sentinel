@@ -239,7 +239,7 @@ class RecorderService:
             # recording log at every start. A failure stops the recorder before it records (C-001).
             from .selftest import startup_check
 
-            st_problems, st_record = startup_check(cfg.tools.ffmpeg, cfg.tools.ffprobe)
+            st_problems, st_record = startup_check(cfg.tools.ffmpeg, cfg.tools.ffprobe, cfg.data_path)
             self.ledger.add_event("error" if st_problems else "audit", "recorder", "self_test",
                                   "Start-up self-test failed" if st_problems else "Start-up self-test passed",
                                   st_record)
