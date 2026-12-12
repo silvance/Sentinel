@@ -311,9 +311,8 @@ def test_an_entry_numbered_below_zero_is_altered_for_the_verifier(log: tuple[Pat
     assert code == ALTERED and "illegal_entry" in {p["code"] for p in doc["problems"]}
 
 
-@pytest.mark.xfail(strict=True, reason="docs/12 has no rule for an entry numbered below 0, and Sentinel's check does "
-                                       "not report one (reported with fix F-LOG-1, 2026-12-12; docs/13 s7)")
 def test_an_entry_numbered_below_zero_is_altered_for_sentinel(log: tuple[Path, dict[str, Any]]) -> None:
+    """Fixed 2026-12-12 (was a strict xfail): Sentinel now reports it too (docs/12 9.2 step 0)."""
     db, _ = log
     _row_with_an_entry_numbered_below_zero(db)
     assert run_sentinel(db, local=False)[0] == ALTERED

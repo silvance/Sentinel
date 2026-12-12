@@ -1202,13 +1202,11 @@ class LedgerCheck:
         for h in self.heads:
             by_seq.setdefault(h["seq"], []).append(h)
         prev, expected, prev_kind, head = "0" * 64, 0, None, None
-        # 12 s9.2 visits n = 0, 1, ... end. docs/12 has no rule for an entry numbered below 0; the recorder never
-        # writes one, and Sentinel's check ignores it in pass 1, but it still counts as a row's entry in passes 2
-        # and 3 (it can stand for a row added outside the recorder). This tool reports it (docs/13 s7).
+        # 12 s9.2 step 0: an entry numbered below 0 is outside the chain (the recorder numbers from 0) and is
+        # illegal_entry, with no position. It would otherwise count as a row's entry in passes 2 and 3.
         for (seq,) in self.c.execute("SELECT seq FROM ledger_chain WHERE seq < 0 ORDER BY seq"):
             self.find(None, "illegal_entry", "Log entry %s is numbered below 0: it is outside the chain, and the "
-                      "recorder never writes such an entry. (docs/12 has no rule for it; Sentinel's own check does "
-                      "not report it.)" % seq)
+                      "recorder never writes such an entry." % seq)
         for row in self.c.execute("SELECT seq, kind, ref_table, ref_key, record, prev_hash, entry_hash "
                                   "FROM ledger_chain WHERE seq >= 0 ORDER BY seq"):
             seq, record = row["seq"], row["record"]

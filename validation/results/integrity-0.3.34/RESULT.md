@@ -180,3 +180,12 @@ Nothing on the operator's screens. An examiner who runs `sentinel_verify.py ledg
 that break the rules of docs/12 listed above, as Sentinel's own check does, and ALTERED for an entry numbered
 below 0, which Sentinel's check does not report. A drive with nothing to compare now also gets a note saying
 so. Genuine logs give the same results as before (TC-LOG-01..03, and all genuine cases of the unit tests).
+
+
+## Addendum (2026-12-12, after review): the entry numbered below 0
+
+The gap in section 6 was closed after this report: docs/12 9.2 now has step 0, and Sentinel's check reports an
+entry numbered below 0 as `illegal_entry`, with no position, as the verifier does. The expected failure in
+`test_verifier_rule_parity.py` is now an ordinary test and passes. Run on the fixed code: the chain, verifier,
+parity and conformance unit tests, 256 passed. The TC-LOG results above were not re-run for this change (no
+TC-LOG case uses such an entry).

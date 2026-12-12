@@ -162,7 +162,7 @@ values in Sentinel's log:
    * `discrepancy` entries (the recorder found a change made outside it) are reported as problems;
    * a `genesis` whose `previous_chain_missing` is anything but absent, null or false is a problem;
    * `protection_gap` entries make the result NOT CONFIRMED;
-   * an entry numbered below 0 is a problem (not in docs/12; section 7.3).
+   * an entry numbered below 0 is a problem (docs/12 9.2 step 0, added 2026-12-12; section 7.3).
 4. The recorder's own transitions (docs/12 section 7, its table row by row). Between two entries for the same
    record, only changes the recorder makes are allowed. For example, a sealed recording's SHA-256 never
    changes, and an event never changes. JSON `true` and `false` are not the numbers 1 and 0, and a gap's notes
@@ -247,8 +247,8 @@ F-LOG-1, 2026-12-12).
   genesis entry, removed tables, and the rules for saved heads of 9.4. The attack entries are written as text
   and hashed with `hashlib`, not with either program's encoder.
 * In every one of these cases both programs give the same result. When it is ALTERED, both give the same first
-  entry and report the same codes at it. The one known exception is an entry numbered below 0, which only the
-  verifier reports (section 7.3; the test of Sentinel's side is marked as an expected failure).
+  entry and report the same codes at it. (An entry numbered below 0 was the one exception until 2026-12-12;
+  see section 7.3.)
 * `test_verifier_spec_conformance.py` reads the tables marked `<!-- spec:... -->` in docs/12 and fails if the
   verifier's tables differ from them, as `test_ledgerchain_spec_conformance.py` does for Sentinel.
 * The validation cases TC-LOG-01..28 (`validation/tests/integrity/tc_log.py`): both programs give the expected
@@ -295,15 +295,16 @@ The verifier follows docs/12 as written. Where the text allows more than one rea
 7. **9.5, "each key that has entries".** Entries whose `ref_key` is null belong to no key and are not compared
    with a row (9.2 step 8.1 or step 6 already reports them). Sentinel does the same.
 
-### 7.3 Where the verifier is stricter than docs/12
+### 7.3 An entry numbered below 0 (fixed in docs/12 and Sentinel, 2026-12-12)
 
 **An entry numbered below 0.** docs/12 9.2 checks the entries numbered 0 to the highest number. It has no rule
 for an entry with a negative `seq`, and Sentinel's check ignores such an entry in pass 1. But passes 2 and 3
 (9.5, 9.6) still count it as an entry of its row. So a row added to the database outside the recorder, together
 with an entry numbered -1 that holds its values, passes Sentinel's check as INTACT. The recorder never writes
 such an entry. The verifier reports every entry numbered below 0 as `illegal_entry`, with no position. This is
-a gap in docs/12 and in Sentinel's check, reported with fix F-LOG-1. The rule belongs in docs/12 9.2 and in
-Sentinel's check; that change was not made here.
+was a gap in docs/12 and in Sentinel's check, found by the parity tests of fix F-LOG-1. It is closed: docs/12
+9.2 now has step 0, and Sentinel's check reports the same `illegal_entry`, with no position. Logs written by the
+recorder are unaffected (it numbers from 0).
 
 ### 7.4 Where Sentinel's code differs from docs/12 (found 2026-12-12)
 
