@@ -1,0 +1,21 @@
+X01: nothing found
+X02: nothing found
+X03: nothing found
+X04: nothing found
+X05: nothing found
+X06: nothing found
+X07: nothing found
+   observation_columns_with_offsets: ["os_offset_s", "ref_offset_s"]
+X08: nothing found
+X09: nothing found
+X10: FLAGGED
+   genesis: [{"seq": 0, "adopted_rows": 5, "last_anchor_before_restart": null}]
+   entries_by_kind: [{"kind": "adopted", "n": 5}, {"kind": "genesis", "n": 1}]
+   chain_genesis_utc: ["2026-12-12T05:00:45.539690Z"]
+   row_number_holes: {"events": {"missing_ids": [4], "count": 1}}
+   note: records adopted at the chain's genesis were not protected before then: a chain that starts over existing rows is what a rebuilt log looks like (and what a log of a version before the chain existed looks like). Missing row numbers mean rows were deleted or an insert was undone; verify with tools/sentinel_verify.py and Sentinel 0.3.33 'ledger verify --anchors-from' against every drive that left the computer
+X11: nothing found
+X12: nothing found
+X13: nothing found
+X14: nothing found
+exit=1

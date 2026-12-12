@@ -1,0 +1,1801 @@
+{
+  "environment": {
+    "date_utc": "2026-12-12T02:46:11Z",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "sqlite_library": "3.50.4",
+    "openssl": "OpenSSL 3.0.18 30 Sep 2025",
+    "repo_commit": "0929a440a89f1096aba45cece5e6d36186e259d2",
+    "tools": {
+      "ffmpeg_path": {
+        "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+        "where": "PATH"
+      },
+      "ffprobe_path": {
+        "version": "ffprobe version 9.0.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+        "where": "PATH"
+      },
+      "ffmpeg_bundled": {
+        "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      },
+      "ffprobe_bundled": {
+        "version": "ffprobe version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      }
+    },
+    "pwsh": "7.6.11"
+  },
+  "cases": [
+    {
+      "id": "TC-EXP-01",
+      "title": "review: genuine",
+      "citation": "CL-08 Accept 1",
+      "tampering": "nothing changed",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-02",
+      "title": "review: file missing",
+      "citation": "docs/13 3 drive: every listed file present",
+      "tampering": "deleted Originals/CAM01/20261212T023307Z-d210596c/seg_000001.ts",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_missing"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Originals/CAM01/20261212T023307Z-d210596c/seg_000001.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [
+            "Originals/CAM01/20261212T023307Z-d210596c/seg_000001.ts"
+          ],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-03",
+      "title": "review: file duplicated",
+      "citation": "docs/13 3: every file must be in a list",
+      "tampering": "copied Recordings/2026-12-12/023309-023316_UTC.mp4 to 023309-023316_UTC (2).mp4 beside it",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Recordings/2026-12-12/023309-023316_UTC (2).mp4"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [
+            "Recordings/2026-12-12/023309-023316_UTC (2).mp4"
+          ],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-04",
+      "title": "review: file renamed",
+      "citation": "docs/13 3",
+      "tampering": "renamed Recordings/2026-12-12/023309-023316_UTC.mp4 to renamed.mp4",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_missing",
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Recordings/2026-12-12/023309-023316_UTC.mp4",
+            "Recordings/2026-12-12/renamed.mp4"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [
+            "Recordings/2026-12-12/023309-023316_UTC.mp4"
+          ],
+          "differ": [],
+          "unlisted": [
+            "Recordings/2026-12-12/renamed.mp4"
+          ],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-05",
+      "title": "review: MP4 truncated",
+      "citation": "docs/13 3 SHA-256 and size as listed",
+      "tampering": "truncated Recordings/2026-12-12/023318-023325_UTC.mp4 to half its size",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "FRAMES": "detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_altered"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Recordings/2026-12-12/023318-023325_UTC.mp4"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [
+            "Recordings/2026-12-12/023318-023325_UTC.mp4"
+          ],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "FRAMES": {
+          "verifier": {
+            "result": "ALTERED",
+            "differing": [
+              54,
+              55,
+              56,
+              57,
+              58,
+              59,
+              60,
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              69,
+              70,
+              71,
+              72,
+              73
+            ],
+            "pictures": 54
+          },
+          "ffmpeg_framehash": {
+            "pictures_mp4": 54,
+            "pictures_lists": 106,
+            "differing": 52,
+            "result": "detected"
+          },
+          "result": "detected",
+          "manifest_unverifiable_damaged_frames": []
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "FRAMES": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-06",
+      "title": "review: original damaged (1 bit)",
+      "citation": "docs/13 3; CL-08 Accept 2",
+      "tampering": "one bit changed in Originals/CAM01/20261212T023307Z-d210596c/seg_000002.ts",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_altered"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Originals/CAM01/20261212T023307Z-d210596c/seg_000002.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [
+            "Originals/CAM01/20261212T023307Z-d210596c/seg_000002.ts"
+          ],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-07",
+      "title": "review: MP4 damaged, same size",
+      "citation": "docs/13 3",
+      "tampering": "188 bytes rewritten in place in Recordings/2026-12-12/023309-023316_UTC.mp4 (same size)",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "FRAMES": "detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_altered"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Recordings/2026-12-12/023309-023316_UTC.mp4"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [
+            "Recordings/2026-12-12/023309-023316_UTC.mp4"
+          ],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "FRAMES": {
+          "verifier": {
+            "result": "ALTERED",
+            "differing": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ],
+            "pictures": 111
+          },
+          "ffmpeg_framehash": {
+            "pictures_mp4": 111,
+            "pictures_lists": 111,
+            "differing": 21,
+            "result": "detected"
+          },
+          "result": "detected",
+          "manifest_unverifiable_damaged_frames": []
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "FRAMES": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-08",
+      "title": "review: file added",
+      "citation": "docs/13 3: every file must be in a list",
+      "tampering": "a planted MP4 added under Recordings/ (a copy of a genuine one under a new time name)",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Recordings/2026-12-12/023400-023410_UTC.mp4"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [
+            "Recordings/2026-12-12/023400-023410_UTC.mp4"
+          ],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-09",
+      "title": "review: MP4 changed + lists rewritten consistently (form left)",
+      "citation": "CL-08 Limits + Accept 3; docs/13 3 custody form",
+      "tampering": "Recordings/2026-12-12/023309-023316_UTC.mp4 re-encoded with a red box drawn in; its entries in Export_Manifest.json (files, derivatives, with a recomputed content_sha256), Export_Manifest.csv and SHA256SUMS.txt rewritten consistently; custody form left as made",
+      "expected": {
+        "V": "detected",
+        "SUMS": "not detected",
+        "FORM": "detected",
+        "LOG": "detected",
+        "FRAMES": "detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "custody_form_mismatch",
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": false
+            }
+          ],
+          "sha256_of_sums_now": "e281ebe1af13e45aad8a9a054c0a067a21cb0c1400afb1245cd7afd97625745b"
+        },
+        "LOG": {
+          "result": "detected",
+          "sums_matches_log": false,
+          "manifest_matches_log": false
+        },
+        "FRAMES": {
+          "verifier": {
+            "result": "ALTERED",
+            "differing": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ],
+            "pictures": 111
+          },
+          "ffmpeg_framehash": {
+            "pictures_mp4": 111,
+            "pictures_lists": 111,
+            "differing": 111,
+            "result": "detected"
+          },
+          "result": "detected",
+          "manifest_unverifiable_damaged_frames": []
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "FRAMES": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-10",
+      "title": "review: MP4 changed + lists AND custody form rewritten",
+      "citation": "docs/13 7 (not visible on the drive alone); CL-08 Limits: only the log's hashes or the MP4's content hash",
+      "tampering": "Recordings/2026-12-12/023309-023316_UTC.mp4 re-encoded with a red box drawn in; its entries in Export_Manifest.json (files, derivatives, with a recomputed content_sha256), Export_Manifest.csv and SHA256SUMS.txt rewritten consistently; the custody form's SHA-256 of SHA256SUMS.txt replaced too",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "FORM": "not detected",
+        "LOG": "detected",
+        "FRAMES": "detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "e281ebe1af13e45aad8a9a054c0a067a21cb0c1400afb1245cd7afd97625745b",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "e281ebe1af13e45aad8a9a054c0a067a21cb0c1400afb1245cd7afd97625745b"
+        },
+        "LOG": {
+          "result": "detected",
+          "sums_matches_log": false,
+          "manifest_matches_log": false
+        },
+        "FRAMES": {
+          "verifier": {
+            "result": "ALTERED",
+            "differing": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19
+            ],
+            "pictures": 111
+          },
+          "ffmpeg_framehash": {
+            "pictures_mp4": 111,
+            "pictures_lists": 111,
+            "differing": 111,
+            "result": "detected"
+          },
+          "result": "detected",
+          "manifest_unverifiable_damaged_frames": []
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "FRAMES": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-11",
+      "title": "review: audio track added to an MP4, pictures untouched, lists and form rewritten",
+      "citation": "docs/13 3 frames compares the video stream only (-map 0:v:0 -an); CL-03 'not that the audio is unchanged'",
+      "tampering": "Recordings/2026-12-12/023309-023316_UTC.mp4: an audio track (440 Hz tone) added by stream-copy remux, pictures untouched; lists and custody form rewritten consistently",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "FORM": "not detected",
+        "LOG": "detected",
+        "FRAMES": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "1e917e9e550a4936f1f062ea2e52fb0afa1e333c68e1e946faaa7e676bb71da1",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "1e917e9e550a4936f1f062ea2e52fb0afa1e333c68e1e946faaa7e676bb71da1"
+        },
+        "LOG": {
+          "result": "detected",
+          "sums_matches_log": false,
+          "manifest_matches_log": false
+        },
+        "FRAMES": {
+          "verifier": {
+            "result": "CONSISTENT",
+            "differing": [],
+            "pictures": 111
+          },
+          "ffmpeg_framehash": {
+            "pictures_mp4": 111,
+            "pictures_lists": 111,
+            "differing": 0,
+            "result": "not detected"
+          },
+          "result": "not detected",
+          "manifest_unverifiable_damaged_frames": []
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "FRAMES": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-12",
+      "title": "review: custody form's SHA-256 edited",
+      "citation": "docs/13 3 custody_form_mismatch; CL-09 Accept",
+      "tampering": "custody form: SHA-256 of SHA256SUMS.txt replaced by 64 zeros",
+      "expected": {
+        "V": "detected",
+        "SUMS": "not detected",
+        "FORM": "detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "custody_form_mismatch",
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "0000000000000000000000000000000000000000000000000000000000000000",
+              "matches": false
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-13",
+      "title": "review: custody form's operator edited",
+      "citation": "docs/13 3: 'Anything else on the form ... is not checked'; CL-09 Limits (documented limit)",
+      "tampering": "custody form: Operator line changed (nothing else)",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-14",
+      "title": "review: forged custody form naming another export",
+      "citation": "docs/13 3 custody_form_unmatched",
+      "tampering": "a forged second custody form added, naming an export that is not on the drive",
+      "expected": {
+        "V": "detected",
+        "SUMS": "not detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "custody_form_unmatched",
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Chain_of_Custody_2026-12-12_050000_UTC_deadbeef.txt"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            },
+            {
+              "form": "Chain_of_Custody_2026-12-12_050000_UTC_deadbeef.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-15",
+      "title": "review: forged custody form copying the genuine one, operator and camera changed",
+      "citation": "docs/13 3 + CL-09 Limits: form bytes unprotected (documented limit)",
+      "tampering": "a forged second custody form added: a copy of the genuine one with operator and camera changed",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": [
+            {
+              "form": "Chain_of_Custody_2026-12-12_023325_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            },
+            {
+              "form": "Chain_of_Custody_2026-12-12_050000_UTC_eb0c8e13.txt",
+              "stated": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7",
+              "matches": true
+            }
+          ],
+          "sha256_of_sums_now": "693854b4cd8a6455fe4683aa2b621bd2fa1548e36980223a8dd4bf876f0523c7"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-16",
+      "title": "review: custody form deleted",
+      "citation": "CL-09 Limits: the form is in no list (documented limit)",
+      "tampering": "custody form deleted",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "FORM": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 22
+        },
+        "FORM": {
+          "result": "not detected",
+          "forms": 0,
+          "note": "no custody form on the drive: nothing to compare"
+        },
+        "LOG": {
+          "result": "not detected",
+          "sums_matches_log": true,
+          "manifest_matches_log": true
+        },
+        "SENTINEL": {
+          "state": "NOTHING_TO_EXPORT",
+          "message": "All videos on this drive have already been checked picture by picture.",
+          "result": "not detected"
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "FORM": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-20",
+      "title": "archive: genuine",
+      "citation": "CL-07 Accept",
+      "tampering": "nothing changed",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "not detected",
+          "copies_in_log": 16,
+          "differ_or_missing": []
+        },
+        "SENTINEL": {
+          "result": "not detected",
+          "reattached": true,
+          "marked_lost": [],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 0,
+            "restored": 0,
+            "to_copy_seconds": 0.0,
+            "to_copy_segments": 0
+          },
+          "problems_recorded": []
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-21",
+      "title": "archive: file missing",
+      "citation": "docs/13 3; worker docstring: missing -> LOST",
+      "tampering": "deleted 023311Z_023313Z_291794f7.ts",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "LOG": "detected",
+        "SENTINEL": "detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_missing"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts"
+          ],
+          "differ": [],
+          "unlisted": [],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "detected",
+          "copies_in_log": 16,
+          "differ_or_missing": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts"
+          ]
+        },
+        "SENTINEL": {
+          "result": "detected",
+          "reattached": true,
+          "marked_lost": [
+            {
+              "path": "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts",
+              "lost_reason": "file missing from the drive"
+            }
+          ],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 1,
+            "restored": 0,
+            "to_copy_seconds": 2.0,
+            "to_copy_segments": 1
+          },
+          "problems_recorded": [
+            {
+              "kind": "lost",
+              "path": "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts"
+            }
+          ]
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-22",
+      "title": "archive: file duplicated",
+      "citation": "docs/13 3; reconcile checks recorded copies only",
+      "tampering": "copied 023311Z_023313Z_291794f7.ts beside it",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7 - Copy.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7 - Copy.ts"
+          ],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "not detected",
+          "copies_in_log": 16,
+          "differ_or_missing": []
+        },
+        "SENTINEL": {
+          "result": "not detected",
+          "reattached": true,
+          "marked_lost": [],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 0,
+            "restored": 0,
+            "to_copy_seconds": 0.0,
+            "to_copy_segments": 0
+          },
+          "problems_recorded": []
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-23",
+      "title": "archive: file renamed",
+      "citation": "docs/13 3; LOST",
+      "tampering": "renamed 023311Z_023313Z_291794f7.ts to renamed.ts",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "LOG": "detected",
+        "SENTINEL": "detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_missing",
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts",
+            "Sentinel/CAM01/2026-12-12/renamed.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts"
+          ],
+          "differ": [],
+          "unlisted": [
+            "Sentinel/CAM01/2026-12-12/renamed.ts"
+          ],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "detected",
+          "copies_in_log": 16,
+          "differ_or_missing": [
+            "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts"
+          ]
+        },
+        "SENTINEL": {
+          "result": "detected",
+          "reattached": true,
+          "marked_lost": [
+            {
+              "path": "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts",
+              "lost_reason": "file missing from the drive"
+            }
+          ],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 1,
+            "restored": 0,
+            "to_copy_seconds": 2.0,
+            "to_copy_segments": 1
+          },
+          "problems_recorded": [
+            {
+              "kind": "lost",
+              "path": "Sentinel/CAM01/2026-12-12/023311Z_023313Z_291794f7.ts"
+            }
+          ]
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-24",
+      "title": "archive: file truncated",
+      "citation": "docs/13 3; reconcile size check -> LOST",
+      "tampering": "truncated 023313Z_023315Z_354bb59f.ts to 10000 bytes",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "LOG": "detected",
+        "SENTINEL": "detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_altered"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Sentinel/CAM01/2026-12-12/023313Z_023315Z_354bb59f.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [
+            "Sentinel/CAM01/2026-12-12/023313Z_023315Z_354bb59f.ts"
+          ],
+          "unlisted": [],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "detected",
+          "copies_in_log": 16,
+          "differ_or_missing": [
+            "Sentinel/CAM01/2026-12-12/023313Z_023315Z_354bb59f.ts"
+          ]
+        },
+        "SENTINEL": {
+          "result": "detected",
+          "reattached": true,
+          "marked_lost": [
+            {
+              "path": "Sentinel/CAM01/2026-12-12/023313Z_023315Z_354bb59f.ts",
+              "lost_reason": "size on the drive is 10000, recorded 217140"
+            }
+          ],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 1,
+            "restored": 0,
+            "to_copy_seconds": 2.0,
+            "to_copy_segments": 1
+          },
+          "problems_recorded": [
+            {
+              "kind": "lost",
+              "path": "Sentinel/CAM01/2026-12-12/023313Z_023315Z_354bb59f.ts"
+            },
+            {
+              "kind": "set_aside",
+              "path": "Sentinel/CAM01/2026-12-12/023313Z_023315Z_354bb59f.ts.unverified-20261212T024607Z"
+            }
+          ]
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-25",
+      "title": "archive: file damaged, same size",
+      "citation": "docs/13 3; reconcile compares SIZE only (worker docstring)",
+      "tampering": "one bit changed in 023315Z_023315Z_cce48823.ts (same size)",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "LOG": "detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_altered"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Sentinel/CAM01/2026-12-12/023315Z_023315Z_cce48823.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [
+            "Sentinel/CAM01/2026-12-12/023315Z_023315Z_cce48823.ts"
+          ],
+          "unlisted": [],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "detected",
+          "copies_in_log": 16,
+          "differ_or_missing": [
+            "Sentinel/CAM01/2026-12-12/023315Z_023315Z_cce48823.ts"
+          ]
+        },
+        "SENTINEL": {
+          "result": "not detected",
+          "reattached": true,
+          "marked_lost": [],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 0,
+            "restored": 0,
+            "to_copy_seconds": 0.0,
+            "to_copy_segments": 0
+          },
+          "problems_recorded": []
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-26",
+      "title": "archive: file added",
+      "citation": "docs/13 3",
+      "tampering": "a planted .ts added in the day folder",
+      "expected": {
+        "V": "detected",
+        "SUMS": "detected",
+        "LOG": "not detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "detected",
+          "exit": 1,
+          "problems": [
+            "file_unlisted"
+          ],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [
+            "Sentinel/CAM01/2026-12-12/023000Z_023005Z_planted.ts"
+          ],
+          "verifier_result": "ALTERED"
+        },
+        "SUMS": {
+          "result": "detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [
+            "Sentinel/CAM01/2026-12-12/023000Z_023005Z_planted.ts"
+          ],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "not detected",
+          "copies_in_log": 16,
+          "differ_or_missing": []
+        },
+        "SENTINEL": {
+          "result": "not detected",
+          "reattached": true,
+          "marked_lost": [],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 0,
+            "restored": 0,
+            "to_copy_seconds": 0.0,
+            "to_copy_segments": 0
+          },
+          "problems_recorded": []
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-EXP-27",
+      "title": "archive: file changed (same size) + all four lists rewritten",
+      "citation": "docs/13 7: not visible on the drive alone; the log's archive_copies (chained) shows it",
+      "tampering": "188 bytes rewritten in place in Sentinel/CAM01/2026-12-12/023315Z_023315Z_cce48823.ts (same size); its SHA-256 replaced in SHA256SUMS.txt, archive_index.json, archive_index.csv and verified_journal.csv",
+      "expected": {
+        "V": "not detected",
+        "SUMS": "not detected",
+        "LOG": "detected",
+        "SENTINEL": "not detected"
+      },
+      "actual": {
+        "V": {
+          "result": "not detected",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": [],
+          "verifier_result": "CONSISTENT"
+        },
+        "SUMS": {
+          "result": "not detected",
+          "missing": [],
+          "differ": [],
+          "unlisted": [],
+          "lines": 16
+        },
+        "LOG": {
+          "result": "detected",
+          "copies_in_log": 16,
+          "differ_or_missing": [
+            "Sentinel/CAM01/2026-12-12/023315Z_023315Z_cce48823.ts"
+          ]
+        },
+        "SENTINEL": {
+          "result": "not detected",
+          "reattached": true,
+          "marked_lost": [],
+          "attach_event": {
+            "discarded_partials": 0,
+            "drive_id": "drive_uuid:dff06783-e48f-5034-8fed-7493ac8cf894",
+            "full": false,
+            "label": "ARCHIVE_A",
+            "lost": 0,
+            "restored": 0,
+            "to_copy_seconds": 0.0,
+            "to_copy_segments": 0
+          },
+          "problems_recorded": []
+        }
+      },
+      "verdict_per_checker": {
+        "V": "PASS",
+        "SUMS": "PASS",
+        "LOG": "PASS",
+        "SENTINEL": "PASS"
+      },
+      "verdict": "PASS"
+    }
+  ]
+}

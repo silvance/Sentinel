@@ -1,0 +1,29 @@
+X01: FLAGGED
+   versions: [{"app_version": "0.3.27", "ffmpeg_version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers", "first": "2026-12-12T04:50:49.784407Z", "last": "2026-12-12T04:51:16.778982Z", "n": 3, "known_defects": ["H-GAPRACE", "H-REBUILT", "H-LEAP", "H-PICTURES", "H-UNSIGNED", "H-NEWLOG", "H-SUMMARY", "H-VERIFY-LENIENT", "H-INDEX", "H-RETENTION-DOCK", "H-MOTION-0331", "H-AUDIO"]}]
+   note: app_version is the version string written by the program itself; tie it to a build only through releases/<version>/release.json (no build hash is in logs before 0.3.33)
+X02: FLAGGED
+   hits: [{"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:51:01.635131Z", "2026-12-12T04:51:16.778017Z"], "segment_id": "fe339981-678f-488a-b91e-19a4d3821132", "run_id": "20261212T045102Z-9e3a2cc5", "segment": ["2026-12-12T04:51:03.512924Z", "2026-12-12T04:51:05.512924Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:51:01.635131Z", "2026-12-12T04:51:16.778017Z"], "segment_id": "8e772be8-d417-498a-84dd-3a8a4f46db53", "run_id": "20261212T045102Z-9e3a2cc5", "segment": ["2026-12-12T04:51:05.512924Z", "2026-12-12T04:51:07.512924Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:51:01.635131Z", "2026-12-12T04:51:16.778017Z"], "segment_id": "e1ab5dab-f8c9-478d-972f-7eefa4c2b7ea", "run_id": "20261212T045102Z-9e3a2cc5", "segment": ["2026-12-12T04:51:07.512924Z", "2026-12-12T04:51:09.512924Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:51:01.635131Z", "2026-12-12T04:51:16.778017Z"], "segment_id": "d516f7ac-72c4-4e69-8008-03754bc620c9", "run_id": "20261212T045102Z-9e3a2cc5", "segment": ["2026-12-12T04:51:09.512924Z", "2026-12-12T04:51:11.512924Z"], "overlap_s": 2.0}, {"gap_id": 1, "reason": "motion_idle", "gap": ["2026-12-12T04:51:01.635131Z", "2026-12-12T04:51:16.778017Z"], "segment_id": "acef0cd1-62e6-46df-b4d7-2b58da8f0a08", "run_id": "20261212T045102Z-9e3a2cc5", "segment": ["2026-12-12T04:51:11.512924Z", "2026-12-12T04:51:13.534924Z"], "overlap_s": 2.022}, {"gap_id": 1 ...
+   note: a gap is a statement that nothing was recorded; footage inside it means the gap's reason and/or extent is wrong (the footage itself is not affected)
+X03: FLAGGED
+   hits: [{"gap_id": 2, "reason": "resuming", "start_utc": "2026-12-12T04:51:16.778017Z", "end_utc": "2026-12-12T04:51:03.512924Z", "duration_s": -13.265093088150024, "clock_anomaly": 1, "start_basis": "recording_resumed", "detail": "{\"after_gap_id\": 1}"}]
+   note: a negative gap or clock_anomaly is either a real clock step (see X07) or a bookkeeping defect (gap race up to 0.3.31; janitor retry up to 0.3.12); look at X02 for footage inside the gap before it
+X04: nothing found
+X05: nothing found
+X06: nothing found
+X07: FLAGGED
+   observations_by_sync_state: [{"synchronized": 0, "n": 1, "first": "2026-12-12T04:50:38.963103Z", "last": "2026-12-12T04:50:38.963103Z"}]
+   observation_columns_with_offsets: ["os_offset_s", "ref_offset_s"]
+   clock_events: [{"code": "time_correction_limited", "n": 1, "first": "2026-12-12T04:51:13.649617Z", "last": "2026-12-12T04:51:13.649617Z"}]
+   segments_by_time_source: [{"time_source": "run_anchor", "n": 18}]
+   note: times are the recording computer's clock; with no synchronisation and no reference offset, they can only be stated as 'PC time, offset unknown' (docs/11 G1)
+X08: nothing found
+X09: nothing found
+X10: nothing found
+   genesis: [{"seq": 0, "adopted_rows": 0, "last_anchor_before_restart": null}]
+   entries_by_kind: [{"kind": "clock_observation", "n": 1}, {"kind": "event", "n": 14}, {"kind": "gap_closed", "n": 3}, {"kind": "gap_opened", "n": 4}, {"kind": "genesis", "n": 1}, {"kind": "run_ended", "n": 3}, {"kind": "run_started", "n": 3}, {"kind": "run_updated", "n": 18}, {"kind": "segment_sealed", "n": 18}, {"kind": "segment_updated", "n": 18}]
+   chain_genesis_utc: ["2026-12-12T04:50:38.888586Z"]
+X11: nothing found
+X12: nothing found
+X13: nothing found
+X14: nothing found
+exit=1

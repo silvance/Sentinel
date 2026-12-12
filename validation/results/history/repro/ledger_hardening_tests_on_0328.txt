@@ -1,0 +1,147 @@
+FFFFFFF                                                                  [100%]
+================================== FAILURES ===================================
+________ test_a_row_left_pending_by_one_process_is_repaired_by_another ________
+
+tmp_path = WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-1234/test_a_row_left_pending_by_one0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001B666B67230>
+
+    def test_a_row_left_pending_by_one_process_is_repaired_by_another(tmp_path: Path, monkeypatch: Any) -> None:
+        p = tmp_path / "sentinel.db"
+        led = _ledger(p)
+        _seal(led, 0)
+        other = Ledger(p)            # a second process (archive worker, Return to service), opened before the fault
+        s = led.insert_segment(camera_id="CAM01", run_id="R1", seq=1, rel_path="CAM01/R1/seg_000001.ts")
+        led.transition(s, SegmentState.CLOSED, start_utc=_u(10), end_utc=_u(20), time_source="run_anchor")
+        orig = lc.record_change
+        calls = {"n": 0}
+    
+        def failing(c: sqlite3.Connection, t: lc.Tracked, utc: str) -> Any:
+            if t.table == "segments" and calls["n"] == 0:
+                calls["n"] += 1
+                raise sqlite3.OperationalError("disk I/O error (simulated)")
+            return orig(c, t, utc)
+    
+        monkeypatch.setattr(lc, "record_change", failing)
+        led.seal(s, SegmentState.FINALIZED, dict(sha256="cd" * 32, size_bytes=10, duration_s=10.0, sealed_utc=_u(21)),
+                 [], None, [])
+        monkeypatch.setattr(lc, "record_change", orig)
+        assert led.query("SELECT * FROM ledger_chain_pending")
+        rep = lc.verify_ledger(p)
+        assert rep.ok and [f.code for f in rep.faults] == ["not_yet_protected"]
+    
+        other.update_segment(s, last_audit_utc=_u(100), audit_status="ok")     # the other process writes the row first
+        other.close()
+        rep = lc.verify_ledger(p)
+>       assert rep.ok, rep.render_text()
+E       AssertionError: RECORDING LOG CHECK
+E         ===================
+E         RESULT: ALTERED - the recording log has been altered.
+E         First problem at log entry 4: At 2026-12-12T04:59:32.345376Z the recording software found that the recording segment CAM01/R1/seg_000001.ts had been changed outside it (camera_id was 'empty' and is now 'CAM01'; clock_anomaly was 'empty' and is now '0'; created_utc was 'empty' and is now '2026-12-12T04:59:32.317137Z'; duration_s was 'empty' and is now '10'; end_utc was 'empty' and is now '2026-11-09T00:00:20.000000Z'; interrupted was 'empty' and is now '0'; rel_path was 'empty' and is now 'CAM01/R1/seg_000001.ts'; run_id was 'empty' and is now 'R1'; sealed_utc was 'empty' and is now '2026-11-09T00:00:21.000000Z'; segment_id was 'empty' and is now '4d68970f-2a36-4db4-a544-870a731ecee0'; seq was 'empty' and is now '1'; sha256 was 'empty' and is now 'cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd'; size_bytes was 'empty' and is now '10'; start_utc was 'empty' and is now '2026-11-09T00:00:10.000000Z'; state was 'empty' and is now 'FINALIZED'; time_correction_limited was 'empty' and is now '0'; time_source was 'empty' and is now 'run_anchor').
+E         Checked: 7 log entries, 5 records, 0 saved copies of the log fingerprint, 0 recording files.
+E         Log head: entry 6, fingerprint 171d5e6f4eaf890435a350df1067f2360753e2a093ef3420e1e4d0335f02457b, written 2026-12-12T04:59:32.345376Z
+E         
+E         This check shows whether the log is consistent with itself, with the rules the recording software follows, and with saved copies of its fingerprint. It cannot rule out entries added after the last fingerprint saved off this computer (review drive, diagnostic report) that follow those rules; see the security documentation.
+E       assert False
+E        +  where False = VerifyReport(checked_utc='2026-12-12T04:59:32.346416Z', entries=7, head=ChainHead(seq=6, hash='171d5e6f4eaf890435a350d...rows_checked=5, files_checked=0, seconds=0.0030229999974835664, transactions=26, longest_read_s=0.00019120000069960952).ok
+
+tests\unit\zz_hist_ledgerchain_hardening_1211.py:71: AssertionError
+------------------------------ Captured log call ------------------------------
+CRITICAL sentinel.db:db.py:543 could not write recording-log chain entry (segments update)
+Traceback (most recent call last):
+  File "<home>\AppData\Local\Temp\claude\c201c39b182c3269\51da71bc-aa8d-4485-9f5f-a857c65adaf5\scratchpad\history\v0328\src\sentinel\db.py", line 566, in _chain_guard
+    fn()
+    ~~^^
+  File "<home>\AppData\Local\Temp\claude\c201c39b182c3269\51da71bc-aa8d-4485-9f5f-a857c65adaf5\scratchpad\history\v0328\src\sentinel\db.py", line 600, in work
+    d = chain.record_change(c, t, now)
+  File "<home>\AppData\Local\Temp\claude\c201c39b182c3269\51da71bc-aa8d-4485-9f5f-a857c65adaf5\scratchpad\history\v0328\tests\unit\zz_hist_ledgerchain_hardening_1211.py", line 57, in failing
+    raise sqlite3.OperationalError("disk I/O error (simulated)")
+sqlite3.OperationalError: disk I/O error (simulated)
+CRITICAL sentinel.db:db.py:604 ledger segments row 4d68970f-2a36-4db4-a544-870a731ecee0 was changed outside the recorder (expected log entry None)
+_________ test_an_entry_whose_kind_does_not_fit_its_table_is_altered __________
+
+tmp_path = WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-1234/test_an_entry_whose_kind_does_0')
+
+    def test_an_entry_whose_kind_does_not_fit_its_table_is_altered(tmp_path: Path) -> None:
+        p, seg = _made(tmp_path)
+        seq = _append(p, "event", "segments", seg, _latest(p, "segments", seg))     # same values, wrong kind
+        rep = lc.verify_ledger(p)
+>       assert rep.first is not None and rep.first.code == "illegal_entry" and rep.first.position == seq
+E       AssertionError: assert (None is not None)
+E        +  where None = VerifyReport(checked_utc='2026-12-12T04:59:32.549617Z', entries=5, head=ChainHead(seq=4, hash='a8bbbfc21739ee1dc095315... rows_checked=3, files_checked=0, seconds=0.0034032999974442646, transactions=26, longest_read_s=0.0001748999929986894).first
+
+tests\unit\zz_hist_ledgerchain_hardening_1211.py:113: AssertionError
+__________ test_an_entry_for_a_table_that_is_not_covered_is_altered ___________
+
+tmp_path = WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-1234/test_an_entry_for_a_table_that0')
+
+    def test_an_entry_for_a_table_that_is_not_covered_is_altered(tmp_path: Path) -> None:
+        p, _ = _made(tmp_path)
+        seq = _append(p, "event", "export_batches", "1", {"batch_id": "x"})
+        rep = lc.verify_ledger(p)
+>       assert rep.first is not None and rep.first.code == "illegal_entry" and rep.first.position == seq
+E       AssertionError: assert (None is not None)
+E        +  where None = VerifyReport(checked_utc='2026-12-12T04:59:32.594797Z', entries=5, head=ChainHead(seq=4, hash='f336d3714319b2a6c2698eb...rows_checked=3, files_checked=0, seconds=0.0033171999966725707, transactions=26, longest_read_s=0.00018149999959859997).first
+
+tests\unit\zz_hist_ledgerchain_hardening_1211.py:120: AssertionError
+__________________ test_a_row_entry_without_a_key_is_altered __________________
+
+tmp_path = WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-1234/test_a_row_entry_without_a_key0')
+
+    def test_a_row_entry_without_a_key_is_altered(tmp_path: Path) -> None:
+        p, _ = _made(tmp_path)
+        seq = _append(p, "event", "events", None, {"event_id": 99})
+        rep = lc.verify_ledger(p)
+>       assert rep.first is not None and rep.first.code == "illegal_entry" and rep.first.position == seq
+E       AssertionError: assert (None is not None)
+E        +  where None = VerifyReport(checked_utc='2026-12-12T04:59:32.638111Z', entries=5, head=ChainHead(seq=4, hash='55db125f314530d9aaed5ec...rows_checked=3, files_checked=0, seconds=0.0033631999976933002, transactions=26, longest_read_s=0.00029409999842755497).first
+
+tests\unit\zz_hist_ledgerchain_hardening_1211.py:127: AssertionError
+___ test_a_row_entry_with_other_members_than_the_covered_columns_is_altered ___
+
+tmp_path = WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-1234/test_a_row_entry_with_other_me0')
+
+    def test_a_row_entry_with_other_members_than_the_covered_columns_is_altered(tmp_path: Path) -> None:
+        p, _ = _made(tmp_path)
+        data = _latest(p, "recording_runs", "R1")
+        seq = _append(p, "run_updated", "recording_runs", "R1", dict(data, extra=None))   # extra member, same values
+        _append(p, "run_updated", "recording_runs", "R1", data)                           # and back: row matches again
+        rep = lc.verify_ledger(p)
+>       assert rep.first is not None and rep.first.code == "illegal_entry" and rep.first.position == seq
+E       AssertionError: assert (None is not None)
+E        +  where None = VerifyReport(checked_utc='2026-12-12T04:59:32.691787Z', entries=6, head=ChainHead(seq=5, hash='688421b2cc3894556ea4c0d..., rows_checked=3, files_checked=0, seconds=0.003125000002910383, transactions=26, longest_read_s=0.0001728000061120838).first
+
+tests\unit\zz_hist_ledgerchain_hardening_1211.py:136: AssertionError
+_______________ test_a_structural_entry_without_data_is_altered _______________
+
+tmp_path = WindowsPath('<home>/AppData/Local/Temp/pytest-of-<user>/pytest-1234/test_a_structural_entry_withou0')
+
+    def test_a_structural_entry_without_data_is_altered(tmp_path: Path) -> None:
+        p, _ = _made(tmp_path)
+        seq = _append(p, "protection_gap", None, None, None)
+        rep = lc.verify_ledger(p)
+>       assert rep.first is not None and rep.first.code == "illegal_entry" and rep.first.position == seq
+E       AssertionError: assert (None is not None)
+E        +  where None = VerifyReport(checked_utc='2026-12-12T04:59:32.736464Z', entries=5, head=ChainHead(seq=4, hash='808dfd43f5ada3b1a476c0a...rows_checked=3, files_checked=0, seconds=0.0034518000029493123, transactions=26, longest_read_s=0.00013499999477062374).first
+
+tests\unit\zz_hist_ledgerchain_hardening_1211.py:146: AssertionError
+__________ test_json_true_and_false_are_not_the_numbers_one_and_zero __________
+
+    def test_json_true_and_false_are_not_the_numbers_one_and_zero() -> None:
+        gap = {"gap_id": 1, "closed_utc": T0, "clock_anomaly": 0, "attempts": 1}
+        assert not lc.illegal_changes("recording_gaps", gap, dict(gap, clock_anomaly=1))
+>       assert lc.illegal_changes("recording_gaps", gap, dict(gap, clock_anomaly=True))
+E       AssertionError: assert []
+E        +  where [] = <function illegal_changes at 0x000001B666C7A610>('recording_gaps', {'attempts': 1, 'clock_anomaly': 0, 'closed_utc': '2026-11-09T00:00:00.000000Z', 'gap_id': 1}, {'attempts': 1, 'clock_anomaly': True, 'closed_utc': '2026-11-09T00:00:00.000000Z', 'gap_id': 1})
+E        +    where <function illegal_changes at 0x000001B666C7A610> = lc.illegal_changes
+E        +    and   {'attempts': 1, 'clock_anomaly': True, 'closed_utc': '2026-11-09T00:00:00.000000Z', 'gap_id': 1} = dict({'attempts': 1, 'clock_anomaly': 0, 'closed_utc': '2026-11-09T00:00:00.000000Z', 'gap_id': 1}, clock_anomaly=True)
+
+tests\unit\zz_hist_ledgerchain_hardening_1211.py:152: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/unit/zz_hist_ledgerchain_hardening_1211.py::test_a_row_left_pending_by_one_process_is_repaired_by_another
+FAILED tests/unit/zz_hist_ledgerchain_hardening_1211.py::test_an_entry_whose_kind_does_not_fit_its_table_is_altered
+FAILED tests/unit/zz_hist_ledgerchain_hardening_1211.py::test_an_entry_for_a_table_that_is_not_covered_is_altered
+FAILED tests/unit/zz_hist_ledgerchain_hardening_1211.py::test_a_row_entry_without_a_key_is_altered
+FAILED tests/unit/zz_hist_ledgerchain_hardening_1211.py::test_a_row_entry_with_other_members_than_the_covered_columns_is_altered
+FAILED tests/unit/zz_hist_ledgerchain_hardening_1211.py::test_a_structural_entry_without_data_is_altered
+FAILED tests/unit/zz_hist_ledgerchain_hardening_1211.py::test_json_true_and_false_are_not_the_numbers_one_and_zero
+7 failed in 0.60s

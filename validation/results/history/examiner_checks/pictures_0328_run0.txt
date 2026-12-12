@@ -1,0 +1,28 @@
+X01: FLAGGED
+   versions: [{"app_version": "0.3.28", "ffmpeg_version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers", "first": "2026-12-12T04:55:16.763288Z", "last": "2026-12-12T04:55:16.763288Z", "n": 1, "known_defects": ["H-GAPRACE", "H-REBUILT", "H-PICTURES", "H-UNSIGNED", "H-NEWLOG", "H-SUMMARY", "H-VERIFY-LENIENT", "H-INDEX", "H-RETENTION-DOCK", "H-MOTION-0331", "H-AUDIO"]}]
+   note: app_version is the version string written by the program itself; tie it to a build only through releases/<version>/release.json (no build hash is in logs before 0.3.33)
+X02: nothing found
+X03: nothing found
+X04: nothing found
+X05: FLAGGED
+   large_step_unmarked: [{"segment_id": "b7e81ffd-8424-4d61-8375-be98e4d24270", "seq": 2, "max_pts_gap_s": 0.7333339999999993, "run_usual_step_s": 0.0666670000000007, "warnings": ["time_correction_limited"], "packet_count": 35, "decoded_frame_count": 31}]
+   fewer_pictures_decoded_than_packets: [{"segment_id": "b7e81ffd-8424-4d61-8375-be98e4d24270", "packet_count": 35, "decoded_frame_count": 31, "warnings": ["time_correction_limited"]}]
+   note: max_pts_gap_s is the largest time step between packets of the file; a step of 4 or more of the run's usual steps means about 3 or more pictures in a row are not in the file. It cannot show WHY (camera, network); it says the file is not complete there. A run whose files all have large steps (a camera that varies its rate) makes this check blind; re-check such files with ffprobe.
+X06: nothing found
+X07: FLAGGED
+   observations_by_sync_state: [{"synchronized": 0, "n": 1, "first": "2026-12-12T04:55:16.696946Z", "last": "2026-12-12T04:55:16.696946Z"}]
+   observation_columns_with_offsets: ["os_offset_s", "ref_offset_s"]
+   clock_events: [{"code": "time_correction_limited", "n": 1, "first": "2026-12-12T04:55:25.476591Z", "last": "2026-12-12T04:55:25.476591Z"}]
+   segments_by_time_source: [{"time_source": "run_anchor", "n": 6}]
+   note: times are the recording computer's clock; with no synchronisation and no reference offset, they can only be stated as 'PC time, offset unknown' (docs/11 G1)
+X08: nothing found
+X09: nothing found
+X10: nothing found
+   genesis: [{"seq": 0, "adopted_rows": 0, "last_anchor_before_restart": null}]
+   entries_by_kind: [{"kind": "clock_observation", "n": 1}, {"kind": "event", "n": 4}, {"kind": "gap_opened", "n": 1}, {"kind": "genesis", "n": 1}, {"kind": "run_ended", "n": 1}, {"kind": "run_started", "n": 1}, {"kind": "run_updated", "n": 7}, {"kind": "segment_sealed", "n": 6}, {"kind": "segment_updated", "n": 5}]
+   chain_genesis_utc: ["2026-12-12T04:55:16.633708Z"]
+X11: nothing found
+X12: nothing found
+X13: nothing found
+X14: nothing found
+exit=1

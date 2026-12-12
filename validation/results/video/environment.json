@@ -1,0 +1,49 @@
+{
+ "date_utc": "2026-12-11/12",
+ "sentinel_commit": "dc33229 (0.3.33 validation candidate)",
+ "os": "Windows 11 Home 10.0.26300 (build 10.0.26300.10251), 20 logical processors",
+ "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+ "recorder_ffmpeg": {
+  "path": "dist/Sentinel/ffmpeg/ffmpeg.exe (bundled LGPL, 0.3.32 build)",
+  "version": "n9.0.2-48-gd4070a14ce-20261110",
+  "sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169"
+ },
+ "recorder_ffprobe": {
+  "path": "dist/Sentinel/ffmpeg/ffprobe.exe",
+  "sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301"
+ },
+ "reference_and_check_ffmpeg": {
+  "path": "system ffmpeg on PATH (gyan.dev full build)",
+  "version": "9.0.1-full_build-www.gyan.dev",
+  "sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a"
+ },
+ "reference_and_check_ffprobe": {
+  "sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208"
+ },
+ "reference": {
+  "generator": "validation/tests/video/refstream.py --seconds 100",
+  "frames": 1500,
+  "size": "320x240",
+  "fps": 15,
+  "pix_fmt": "yuv420p",
+  "stream": {
+   "codec_name": "h264",
+   "profile": "High 4:4:4 Predictive",
+   "pix_fmt": "yuv420p"
+  },
+  "ref_ts_sha256": "b17566654ace562880ead5f4b07065235dea1578f1b57e881d3ca9088d2ee0b6",
+  "ref_ts_bytes": 30267060,
+  "truth_list_sha256": "e4a0d0daabf625feecf7ae20866cbcdc6ecbf69f6e8c036d357089e3bf0390fb",
+  "lossless_check": {
+   "decoded": 1500,
+   "mismatches": [],
+   "ok": true,
+   "decoder": "system ffmpeg (ffmpeg.EXE)"
+  },
+  "first_truth_hashes": [
+   "e738da6b663ab3d4c61541c0690d03ca09981b7cafb76d5cdf65edbc6356614a",
+   "4f38f10f243307cc50564d82c5aabef15e951d6d83b3af4a69dadcee5a753a1a",
+   "09785fd5555511924727afe12096e4664fcbeff1154f9bba65a7a20142403e54"
+  ]
+ }
+}

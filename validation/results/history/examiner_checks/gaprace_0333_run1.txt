@@ -1,0 +1,25 @@
+X01: FLAGGED
+   versions: [{"app_version": "0.3.33", "ffmpeg_version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers", "first": "2026-12-12T04:51:35.364498Z", "last": "2026-12-12T04:52:11.290133Z", "n": 3, "known_defects": ["H-AUDIO"]}]
+   note: app_version is the version string written by the program itself; tie it to a build only through releases/<version>/release.json (no build hash is in logs before 0.3.33)
+X02: nothing found
+X03: nothing found
+X04: nothing found
+X05: nothing found
+X06: nothing found
+X07: FLAGGED
+   observations_by_sync_state: [{"synchronized": 0, "n": 1, "first": "2026-12-12T04:51:35.274108Z", "last": "2026-12-12T04:51:35.274108Z"}]
+   observation_columns_with_offsets: ["os_offset_s", "ref_offset_s"]
+   clock_events: [{"code": "time_correction_limited", "n": 1, "first": "2026-12-12T04:52:05.301228Z", "last": "2026-12-12T04:52:05.301228Z"}]
+   segments_by_time_source: [{"time_source": "run_anchor", "n": 22}]
+   note: times are the recording computer's clock; with no synchronisation and no reference offset, they can only be stated as 'PC time, offset unknown' (docs/11 G1)
+X08: nothing found
+X09: nothing found
+X10: nothing found
+   genesis: [{"seq": 0, "adopted_rows": 0, "last_anchor_before_restart": null}]
+   entries_by_kind: [{"kind": "clock_observation", "n": 1}, {"kind": "event", "n": 13}, {"kind": "gap_closed", "n": 3}, {"kind": "gap_opened", "n": 4}, {"kind": "genesis", "n": 1}, {"kind": "run_ended", "n": 3}, {"kind": "run_started", "n": 3}, {"kind": "run_updated", "n": 23}, {"kind": "segment_sealed", "n": 22}, {"kind": "segment_updated", "n": 22}]
+   chain_genesis_utc: ["2026-12-12T04:51:34.558948Z"]
+X11: nothing found
+X12: nothing found
+X13: nothing found
+X14: nothing found
+exit=1
