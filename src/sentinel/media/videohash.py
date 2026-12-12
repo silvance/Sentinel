@@ -23,7 +23,10 @@ Measured in this repository (FFmpeg 9.0.1; docs/PHASE2_REPORT.md):
 
 Caveat stored with every content hash: H.264 and H.265 decoding are bit-exact by standard for conforming
 streams, but error concealment of *damaged* streams may differ between decoder versions. The
-method string records the FFmpeg version and pixel format so a verifier can reproduce it.
+method string records the FFmpeg version and pixel format so a verifier can reproduce it. Pictures whose
+reference pictures were never received (after a break in the camera's data) decode to the decoder's substitute
+content, and their per-picture hashes are of that content; they are named at sealing (``pictures_without_reference``,
+docs/03 §3).
 """
 
 from __future__ import annotations

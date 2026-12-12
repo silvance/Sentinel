@@ -177,6 +177,29 @@ def test_short_freeze_is_recorded_as_internal_gap(tmp_path: Path, cam: Simulated
     seg = [s for s in h.segments() if s["segment_id"] == g["prev_segment_id"]][0]
     w = json.loads(seg["warnings"])
     assert "internal_timestamp_gap" in w or "timestamp_gap_at_segment_end" in w
+    # F-VID-2 (0.3.34): the simulator drops what it encodes while frozen, so the camera resumes in the middle of
+    # a group (unless by chance at a key picture). The pictures from there up to the next key picture have no
+    # reference pictures; they are named. Counted here from FFprobe's packet list (no B pictures in the simulator).
+    pk = _packets(h.cfg.tools.ffprobe, h.cfg.spool_path / seg["rel_path"])
+    after = next((i for i in range(1, len(pk)) if pk[i][0] - pk[i - 1][0] > 1.0), None)
+    expected = 0
+    if g["reason"] == "timestamp_discontinuity" and after is not None:
+        while after + expected < len(pk) and not pk[after + expected][1]:
+            expected += 1
+    detail = json.loads(seg["validation_detail"])
+    assert detail.get("pictures_without_reference", 0) == expected, (expected, detail.get("without_reference"))
+    assert ("pictures_without_reference" in w) == bool(expected)
+    assert len(h.events("pictures_without_reference")) == (1 if expected else 0)
+    others = [s for s in h.segments() if s is not seg and s["segment_id"] != seg["segment_id"]]
+    assert all("pictures_without_reference" not in json.loads(s["warnings"] or "[]") for s in others)
+
+
+def _packets(ffprobe: str, path: Path) -> list[tuple[float, bool]]:
+    """(decode time s, key picture) per packet, in file order, from FFprobe."""
+    import subprocess
+    cp = subprocess.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=dts_time,flags",
+                         "-of", "json", str(path)], capture_output=True, check=True, timeout=60)
+    return [(float(p["dts_time"]), "K" in p["flags"]) for p in json.loads(cp.stdout)["packets"]]
 
 
 def test_ffmpeg_crash_marks_segment_interrupted_and_restarts(tmp_path: Path, cam: SimulatedCamera) -> None:

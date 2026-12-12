@@ -197,6 +197,10 @@ values in Sentinel's log:
   example at the end of an interrupted recording, can decode differently in another FFmpeg version. Sentinel
   lists those it could not compare in `derivatives[].content_check.unverifiable_damaged_frames`; this tool
   reports them as differences.
+* Pictures without their reference pictures (0.3.34, docs/03 §3): after a break in the camera's data, the
+  pictures up to the next key picture are decoded to substitute content. Their per-picture hashes are of that
+  content; another decoder may give other hashes. The original's `validation_detail.without_reference` and the
+  export's `pictures_without_reference` warning name them (lines of the per-picture list, times).
 
 ## 5. What the results mean
 

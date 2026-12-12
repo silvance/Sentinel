@@ -22,11 +22,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from ..clock import iso_utc, parse_iso_utc
+from ..clock import add_seconds_iso, iso_utc, parse_iso_utc
 from ..config import AppConfig
 from ..db import EventSpec, InternalGap, Ledger
 from ..hashing import sha256_file
-from ..media.probe import ProbeResult, first_video_pts, hole_before, probe_segment
+from ..media.probe import (HOLE_STEPS, TIMELINE_BREAK_MARGIN_S, ProbeResult, first_video_pts, hole_before,
+                           probe_segment, without_reference)
 from ..models import TERMINAL_STATES, GapKind, RunEndReason, SegmentState
 from ..platform.base import Platform
 from ..storage.monitor import StorageMonitor
@@ -202,6 +203,73 @@ class Finalizer:
             if "pictures_missing" not in warnings:
                 warnings.append("pictures_missing")
 
+    def _without_reference(self, seg, res: ProbeResult, start_utc: str | None, footage: dict[str, Any],  # noqa: ANN001
+                           warnings: list[str]) -> EventSpec | None:
+        """Pictures decoded without their reference pictures (F-VID-2, 0.3.34; docs/03 §3). The probe found the
+        breaks from the packets alone. Here a break that is a leap of the camera's time labels is left out (no
+        picture is missing there), a break the recorder measured but the file's labels do not show (absorbed) is
+        added, and each run of such pictures gets its times. Returns the log entry, or None."""
+        if not res.packets:
+            return None
+        labelled = [p[0] for p in res.packets if p[0] is not None]
+        if not labelled:
+            return None
+        first_pts, step = min(labelled), res.frame_interval_s or 0.0
+        tol = HOLE_STEPS * step + 0.01
+        leaps = footage.get("leaps") or []
+
+        def offset(i: int) -> float | None:
+            pts, dts, _key = res.packets[i]
+            t = dts if dts is not None else pts
+            return None if t is None else t - first_pts
+
+        starts: list[tuple[int, int, str]] = [(0, 0, "file_start")]
+        for i in res.reference_breaks:
+            at = res.packets[i][0]
+            if at is not None and any(abs((at - first_pts) - after) <= tol for _b, after, _u in leaps):
+                continue                                  # a leap of the labels: nothing is missing there
+            starts.append((i, i, "break"))
+        tb = footage.get("timeline_break")
+        if tb is not None:
+            # Measured to about a second, never later than where it was: from there, up to the first key picture
+            # TIMELINE_BREAK_MARGIN_S after it. Pictures just before the real break may be named too (approximate).
+            offs = [(i, offset(i)) for i in range(len(res.packets))]
+            i0 = next((i for i, o in offs if o is not None and o >= tb[0]), None)
+            if i0 is not None:
+                j0 = next((i for i, o in offs if o is not None and o >= tb[0] + TIMELINE_BREAK_MARGIN_S), len(offs))
+                starts.append((i0, j0, "timeline_break"))
+        ranges = without_reference(res.packets, starts)
+        res.without_reference = ranges
+        if "pictures_without_reference" in warnings:
+            warnings.remove("pictures_without_reference")
+        if not ranges:
+            return None
+        warnings.append("pictures_without_reference")
+
+        def at_utc(x: float) -> str | None:
+            if start_utc is None:
+                return None
+            x2 = x - sum(u for _b, after, u in leaps if after <= x + 1e-6)
+            if tb is not None and x >= tb[0]:
+                x2 += tb[1]
+            return add_seconds_iso(start_utc, x2)
+
+        for r in ranges:
+            r["from_utc"] = at_utc(r["from_s"]) if r["from_s"] is not None else None
+            r["to_utc"] = at_utc(r["to_s"] + step) if r["to_s"] is not None else None   # end of the last picture
+            if r["why"] == "timeline_break":
+                r["approximate"] = True
+        n = sum(r["pictures"] for r in ranges)
+        return EventSpec("warning", "recorder", "pictures_without_reference",
+                         f"{n} picture(s) in {seg['rel_path']} follow a break in the camera's data and come before the "
+                         "next key picture. They are stored as received, but the pictures they are built on were "
+                         "never received, so no player can show them as the camera made them; their per-picture "
+                         "fingerprints are of what the decoder filled in",
+                         {"segment_id": seg["segment_id"], "run_id": seg["run_id"], "pictures_without_reference": n,
+                          "ranges": [{k: r.get(k) for k in ("why", "from_utc", "to_utc", "pictures", "positions",
+                                                            "approximate") if r.get(k) is not None}
+                                     for r in ranges[:20]]})
+
     def process_segment(self, segment_id: str, kind: str) -> SegmentState | None:
         seg = self.ledger.get_segment(segment_id)
         if seg is None:
@@ -246,6 +314,9 @@ class Finalizer:
             new_state = SegmentState.CORRUPT
 
         events: list[EventSpec] = []
+        unreferenced = self._without_reference(seg, res, start_utc, footage, warnings)
+        if unreferenced is not None:
+            events.append(unreferenced)
         lost = res.pictures_missing + res.missing_before_start
         if lost:
             # Not a gap (each hole is shorter than max_internal_gap_s), so said in the log by itself.
@@ -395,9 +466,13 @@ class Finalizer:
         s0 = s1 = None
         source = "run_anchor"
         boundary: tuple[float, float] | None = None
+        # A break the recorder measured (absorbed, no step in the file's time labels) in this file: (seconds into
+        # the file, shift to add to the time of what follows it). For pictures without reference (F-VID-2).
+        in_file_break: tuple[float, float] | None = None
 
         def footage() -> dict[str, Any]:
-            return {"duration_s": dur if leaps else res.duration_s, "leaps": leaps, "rule": rule}
+            return {"duration_s": dur if leaps else res.duration_s, "leaps": leaps, "rule": rule,
+                    "timeline_break": in_file_break}
 
         if not interrupted and seg["stream_end_s"] is not None:
             s0, s1 = seg["stream_start_s"], seg["stream_end_s"]
@@ -495,8 +570,13 @@ class Finalizer:
         if brk is not None and shift:
             if s0 >= brk:
                 start_shift = end_shift = shift
+                if s0 - brk < TIMELINE_BREAK_MARGIN_S:
+                    # The break is measured to about a second, at or before where it really was: it may be in
+                    # this file's first moments (start_utc already carries the shift).
+                    in_file_break = (brk - s0, 0.0)
             elif s1 > brk:
                 end_shift = shift
+                in_file_break = (brk - s0, shift)
                 gaps.append(InternalGap(to_utc(brk), add_seconds_iso(to_utc(brk), shift), shift,
                                         "source_discontinuity_absorbed",
                                         {"stream_time_s": brk, "note": "measured as stream time falling "

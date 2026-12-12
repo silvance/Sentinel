@@ -58,6 +58,82 @@ def hole_before(first_pts_s: float | None, previous_last_pts_s: float | None, fr
     return (n, round(step, 6)) if n >= HOLE_STEPS - 1 else (0, 0.0)
 
 
+# Pictures without their reference pictures (F-VID-2, 0.3.34). A predicted picture is coded as a difference from
+# earlier pictures. After a break in the camera's data (the camera froze or lost pictures in the middle of a group
+# and resumed with predicted pictures) those earlier pictures are not in the file, so no decoder can show the
+# pictures up to the next key picture as the camera made them: FFmpeg fills them in from what it has (error
+# concealment) or drops them, and says nothing. Tried with FFmpeg n9.0.2 on H.264 and H.265, key pictures 1 and 4 s
+# apart, with and without B pictures and open groups (docs/03 §3, tests/integration/
+# test_pictures_without_reference_media.py): every picture that decoded to wrong content was named, and every
+# picture named decoded wrongly or not at all.
+TIMELINE_BREAK_MARGIN_S = 2.0   # how far after a measured (absorbed) break the camera's data may really have broken
+MAX_POSITIONS_LISTED = 1000     # per break, in the recording log (a 4 s group at 30 pictures a second is 120)
+
+
+def reference_breaks(packets: list[tuple[float | None, float | None, bool]], frame_interval_s: float | None
+                     ) -> list[int]:
+    """Decode-order positions of the pictures that come straight after a break in the camera's data inside the
+    file: the decode time (DTS; the PTS where there is none) steps forward by at least ``HOLE_STEPS`` picture
+    intervals, or back by as much. The same step that makes a hole (``picture_holes``) or a gap; smaller steps are
+    not counted, as for ``pictures_missing``. ``packets``: (pts s, dts s, key picture) in file (decode) order."""
+    if not frame_interval_s or frame_interval_s <= 0 or len(packets) < 2:
+        return []
+    limit = (HOLE_STEPS - 0.5) * frame_interval_s
+    out: list[int] = []
+    last: float | None = None
+    for i, (pts, dts, _key) in enumerate(packets):
+        t = dts if dts is not None else pts
+        if t is None:
+            continue
+        if last is not None and abs(t - last) >= limit:
+            out.append(i)
+        last = t
+    return out
+
+
+def without_reference(packets: list[tuple[float | None, float | None, bool]],
+                      starts: list[tuple[int, int, str]]) -> list[dict[str, Any]]:
+    """The pictures decoded without their reference pictures, per break, in file order.
+
+    ``starts``: (first position, position from which the next key picture is looked for, why) per break, decode
+    order; why is ``file_start``, ``break`` or ``timeline_break``. From the first position, every picture that is
+    not a key picture, up to the next key picture. After a break (not at the file's start) also that key
+    picture's leading pictures: those that follow it in decode order but are shown before it (open groups,
+    B pictures) may refer to pictures before it. At a file's start FFmpeg drops leading pictures instead of
+    showing them (tried, H.264 and H.265), and the fingerprint pass reports pictures it could not decode.
+
+    Returns [{why, first, pictures, positions}] where ``positions`` are the pictures' places in presentation
+    order, counted from 0: the line of the file's per-picture list when every picture of the file decoded."""
+    n = len(packets)
+    order = sorted((p[0], i) for i, p in enumerate(packets) if p[0] is not None)
+    rank = {i: k for k, (_pts, i) in enumerate(order)}
+    seen: set[int] = set()
+    out: list[dict[str, Any]] = []
+    for first, key_from, why in sorted(starts):
+        picked: list[int] = []
+        i = first
+        while i < n and not (packets[i][2] and i >= key_from):
+            if not packets[i][2]:
+                picked.append(i)
+            i += 1
+        if why != "file_start" and i < n and packets[i][0] is not None:
+            key_pts, j = packets[i][0], i + 1
+            while j < n and packets[j][0] is not None and packets[j][0] < key_pts:
+                picked.append(j)
+                j += 1
+        picked = [x for x in picked if x not in seen]
+        if not picked:
+            continue
+        seen.update(picked)
+        shown = sorted(packets[x][0] for x in picked if packets[x][0] is not None)
+        out.append({"why": why, "first": picked[0], "pictures": len(picked),
+                    "positions": sorted(rank[x] for x in picked if x in rank),
+                    # seconds into the file by its own time labels: the first and the last of these pictures
+                    "from_s": round(shown[0] - order[0][0], 6) if shown else None,
+                    "to_s": round(shown[-1] - order[0][0], 6) if shown else None})
+    return out
+
+
 @dataclass
 class ProbeResult:
     playable: bool
@@ -83,6 +159,10 @@ class ProbeResult:
     picture_holes: list[tuple[float, float]] = field(default_factory=list)   # (seconds into the file, length)
     missing_before_start: int = 0           # ... between the file before and this one (set by the finaliser)
     hole_before_start_s: float = 0.0
+    # (pts s, dts s, key picture) per packet in file (decode) order; for the finaliser, never stored
+    packets: list[tuple[float | None, float | None, bool]] = field(default_factory=list, repr=False)
+    reference_breaks: list[int] = field(default_factory=list)   # decode-order positions after a break
+    without_reference: list[dict[str, Any]] = field(default_factory=list)   # see without_reference()
 
     def detail(self) -> dict[str, Any]:
         d = self._detail()
@@ -96,6 +176,10 @@ class ProbeResult:
                 d["picture_holes"] = self.picture_holes[:50]
             if self.missing_before_start:
                 d["hole_before_start_s"] = self.hole_before_start_s
+        if self.without_reference:          # likewise: only when there are such pictures (F-VID-2, 0.3.34)
+            d["pictures_without_reference"] = sum(r["pictures"] for r in self.without_reference)
+            d["without_reference"] = [dict(r, positions=r["positions"][:MAX_POSITIONS_LISTED])
+                                      for r in self.without_reference[:50]]
         return d
 
     def _detail(self) -> dict[str, Any]:
@@ -183,17 +267,22 @@ def _probe_video(path: Path, ffprobe: str, ffmpeg: str, level: str, max_internal
     last_dts: float | None = None
     for p in packets:
         res.packet_count += 1
-        if "K" in p.get("flags", ""):
+        key = "K" in p.get("flags", "")
+        if key:
             res.keyframe_count += 1
         dts_t = p.get("dts_time")
+        d = None
         if dts_t not in (None, "N/A"):
             d = float(dts_t)
             if last_dts is not None and d <= last_dts:
                 res.non_monotonic_dts += 1
             last_dts = d
         pts_t = p.get("pts_time")
+        t = None
         if pts_t not in (None, "N/A"):
-            pts.append(float(pts_t))
+            t = float(pts_t)
+            pts.append(t)
+        res.packets.append((t, d, key))
     if packets:
         res.starts_with_keyframe = "K" in packets[0].get("flags", "")
     if res.packet_count == 0 or not pts:
@@ -211,6 +300,11 @@ def _probe_video(path: Path, ffprobe: str, ffmpeg: str, level: str, max_internal
             res.pts_gaps.append((round(a - ordered[0], 6), round(b - ordered[0], 6)))
     res.frame_interval_s = frame_dur or None
     res.pictures_missing, res.picture_holes = picture_holes(ordered, frame_dur, max_internal_gap_s)
+    # Read from the packets alone; the finaliser leaves out leaps of the camera's time labels (no picture is
+    # missing there) and adds a break the recorder measured (docs/03 §3).
+    res.reference_breaks = reference_breaks(res.packets, frame_dur)
+    res.without_reference = without_reference(
+        res.packets, [(0, 0, "file_start")] + [(i, i, "break") for i in res.reference_breaks])
     fmt_dur = data.get("format", {}).get("duration")
     span = (ordered[-1] - ordered[0]) + frame_dur
     res.duration_s = float(fmt_dur) if fmt_dur not in (None, "N/A") else span
@@ -219,6 +313,8 @@ def _probe_video(path: Path, ffprobe: str, ffmpeg: str, level: str, max_internal
         res.warnings.append("internal_timestamp_gap")
     if res.pictures_missing:
         res.warnings.append("pictures_missing")
+    if res.without_reference:
+        res.warnings.append("pictures_without_reference")
     if res.non_monotonic_dts:
         res.warnings.append("non_monotonic_dts")
     if not res.starts_with_keyframe:

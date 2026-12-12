@@ -123,6 +123,88 @@ stream and got that one. Run in turn straight afterwards the second failed 6 tim
 this change (9e9ded2) as on this one; `pictures_missing` appeared in none of those runs. **Not tried:** damaged
 data from the real camera (none has been seen from it); a camera that changes its frame rate inside a file.
 
+**Pictures without their reference pictures (F-VID-2, 0.3.34).** Found by the 0.3.33 video validation
+(`validation/results/video/REPORT.md`, failure 2). A camera froze for 8 s and resumed in the middle of a group:
+its first two pictures were predicted pictures, coded as differences from pictures that were never sent. Sentinel
+stored them byte for byte, as it should. FFmpeg decoded them to substitute content (error concealment; about 80 %
+of the bytes wrong, the picture number unreadable) without a word, even at warning level, and one picture came out
+per packet, so the 0.3.29 checks above could not see it. The per-picture fingerprints then sealed that substitute
+content. Nothing said so; only the gap row inside the file hinted at it.
+
+*What such pictures are.* A coded picture that depends on earlier pictures that are not in the file: lost in a
+break in the camera's data, or before the file's start. They are stored exactly as received, but no player can
+show them as the camera made them. A decoder either drops them or fills them in from what it has. Where it fills
+them in, **the per-picture SHA-256 of such a picture is a fingerprint of the decoder's substitute content, not of
+the camera's picture.** It is reproducible with the same decoder (the method string names it) and may differ with
+another (`media/videohash.py`). The file SHA-256 still proves the bytes are those received. These pictures are not
+covered by the claim that the per-picture hashes equal the pictures the camera made.
+
+*How they are found* (`media.probe.reference_breaks`, `without_reference`; `Finalizer._without_reference`), from
+the packets FFprobe already lists at sealing (key-picture flag, decode time, presentation time), at every
+validation level:
+
+1. A break: the decode time (DTS; the PTS where there is none) steps forward, or back, by at least `HOLE_STEPS`
+   (4) picture intervals. That is the step that makes a hole (`pictures_missing`) or a gap. Smaller steps (one or
+   two pictures) are not counted, as there.
+2. After a break, every picture that is not a key picture, up to the next key picture, in decode order; and that
+   key picture's leading pictures (they follow it in decode order but are shown before it, with open groups and
+   B pictures, and may refer to pictures before it).
+3. At a file's start, the pictures before its first key picture. A normal file starts at a key picture (the
+   segment muxer cuts there, and FFmpeg drops a connection's pictures before the first key picture), so this
+   names nothing. The leading pictures of a file's first key picture are not named: FFmpeg drops them at a
+   stream's start (tried), and the fingerprint pass reports pictures it could not decode.
+4. Left out: a break that is a leap of the camera's time labels (§4.2.1). No picture is missing there.
+5. Added: a break the recorder measured but the file's labels do not show (`timeline_break_stream_s`, absorbed).
+   It is measured to about a second, never later than it was. From there, every picture that is not a key
+   picture up to the first key picture `TIMELINE_BREAK_MARGIN_S` (2 s) later is named, marked `approximate`;
+   a few good pictures before the real break may be among them.
+
+Why packets and not the decoder: the decoder says nothing (see above), and the packets are read at sealing
+anyway. The rule names what the stream's structure makes impossible to decode correctly, whatever the decoder
+does with it.
+
+*What is recorded:*
+* warning `pictures_without_reference` on the file;
+* in `validation_detail`: `pictures_without_reference` (the count) and `without_reference`, one entry per break:
+  `why` (`break`, `file_start`, `timeline_break`), `pictures`, `positions`, `from_s`/`to_s` (seconds into the
+  file by its labels), `from_utc`/`to_utc` (the first picture's time and the end of the last), and `approximate`
+  where it applies. `positions` are the pictures' places in presentation order, counted from 0. That is their
+  line in the file's per-picture list (`.framehash.txt`) when every picture of the file decoded
+  (`decoded_frame_count` = `packet_count`). Where some did not (log entry `pictures_not_decodable`), use the PTS;
+* a log entry `pictures_without_reference` (warning) with the same ranges;
+* in a review export: the MP4's note in the summary, and a warning in the summary and in the manifest's
+  `warnings` (code `pictures_without_reference`: the original's path on the drive, the count, the local times,
+  and per break the UTC times and the per-picture list lines).
+
+The recording log covers `warnings` and `validation_detail` as text (docs/12); no column was added. Nothing is
+shown in the operator's window.
+
+**Tried (2026-12-12, development PC).**
+* FFmpeg n9.0.2 (the bundled build) decoding streams made by libx264/libx265, 30 packets taken out of the middle
+  of a group. Every picture that decoded to wrong content was named, and every picture named decoded wrongly or
+  not at all:
+
+  | Stream | Decoded wrong | Not decoded | Named |
+  |---|---|---|---|
+  | H.264, key every 1 s, no B | 5 | 0 | 5 |
+  | H.264, key every 4 s, no B | 50 | 0 | 50 |
+  | H.264, key every 1 s, 2 B | 5 | 0 | 5 |
+  | H.264, key every 1 s, 2 B, open groups | 5 | 1 | 5 |
+  | H.264, key every 4 s, 2 B, open groups | 50 | 1 | 50 |
+  | H.265, key every 1 s, no B | 5 | 0 | 5 |
+  | H.265, key every 4 s, no B | 0 | 50 | 50 |
+  | H.265, key every 1 s, 2 B, open groups | 0 | 5 | 5 |
+
+  With open groups, H.264 also left the last picture before the break out of its output. It is not in the
+  per-picture list; the fingerprint pass reports it (fewer pictures decoded than packets). Files cut by the
+  segment muxer: nothing named, open groups included.
+* The validation's freeze case (`validation/results/video-0.3.34-vid2/`): see its `RESULT.md`.
+
+**Not tried:** a real camera's stream after a real interruption; streams that refresh gradually instead of
+sending key pictures (if FFprobe marks a recovery point as a key picture, the pictures after it until the refresh
+is complete are not named); one or two pictures lost (not detected, as for `pictures_missing`). Tests:
+`tests/unit/test_pictures_without_reference.py`, `tests/integration/test_pictures_without_reference_media.py`.
+
 **Missing intervals** are first-class rows in `recording_gaps`, never inferred later by subtraction.
 
 ## 4. Timestamps

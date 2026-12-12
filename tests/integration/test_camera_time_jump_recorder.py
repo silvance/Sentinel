@@ -41,6 +41,9 @@ def _checks(h: Harness, t0: float, t1: float) -> list[dict]:
         assert t0 - 0.5 <= parse_iso_utc(s["start_utc"]) <= parse_iso_utc(s["end_utc"]) <= t1 + 1.0, s
         assert s["duration_s"] < 60.0, s["duration_s"]           # the real length, not an hour and more
         assert "time_from_file_mtime" not in json.loads(s["warnings"])
+        # F-VID-2 (0.3.34): a leap of the labels is not a break in the camera's data; no picture lacks its references
+        assert "pictures_without_reference" not in json.loads(s["warnings"]), s["validation_detail"]
+    assert h.events("pictures_without_reference") == []
     covered = parse_iso_utc(segs[-1]["end_utc"]) - parse_iso_utc(segs[0]["start_utc"])
     assert covered == pytest.approx(sum(s["duration_s"] for s in segs), abs=1.0)
     # No gap inside or between the files: no time passed at the leap.
