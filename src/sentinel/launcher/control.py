@@ -58,6 +58,9 @@ class StartResult:
     ok: bool                    # True = recorder running or (re)started; status view tells the rest
     code: str | None = None     # operator alert code when not ok (C-001 / C-003)
     detail: str = ""            # for the launcher log and support, never shown to operators
+    # The new recorder found another one holding the instance lock: one runs, but not one this start made (so not
+    # with settings saved since that one started). Review 2026-12-10.
+    already_running: bool = False
 
 
 class RecorderControl(Protocol):
@@ -211,7 +214,8 @@ class DetachedProcessControl:
             rc = proc.poll()
             if rc is not None:
                 if rc == EXIT_LOCKED:
-                    return StartResult(True, None, "another recorder instance already holds the lock")
+                    return StartResult(True, None, "another recorder instance already holds the lock",
+                                       already_running=True)
                 if rc == EXIT_CONFIG:
                     return StartResult(False, "C-001", "recorder exited: configuration or tool problem")
                 return StartResult(False, "C-003", f"recorder exited with code {rc}")

@@ -485,6 +485,10 @@ def selected_data(t: QTableWidget) -> Any:
 
 STARTED = "The recorder was started."
 RUNNING_ALREADY = "The recorder is running already."
+RESTARTED = "The recorder was restarted with the saved settings."
+# A restart after which the recorder that runs is not using the saved settings (the check after a save must not
+# call them working; see AppWindow.restart_recorder).
+NOT_IN_USE = ("The recorder did not stop", "The recorder was not restarted")
 
 
 def start_recorder(cfg_path: Path, cfg: AppConfig, admin: bool = True) -> str:
@@ -504,6 +508,8 @@ def start_recorder(cfg_path: Path, cfg: AppConfig, admin: bool = True) -> str:
     if control.is_running():
         return RUNNING_ALREADY
     result = control.start()
+    if getattr(result, "already_running", False):
+        return RUNNING_ALREADY
     if not getattr(result, "ok", False):
         return (f"The recorder could not be started ({getattr(result, 'code', '?')}). "
                 + ("See System › Service." if admin else
@@ -529,8 +535,15 @@ def restart_recorder(cfg_path: Path, cfg: AppConfig) -> str:
                 "System › Check and history.")
     control = select_control(cfg_path, cfg)
     if control.is_running() and not control.stop(90.0):
-        return "The recorder did not stop within 90 seconds. Restart this computer to apply the settings."
+        return ("The recorder did not stop (it did not answer the stop request within 90 seconds, or this window may "
+                "not stop it). It still runs with the settings it started with. Restart this computer to apply the "
+                "saved settings.")
     result = control.start()
+    if getattr(result, "already_running", False):
+        # Review 2026-12-10: a recorder this window could not see (or stop) still runs, with the settings it started
+        # with; the new one exited on its lock. That is not a restart.
+        return ("The recorder was not restarted: a recorder that this window cannot stop is still running, with the "
+                "settings it started with. Restart this computer to use the saved settings.")
     if not getattr(result, "ok", False):
         return (f"The recorder could not be started ({getattr(result, 'code', '?')}). "
                 "See System › Service.")
@@ -540,4 +553,4 @@ def restart_recorder(cfg_path: Path, cfg: AppConfig) -> str:
         if callable(fn):
             fn()
             break
-    return "The recorder was restarted with the saved settings."
+    return RESTARTED

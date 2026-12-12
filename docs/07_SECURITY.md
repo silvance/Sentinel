@@ -25,6 +25,7 @@ network. Approval is the deploying organisation's decision.
 | Audit events: service start/stop, configuration change (config file SHA-256), recovery, integrity failures | `service.py`, `db.events` | integration tests |
 | FFmpeg ≥ 6.0 enforced | `service.py` | — (dev host has 9.0.1) |
 | Single instance (no double recording) | `platform.acquire_instance_lock` | process test |
+| The window's administrator mode ends by itself (hardening 2026-12-11): after 15 minutes without a key, click or wheel in it, when Windows is locked or the user is switched (`WM_WTSSESSION_CHANGE`), with **Lock settings**, and with **Lock this computer**. The administrator window then exits and the read-only window that asked for it comes back; programs it started (Notepad on the settings file) and open Windows dialogs are closed. Work under way finishes first, with the window taking no input | `gui/app/window.py`, `gui/app/elevation.py` | `tests/unit/test_gui_app.py` (offscreen; clock moved, session message fed in); the real UAC hand-over and a real Windows lock **not executed** |
 
 ## Residual risks (accepted only with listed controls)
 

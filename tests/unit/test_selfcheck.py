@@ -112,3 +112,52 @@ def test_the_check_after_a_change_ignores_alerts_the_change_did_not_cause(tmp_pa
     assert selfcheck.run_checks(cfg, _reader(doc), now, ignore_alerts=ignore).ok
     doc["alerts"].append({"code": "R-005", "severity": 3})     # a new recorder alert still fails the check
     assert not selfcheck.run_checks(cfg, _reader(doc), now, ignore_alerts=ignore).ok
+
+
+def _offline_doc(now: float) -> dict:
+    from sentinel.models import StorageLevel  # noqa: F401 - same helpers as the reviewer's experiment
+
+    return status_doc(base_measurements(ffmpeg_running=False, media_seen_this_run=False,
+                                        seconds_since_media_advance=None, seconds_since_last_seal=900,
+                                        in_backoff=True, outage_seconds=600.0, last_end_reason="ffmpeg_error",
+                                        attempts=20), now)
+
+
+def _full_doc(now: float) -> dict:
+    from sentinel.models import StorageLevel
+
+    return status_doc(base_measurements(ffmpeg_running=False, media_seen_this_run=False,
+                                        seconds_since_media_advance=None, seconds_since_last_seal=1500,
+                                        storage_level=StorageLevel.CRITICAL, outage_seconds=1500.0,
+                                        last_end_reason="storage_critical"), now)
+
+
+@pytest.mark.parametrize("make", [_offline_doc, _full_doc], ids=["camera_offline", "storage_full"])
+def test_a_problem_already_there_before_the_change_does_not_fail_the_check_after_it(tmp_path: Path, make) -> None:  # noqa: ANN001
+    """Review 2026-12-10 (window finding 2): with the camera offline (R-003) or storage full (S-002) before a save,
+    the check after it could never pass, and 3 minutes later the old settings were put back and the recorder
+    restarted once more, although the change did not cause the problem."""
+    now = time.time()
+    cfg = _cfg(tmp_path)
+    doc = make(now)
+    assert doc["overall"] not in selfcheck.HEALTHY
+    before = selfcheck.before_change(_reader(doc))
+    rep = selfcheck.run_checks(cfg, _reader(doc), now, require_saved_file=False, before=before)
+    assert rep.ok, rep.summary()
+    assert rep.preexisting and all(c.ok is None for c in rep.preexisting)
+    assert "before the change" in rep.summary()
+    # Without knowing what was there before (System › Check settings) it is still a failure.
+    assert not selfcheck.run_checks(cfg, _reader(doc), now, require_saved_file=False).ok
+
+
+def test_a_new_problem_after_the_change_still_fails_the_check(tmp_path: Path) -> None:
+    now = time.time()
+    cfg = _cfg(tmp_path)
+    before = selfcheck.before_change(_reader(_offline_doc(now)))
+    assert not selfcheck.run_checks(cfg, _reader(_full_doc(now)), now, require_saved_file=False, before=before).ok
+    healthy = selfcheck.before_change(_reader(status_doc(base_measurements(), now, last_segment_end=now)))
+    assert not selfcheck.run_checks(cfg, _reader(_offline_doc(now)), now, require_saved_file=False,
+                                    before=healthy).ok
+    # a recorder that does not answer after the change is never excused
+    assert not selfcheck.run_checks(cfg, _reader(None), now, require_saved_file=False,
+                                    before=selfcheck.before_change(_reader(None))).ok

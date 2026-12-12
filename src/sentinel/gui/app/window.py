@@ -7,11 +7,11 @@ from collections.abc import Callable
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtCore import QAbstractNativeEventFilter, QEvent, QObject, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence
-from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-                               QMainWindow, QMessageBox, QPushButton, QStackedWidget, QTabWidget, QToolButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QListWidget,
+                               QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QTabWidget,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from ... import __version__
 from ...config import AppConfig
@@ -19,11 +19,12 @@ from .. import textfmt as tf
 from ..ledger_view import recording_since, snapshot
 from ..prefs import load_appearance, load_pref, save_appearance, save_pref
 from ..theme import pick_palette
-from ..viewmodel import (DashboardView, ReadKind, StatusRead, Tone, build_dashboard, read_status_robust,
-                         recorder_stopped)
+from ..viewmodel import (DashboardView, HeartbeatWatch, ReadKind, StatusRead, Tone, build_dashboard,
+                         read_status_robust, recorder_stopped)
 from . import style
 from .base import Ctx, Page
-from .elevation import is_admin, relaunch_elevated
+from . import elevation
+from .elevation import EXIT_RELOCKED, is_admin, relaunch_elevated, uac_elevated
 from .procs import Task
 
 REFRESH_MS = 3000
@@ -31,6 +32,15 @@ WATCH_EVERY_MS = 5000          # after a settings change: check every 5 s ...
 USER_GUIDE = "Sentinel User Guide.pdf"   # at the top of the program folder (packaging/userguide.py makes it)
 WATCH_LIMIT_S = 180.0          # ... for up to 3 minutes ...
 WATCH_PASSES = 3               # ... until it passes 3 times in a row (not a passing moment while starting)
+# Administrator mode ends by itself (hardening 2026-12-11; review 2026-12-10: it never ended, so the next person
+# at the laptop had every administrator control). Not a setting: a fixed, documented time.
+ADMIN_IDLE_S = 15 * 60         # no key, click or wheel in the window for this long ...
+ADMIN_IDLE_WARN_S = 60         # ... with a warning in the status bar this long before
+IDLE_TICK_MS = 5000
+CHILD_TICK_MS = 1000           # the hidden read-only window looks this often whether the administrator one ended
+WM_WTSSESSION_CHANGE = 0x02B1
+# WTS_CONSOLE_DISCONNECT, WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK: Windows locked or another user switched to
+SESSION_ENDS_ADMIN = (0x2, 0x4, 0x7)
 
 # Where an alert is dealt with (first letter of the code; some codes individually).
 CODE_PAGES = {"P-001": "schedule", "P-003": "motion", "W-001": "motion", "W-003": "motion", "W-002": "camera",
@@ -122,18 +132,71 @@ class SettingsHost(Page):
         self.current().on_status(read)
 
 
+class _UseWatch(QObject):
+    """Notices the person using any window of this program (key, click, wheel, touch, a real mouse move)."""
+
+    USE = {QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress, QEvent.Type.Wheel, QEvent.Type.TouchBegin,
+           QEvent.Type.MouseMove}
+
+    def __init__(self, used: Callable[[], None], parent: QObject) -> None:
+        super().__init__(parent)
+        self.used = used
+
+    def eventFilter(self, obj: QObject, ev: QEvent) -> bool:  # noqa: N802
+        t = ev.type()
+        # A mouse move Qt makes up itself (a widget appearing under a still cursor) is not use.
+        if t in self.USE and (t != QEvent.Type.MouseMove or ev.spontaneous()):
+            self.used()
+        return False
+
+
+class _SessionWatch(QAbstractNativeEventFilter):
+    """Windows tells the registered window when the session is locked or switched (WM_WTSSESSION_CHANGE)."""
+
+    def __init__(self, ended: Callable[[], None]) -> None:
+        super().__init__()
+        self.ended = ended
+
+    def nativeEventFilter(self, event_type, message):  # noqa: ANN001, ANN201, N802
+        try:
+            kind = event_type.data() if hasattr(event_type, "data") else bytes(event_type)
+            if kind == b"windows_generic_MSG":
+                from ctypes import wintypes
+
+                msg = wintypes.MSG.from_address(int(message))
+                if msg.message == WM_WTSSESSION_CHANGE and int(msg.wParam) in SESSION_ENDS_ADMIN:
+                    QTimer.singleShot(0, self.ended)
+        except (TypeError, ValueError, OSError):
+            pass
+        return False, 0
+
+
 class AppWindow(QMainWindow):
     def __init__(self, cfg: AppConfig | None, cfg_path: Path | None, *, admin: bool | None = None,
                  appearance: str | None = None, auto_refresh: bool = True,
                  clock: Callable[[], float] = time.time, prefs_path: Path | None = None,
                  on_configured: Callable[[AppConfig, Path], str | None] | None = None,
-                 setup_target: Path | None = None) -> None:
+                 setup_target: Path | None = None, idle_clock: Callable[[], float] = time.monotonic,
+                 relock_exits: bool | None = None) -> None:
         super().__init__()
         self.clock = clock
         self.prefs_path = prefs_path
         self.appearance = appearance or load_appearance(prefs_path)
         self.on_configured = on_configured
         admin = is_admin() if admin is None else admin
+        # This process has administrator rights (also when the window is read-only because the configuration may
+        # not be used for administrator actions). Hardening 2026-12-11: such a window does not stay open
+        # unattended; see end_admin().
+        self.elevated = bool(admin)
+        # Ending administrator mode ends this process when a read-only window waits for it (Unlock settings) or
+        # Windows elevated it through UAC; otherwise (an account that is always administrator) the window turns
+        # read-only in place.
+        self.relock_exits = (elevation.returns_to_window or uac_elevated()) if relock_exits is None else relock_exits
+        self.idle_clock = idle_clock
+        self._exit_app: Callable[[int], None] = QApplication.exit
+        self._relocking: str | None = None
+        self._closing_for_relock = False
+        self._elevated_child = None
         self.setup_target = setup_target
         self.admin_refused = ""
         if admin and cfg is not None and cfg_path is not None:
@@ -156,6 +219,9 @@ class AppWindow(QMainWindow):
         self._restart_again = False
         self._restart_callbacks: list[Callable[[str], None]] = []
         self._cfg_mtime = self._mtime()
+        # A heartbeat that stops changing is X-001 whatever the wall clock says (review 2026-12-10: the docstring
+        # of read_status_robust said so, but nothing used it).
+        self._heartbeat = HeartbeatWatch(60.0)
         self._watch: dict | None = None            # check after a settings change (see watch_after_change)
         self.watch_timer = QTimer(self)
         self.watch_timer.setInterval(WATCH_EVERY_MS)
@@ -171,6 +237,16 @@ class AppWindow(QMainWindow):
         self._closing_for_update = False
         if auto_refresh:
             QTimer.singleShot(500, self.show_update_result)
+        self._last_use = self.idle_clock()
+        self._idle_warned = False
+        self.idle_timer = QTimer(self)
+        self.idle_timer.setInterval(IDLE_TICK_MS)
+        self.idle_timer.timeout.connect(self._idle_tick)
+        self._use_watch: _UseWatch | None = None
+        self._session_events = False
+        self._session_watch = _SessionWatch(lambda: self.end_admin("Windows was locked or the user was switched"))
+        if self.elevated:
+            self._guard_admin_mode()
 
     # ------------------------------------------------------------------ layout
     def _sections(self) -> list[type[Page]]:
@@ -249,6 +325,12 @@ class AppWindow(QMainWindow):
         self.unlock_btn.setToolTip("Reopen Sentinel as administrator (Windows asks for approval)")
         self.unlock_btn.clicked.connect(self.unlock)
         nv.addWidget(self.unlock_btn)
+        # Hardening 2026-12-11: the way back to read-only (administrator mode only).
+        self.lock_btn = QPushButton(glyph("shield", p.text, 16), " Lock settings")
+        self.lock_btn.setToolTip("End administrator mode now: the window goes back to read-only")
+        self.lock_btn.clicked.connect(lambda: self.end_admin("locked by the administrator", ask=True))
+        self.lock_btn.hide()
+        nv.addWidget(self.lock_btn)
         h.addWidget(nav_panel)
 
         self.stack = QStackedWidget()
@@ -297,12 +379,14 @@ class AppWindow(QMainWindow):
             self.unlock_btn.hide()
         elif self.ctx.admin:
             self.access_label.setText("Administrator mode")
-            self.access_label.setToolTip("Settings can be changed.")
+            self.access_label.setToolTip("Settings can be changed. Administrator mode ends after "
+                                         f"{ADMIN_IDLE_S // 60} minutes without use and when Windows is locked.")
             self.unlock_btn.hide()
         else:
             self.access_label.setText("Read-only mode")
             self.access_label.setToolTip("Viewing and operator tasks. Unlock settings to change them.")
             self.unlock_btn.show()
+        self.lock_btn.setVisible(self.ctx.admin and not self.admin_refused)
 
     def _build_menu(self) -> None:
         mb = self.menuBar()
@@ -319,6 +403,10 @@ class AppWindow(QMainWindow):
         if not self.ctx.admin and not self.admin_refused:
             a = m.addAction("&Unlock settings (administrator)…")
             a.triggered.connect(self.unlock)
+            m.addSeparator()
+        elif self.ctx.admin and not self.admin_refused:
+            a = m.addAction("Loc&k settings (end administrator mode)")
+            a.triggered.connect(lambda: self.end_admin("locked by the administrator", ask=True))
             m.addSeparator()
         a = m.addAction("&Close")
         a.setShortcut(QKeySequence("Ctrl+W"))
@@ -507,13 +595,23 @@ class AppWindow(QMainWindow):
             return
         now = self.clock()
         max_age = max(15.0, 5 * cfg.service.status_interval_s)
-        read = read_status_robust(cfg.status_path, max_age_s=max_age)
+        self._heartbeat.limit_s = max(60.0, max_age)
+        read = self._heartbeat.observe(read_status_robust(cfg.status_path, max_age_s=max_age))
         db = cfg.ledger_snapshot_path or (cfg.data_path / "sentinel.db")
         snap = snapshot(db, cfg.camera.id)
         self.recording_since_epoch = recording_since(snap)   # current uninterrupted stretch (Status header)
-        self.view = build_dashboard(read, tz=self.ctx.tz, now=now, last_saved_epoch=snap.last_saved_epoch,
-                                    recording_since_epoch=self.recording_since_epoch,
-                                    config_test_camera=bool(getattr(cfg.camera, "development_source", False)))
+
+        def dashboard(r: StatusRead) -> DashboardView:
+            return build_dashboard(r, tz=self.ctx.tz, now=now, last_saved_epoch=snap.last_saved_epoch,
+                                   recording_since_epoch=self.recording_since_epoch,
+                                   config_test_camera=bool(getattr(cfg.camera, "development_source", False)))
+
+        try:
+            self.view = dashboard(read)
+        except Exception as exc:  # noqa: BLE001 - a document this window cannot show is not shown at all
+            # Review 2026-12-10: the error left the previous headline (green) on screen for good.
+            read = StatusRead(None, f"status document malformed: {exc}", ReadKind.UNREADABLE, None)
+            self.view = dashboard(read)
         self.ctx.read = read
         self._show_summary(self.view, read)
         status_page = self.pages.get("status")
@@ -584,7 +682,11 @@ class AppWindow(QMainWindow):
             extra = ["--config", str(self.ctx.cfg_path), "--no-start"]
         else:
             extra = ["--config", str(self.setup_target)] if self.setup_target else []
-        if relaunch_elevated(extra):
+        child = relaunch_elevated(extra)
+        if child is not False and hasattr(child, "exit_code"):
+            self._wait_for_admin_window(child)
+            return
+        if child:
             self.close()
             return
         QMessageBox.information(
@@ -607,9 +709,210 @@ class AppWindow(QMainWindow):
     def lock_computer(self) -> None:
         from ...power import lock_workstation
 
+        # Hardening 2026-12-11: locking the computer also ends administrator mode (it used to stay on for whoever
+        # unlocked Windows next). Changes not saved yet are asked about first.
+        if self.elevated and self._relocking is None and not self._ask_unsaved():
+            return
         self.showMinimized()
-        if not lock_workstation():
+        locked = lock_workstation()
+        if self.elevated:
+            self.end_admin("Windows was locked", confirmed=True)
+        elif not locked:
             self.showNormal()
+
+    # ------------------------------------------------------------------ administrator mode ends (hardening 2026-12-11)
+    def _guard_admin_mode(self) -> None:
+        app = QApplication.instance()
+        if app is not None and self._use_watch is None:
+            self._use_watch = _UseWatch(self._used, self)
+            app.installEventFilter(self._use_watch)
+        self.idle_timer.start()
+        self._register_session_events()
+        note = load_pref("relock_note", None, self.prefs_path)
+        if isinstance(note, str) and note and self.ctx.admin:
+            save_pref("relock_note", None, self.prefs_path)
+            QTimer.singleShot(700, lambda: self._notice(note))
+
+    def _used(self) -> None:
+        self._last_use = self.idle_clock()
+        if self._idle_warned:
+            self._idle_warned = False
+            self.statusBar().clearMessage()
+
+    def _idle_tick(self) -> None:
+        if self._relocking is not None:
+            return
+        idle = self.idle_clock() - self._last_use
+        if idle >= ADMIN_IDLE_S:
+            self.end_admin(f"not used for {ADMIN_IDLE_S // 60} minutes")
+        elif idle >= ADMIN_IDLE_S - ADMIN_IDLE_WARN_S and not self._idle_warned:
+            self._idle_warned = True
+            self.statusBar().showMessage(
+                f"Administrator mode ends in {ADMIN_IDLE_WARN_S} seconds: this window has not been used. Press a "
+                "key or click to keep it.")
+
+    def _register_session_events(self) -> None:
+        """Ask Windows to tell this window when the session is locked or switched (WM_WTSSESSION_CHANGE)."""
+        import sys
+
+        from PySide6.QtGui import QGuiApplication
+
+        if sys.platform != "win32" or QGuiApplication.platformName() != "windows":
+            return
+        try:
+            import ctypes
+
+            wts = ctypes.WinDLL("wtsapi32")
+            self._session_events = bool(wts.WTSRegisterSessionNotification(ctypes.c_void_p(int(self.winId())), 0))
+        except (OSError, AttributeError, ValueError):
+            self._session_events = False
+        app = QApplication.instance()
+        if self._session_events and app is not None:
+            app.installNativeEventFilter(self._session_watch)
+
+    def _unregister_session_events(self) -> None:
+        if not self._session_events:
+            return
+        self._session_events = False
+        app = QApplication.instance()
+        if app is not None:
+            app.removeNativeEventFilter(self._session_watch)
+        try:
+            import ctypes
+
+            ctypes.WinDLL("wtsapi32").WTSUnRegisterSessionNotification(ctypes.c_void_p(int(self.winId())))
+        except (OSError, AttributeError, ValueError):
+            pass
+
+    def unsaved_changes(self) -> list[str]:
+        """Pages with changes not saved yet, and programs started from here that would be closed."""
+        out = []
+        for page in self.pages.values():
+            fn = getattr(page, "has_unsaved", None)
+            try:
+                changed = bool(fn()) if callable(fn) else False
+            except Exception:  # noqa: BLE001 - cannot tell: say so rather than lose them silently
+                changed = True
+            if changed:
+                out.append(page.title)
+        return out + elevation.children_running()
+
+    def _ask_unsaved(self) -> bool:
+        """True to go on locking. Asked once, only when something would be lost."""
+        unsaved = self.unsaved_changes()
+        return not unsaved or QMessageBox.question(
+            self, "Sentinel", "Not saved yet: " + ", ".join(unsaved) + ".\n\nLocking the settings discards these "
+            "changes. Lock anyway?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+
+    def end_admin(self, why: str, ask: bool = False, confirmed: bool = False) -> bool:
+        """End administrator mode (hardening 2026-12-11): after ADMIN_IDLE_S without use, when Windows is locked
+        or the user switched, and with Lock settings. Work under way (a restart, the check after a save, a
+        command) is finished first; meanwhile the window takes no input. Changes not saved yet are asked about
+        when the administrator locks; when it happens by itself they are discarded and the administrator is told
+        at the next Unlock. True when administrator mode is ending."""
+        if not self.elevated:
+            return False
+        if self._relocking is not None:
+            return True
+        if ask and not self._ask_unsaved():
+            return False
+        unsaved = self.unsaved_changes()
+        if unsaved and not (ask or confirmed):
+            stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(self.clock()))
+            save_pref("relock_note", f"Administrator mode ended at {stamp} ({why}). These changes had not been "
+                      "saved and were discarded: " + ", ".join(unsaved) + ".", self.prefs_path)
+        self._relocking = why
+        self._finish_relock()
+        return True
+
+    def _finish_relock(self) -> None:
+        if self._relocking is None:
+            return
+        work = self.busy_work()
+        if work:
+            # Nothing may be used meanwhile: not the pages, not the menus (file dialogs).
+            self.centralWidget().setEnabled(False)
+            self.menuBar().setEnabled(False)
+            self.statusBar().showMessage("Administrator mode is ending. Waiting until this has finished: "
+                                         + ", ".join(work) + ".")
+            QTimer.singleShot(2000, self._finish_relock)
+            return
+        self.idle_timer.stop()
+        elevation.end_children()
+        if self.relock_exits:
+            self._exit_relocked()
+        else:
+            self._demote()
+
+    def _exit_relocked(self) -> None:
+        """End this process; the read-only window that waits for it comes back (EXIT_RELOCKED)."""
+        self._closing_for_relock = True
+        self.watch_timer.stop()
+        self.timer.stop()
+        for w in QApplication.topLevelWidgets():
+            if w is not self and isinstance(w, QDialog) and w.isVisible():
+                w.reject()
+        elevation.close_native_dialogs()
+        self.close()
+        self._exit_app(EXIT_RELOCKED)            # also ends the event loop of a dialog that is still open
+
+    def _demote(self) -> None:
+        """No separate read-only window: this one becomes read-only (an account that is always administrator)."""
+        self.elevated = False
+        self.ctx.admin = False
+        self._relocking = None
+        if self._use_watch is not None:
+            app = QApplication.instance()
+            if app is not None:
+                app.removeEventFilter(self._use_watch)
+            self._use_watch = None
+        self._unregister_session_events()
+        self.menuBar().setEnabled(True)
+        self._rebuild()
+        self.statusBar().showMessage("Settings locked: the window is read-only.", 15000)
+
+    def _wait_for_admin_window(self, child) -> None:  # noqa: ANN001
+        """Unlock settings: stay hidden while the administrator window runs. When it was locked, come back as
+        the read-only window; when the administrator closed it, close as well (as before)."""
+        self._elevated_child = child
+        self.timer.stop()
+        self.hide()
+        self.child_timer = QTimer(self)
+        self.child_timer.setInterval(CHILD_TICK_MS)
+        self.child_timer.timeout.connect(self._child_tick)
+        self.child_timer.start()
+
+    def _child_tick(self) -> None:
+        child = self._elevated_child
+        code = child.exit_code() if child is not None else 0
+        if code is None:
+            return
+        self.child_timer.stop()
+        if child is not None and hasattr(child, "close"):
+            child.close()
+        self._elevated_child = None
+        if code == 0:                              # closed by the administrator
+            self.close()
+            self._exit_app(0)
+            return
+        # Locked, or it could not open or ended in error: the read-only window again.
+        if self.ctx.cfg is None and self.setup_target is not None and Path(self.setup_target).is_file():
+            from ...config import ConfigError, load_config
+
+            try:            # set up meanwhile: show the computer as it is now
+                cfg = load_config(self.setup_target)
+            except (ConfigError, OSError):
+                cfg = None
+            if cfg is not None:
+                self.on_configured = None        # the administrator window started the recorder after setup
+                self._config_changed(cfg)
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        if self.ctx.cfg is not None:
+            self.timer.start()
+        self.refresh_all()
 
     def save_report(self) -> None:
         cfg = self.ctx.cfg
@@ -623,6 +926,7 @@ class AppWindow(QMainWindow):
 
         self.statusBar().showMessage("Saving diagnostic report…", 5000)
         task = Task(lambda: save_diagnostic_report(cfg, Path(folder), "requested from the Sentinel window"), self)
+        task.what = "saving the diagnostic report"
         task.done.connect(self._report_done)
         self._tasks.append(task)
         task.start()
@@ -692,6 +996,7 @@ class AppWindow(QMainWindow):
         assert cb is not None
         self.statusBar().showMessage("Starting the recorder…")
         task = Task(lambda: cb(cfg, path), self)
+        task.what = "starting the recorder"
 
         def done(problem: object, err: object) -> None:
             text = str(err) if err is not None else (str(problem) if problem else "")
@@ -731,6 +1036,14 @@ class AppWindow(QMainWindow):
                 return
             text = str(err) if err is not None else str(msg)
             self.statusBar().showMessage(text, 15000)
+            w = self._watch
+            if text.startswith(base.NOT_IN_USE) and w is not None and w.get("mode") != "update":
+                # The recorder that runs does not use the saved settings: a pass would prove nothing about them,
+                # and must not make them the last known good settings (review 2026-12-10).
+                self.watch_timer.stop()
+                self._watch = None
+                self.statusBar().showMessage(text + " The saved settings are not in use yet, so they were not "
+                                             "checked.", 60000)
             callbacks, self._restart_callbacks = self._restart_callbacks, []
             for c in callbacks:
                 c(text)
@@ -787,14 +1100,18 @@ class AppWindow(QMainWindow):
         assert cfg is not None
         return lambda: read_status(cfg.status_path, max_age_s=max(15.0, 5 * cfg.service.status_interval_s))
 
-    def check_now(self, require_saved_file: bool = True, ignore_alerts: frozenset[str] = frozenset()):  # noqa: ANN201
-        """Run the self-check; a pass (as administrator) is remembered as the last known good settings."""
+    def check_now(self, require_saved_file: bool = True, ignore_alerts: frozenset[str] = frozenset(),
+                  before=None):  # noqa: ANN001, ANN201
+        """Run the self-check; a pass (as administrator) is remembered as the last known good settings. A pass
+        that only holds because a problem was already there before the change (``before``) proves nothing and is
+        not remembered."""
         from ...selfcheck import mark_known_good, run_checks
 
         if self.ctx.cfg is None or self.ctx.cfg_path is None:
             return None
-        rep = run_checks(self.ctx.cfg_path, self._status_reader(), self.clock(), require_saved_file, ignore_alerts)
-        if rep.ok and self.ctx.admin:
+        rep = run_checks(self.ctx.cfg_path, self._status_reader(), self.clock(), require_saved_file, ignore_alerts,
+                         before=before)
+        if rep.ok and not rep.preexisting and self.ctx.admin:
             try:
                 mark_known_good(self.ctx.cfg_path, rep)
             except OSError:
@@ -808,10 +1125,11 @@ class AppWindow(QMainWindow):
         previous version instead."""
         if self.ctx.cfg is None or not self.ctx.admin:
             return
-        from ...selfcheck import unrelated_alerts
+        from ...selfcheck import before_change
 
-        ignore = unrelated_alerts(self._status_reader()) if mode != "update" else frozenset()
-        self._watch = {"started": self.clock(), "passes": 0, "last": None, "mode": mode, "ignore": ignore}
+        # What was already wrong before the change is not blamed on it (hardening 2026-12-11).
+        before = before_change(self._status_reader()) if mode != "update" else None
+        self._watch = {"started": self.clock(), "passes": 0, "last": None, "mode": mode, "before": before}
         what = "new version" if mode == "update" else "new settings"
         self.statusBar().showMessage(f"Checking the recorder with the {what} (up to 3 minutes)…")
         self.watch_timer.start()
@@ -825,7 +1143,7 @@ class AppWindow(QMainWindow):
         w = self._watch
         if w is None or (self._restart_task is not None and self._restart_task.running()):
             return
-        rep = self.check_now(require_saved_file=False, ignore_alerts=w.get("ignore") or frozenset())
+        rep = self.check_now(require_saved_file=False, before=w.get("before"))
         if rep is None:
             return
         w["last"] = rep
@@ -836,6 +1154,11 @@ class AppWindow(QMainWindow):
             if w.get("mode") == "update":
                 self._update_watch_done()
                 self.statusBar().showMessage("New version checked: the recorder works.", 20000)
+                return
+            if rep.preexisting:
+                self.statusBar().showMessage(
+                    "New settings kept: no new problem since the change. Not saved as the last known good settings, "
+                    "because this was already so before it: " + "; ".join(c.detail for c in rep.preexisting), 60000)
                 return
             self.statusBar().showMessage("New settings checked: the recorder works. Saved as the last known "
                                          "good settings.", 20000)
@@ -852,9 +1175,9 @@ class AppWindow(QMainWindow):
         if good is not None and good.is_file() and not same_settings(good, path):
             self.rollback_to_known_good(f"The recorder did not work with the new settings: {rep.summary()}")
         else:
-            QMessageBox.warning(self, "Sentinel", "The recorder does not work with the current settings:\n\n"
-                                f"{rep.summary()}\n\nThere are no earlier working settings to go back to. "
-                                "See System › Check and history.")
+            self._notice("The recorder does not work with the current settings:\n\n"
+                         f"{rep.summary()}\n\nThere are no earlier working settings to go back to. "
+                         "See System › Check and history.", warning=True)
 
     def rollback_to_known_good(self, why: str = "") -> bool:
         from ...config import ConfigError, load_config
@@ -867,19 +1190,26 @@ class AppWindow(QMainWindow):
             backup = restore_known_good(path, self.clock)
             cfg = load_config(path)
         except (ConfigError, OSError) as exc:
-            QMessageBox.warning(self, "Sentinel", f"The last working settings could not be put back: {exc}")
+            self._notice(f"The last working settings could not be put back: {exc}", warning=True)
             return False
         self._config_changed(cfg)
         for page in self.pages.values():
             if hasattr(page, "load"):
                 page.load()
         self.restart_recorder()
-        QMessageBox.information(self, "Sentinel", (why + "\n\n" if why else "") +
-                                "The last working settings were put back and the recorder was restarted. "
-                                f"The settings that did not work are kept as {backup.name} "
-                                "(System › Check and history).")
+        # Review 2026-12-10: the check of the restored settings started only after someone clicked OK on a modal
+        # box; on an unattended laptop it never started. Start it first; the message does not wait for a click.
         self.watch_after_change()
+        self._notice((why + "\n\n" if why else "") +
+                     "The last working settings were put back and the recorder was restarted. "
+                     f"The settings that did not work are kept as {backup.name} (System › Check and history).")
         return True
+
+    def _forget_clips(self) -> None:
+        for page in self.pages.values():
+            fn = getattr(page, "forget_clips", None)
+            if callable(fn):
+                fn()
 
     def busy_work(self) -> list[str]:
         """What would be stopped if the window closed now."""
@@ -891,7 +1221,9 @@ class AppWindow(QMainWindow):
                        "settings are not put back automatically)")
         if self._restart_task is not None and self._restart_task.running():
             out.append("restarting the recorder")
-        out += ["starting the recorder" for t in self._tasks if t.running()]
+        # Each task says what it is (review 2026-12-10: saving a diagnostic report was called "starting the
+        # recorder", and closing was refused for it).
+        out += [str(getattr(t, "what", "") or "background work") for t in self._tasks if t.running()]
         for log_ in self.findChildren(OutputLog):
             cmd = log_.current
             if cmd is not None and cmd.running():
@@ -901,8 +1233,12 @@ class AppWindow(QMainWindow):
     def closeEvent(self, e) -> None:  # noqa: ANN001, N802
         """Closing stops child commands and background work (review 2026-11-10): a restart must
         finish (the recorder would stay stopped); other work needs a confirmation."""
-        if getattr(self, "_closing_for_update", False):   # the update checked busy_work() before handing over
+        if getattr(self, "_closing_for_update", False) or self._closing_for_relock:
+            # the update, and ending administrator mode, checked busy_work() first
+            self._forget_clips()
             self.timer.stop()
+            self.idle_timer.stop()
+            self._unregister_session_events()
             self._save_geometry()
             e.accept()
             return
@@ -918,7 +1254,12 @@ class AppWindow(QMainWindow):
                 QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
             e.ignore()
             return
+        self._forget_clips()
         self.timer.stop()
+        self.idle_timer.stop()
+        self._unregister_session_events()
+        if self._use_watch is not None and QApplication.instance() is not None:
+            QApplication.instance().removeEventFilter(self._use_watch)
         self._save_geometry()
         e.accept()
 

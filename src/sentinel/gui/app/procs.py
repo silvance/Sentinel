@@ -100,9 +100,10 @@ class Task(QObject):
 
     done = Signal(object, object)
 
-    def __init__(self, fn: Callable[[], Any], parent: QObject | None = None) -> None:
+    def __init__(self, fn: Callable[[], Any], parent: QObject | None = None, what: str = "") -> None:
         super().__init__(parent)
         self.fn = fn
+        self.what = what          # words for "Still running: ..." (AppWindow.busy_work)
 
     def start(self) -> Task:
         self.thread = threading.Thread(target=self._run, name="sentinel-gui-task", daemon=True)

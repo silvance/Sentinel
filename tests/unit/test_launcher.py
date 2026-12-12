@@ -525,3 +525,60 @@ def test_manifest_verification(tmp_path: Path) -> None:
     assert cli.verify_manifest(tmp_path, m) == ["gone.bin: missing"]
     (tmp_path / "a.bin").write_bytes(b"abd")
     assert "a.bin: changed" in cli.verify_manifest(tmp_path, m)
+
+
+# ---------------------------------------------------------------------- review 2026-12-10 (window finding 4)
+@pytest.mark.skipif(sys.platform != "win32", reason="named kernel events")
+def test_a_stop_event_this_account_may_not_open_still_means_a_recorder_runs(tmp_path: Path) -> None:
+    """OpenEventW failing with access denied counted as "no recorder", so a restart skipped the stop and started a
+    second recorder."""
+    import ctypes
+    from ctypes import wintypes
+
+    adv = ctypes.WinDLL("advapi32", use_last_error=True)
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    class SA(ctypes.Structure):
+        _fields_ = [("nLength", wintypes.DWORD), ("lpSecurityDescriptor", ctypes.c_void_p),
+                    ("bInheritHandle", wintypes.BOOL)]
+
+    sd = ctypes.c_void_p()
+    assert adv.ConvertStringSecurityDescriptorToSecurityDescriptorW("D:P(A;;GA;;;SY)", 1, ctypes.byref(sd), None)
+    sa = SA(ctypes.sizeof(SA), sd, False)
+    k32.CreateEventW.restype = wintypes.HANDLE
+    k32.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+    data = tmp_path / "data"
+    data.mkdir()
+    assert not stopsignal.recorder_alive(data)                 # no event: nothing runs
+    h = k32.CreateEventW(ctypes.byref(sa), True, False, stopsignal.event_name(data))
+    try:
+        assert h
+        assert stopsignal.recorder_alive(data)                 # exists; this account may not open it
+    finally:
+        k32.CloseHandle(wintypes.HANDLE(h))
+        k32.LocalFree(sd)
+
+
+def test_a_restart_whose_new_recorder_finds_one_running_is_not_reported_as_a_restart(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A recorder the window cannot see keeps running with the old settings; the new one exits on the lock. The
+    window said "The recorder was restarted with the saved settings.\""""
+    from sentinel.gui.app import base
+
+    p = setup.write_setup(setup.SetupAnswers("192.0.2.64", "x/y", camera_name="c", timezone="UTC"), _layout(tmp_path))[0]
+    cfg = load_config(p)
+
+    class Locked:
+        pid = 4242
+
+        def poll(self) -> int:
+            return control.EXIT_LOCKED
+
+    ctl = control.DetachedProcessControl(p, cfg, popen=lambda argv, **kw: Locked(), sleep=lambda s: None)
+    monkeypatch.setattr(ctl, "is_running", lambda: False)
+    monkeypatch.setattr(ctl, "start_archive", lambda: False)
+    monkeypatch.setattr(control, "CONTROL_PROVIDERS", [lambda _p, _c: ctl])
+    assert ctl.start().already_running
+    text = base.restart_recorder(p, cfg)
+    assert text != base.RESTARTED and text.startswith(base.NOT_IN_USE)
+    assert base.start_recorder(p, cfg) == base.RUNNING_ALREADY

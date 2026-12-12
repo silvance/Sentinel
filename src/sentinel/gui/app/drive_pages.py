@@ -431,6 +431,11 @@ class DrivesPage(Page):
             self.list.refresh()
 
     def on_status(self, read) -> None:  # noqa: ANN001
+        from ..viewmodel import ReadKind, recorder_stopped
+
+        if read is not None and getattr(read, "kind", ReadKind.OK) is not ReadKind.OK:
+            self._archive_not_reported(recorder_stopped(read))
+            return
         arc = ((read.doc or {}).get("archive") or {}) if read is not None else {}
         self._arc_running = bool(arc.get("running"))
         self.resume_btn.setVisible(swap_under_way(arc))
@@ -487,6 +492,22 @@ class DrivesPage(Page):
         self.arc_drives.setVisible(bool(html))
         parts = [msg] + ([backlog] if backlog and backlog not in msg else [])
         self.arc_text.setText(" ".join(x for x in parts if x) or "No archive drive is inserted.")
+
+    def _archive_not_reported(self, stopped: bool) -> None:
+        """The recorder's status is old (not answering, or stopped): what it said about the archive drives is not
+        shown as current, and no swap or removal is offered from it (review 2026-12-10: the old drive lines, "Ready
+        to take out" and Swap stayed on the screen used to decide what to unplug). The drive list above is read
+        from Windows and stays current."""
+        self._removal = None
+        self._update_remove_btn()
+        for b in (self.swap_btn, self.resume_btn, self.ack_btn, self.start_arc_btn):
+            b.setVisible(False)
+        self.arc_hint.setVisible(False)
+        self.arc_drives.setVisible(False)
+        self.arc_text.setText(
+            ("The recorder is stopped, so it does not report the archive copying now." if stopped else
+             "Archive copying: not known now. The recorder's status is not updating (X-001), so what it last said "
+             "is not shown.") + " Do not take out a drive until this shows again what to do.")
 
     def _cfg(self) -> str:
         return str(self.ctx.cfg_path)

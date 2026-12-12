@@ -457,15 +457,20 @@ class StatusPage(Page):
         elif v.live:
             self._fact("duration", "—")
             self.facts["duration"].setToolTip("Recording; the start time is not known yet")
+        elif stale and not stopped:
+            self._fact("duration", unknown)
         else:
             self._fact("duration", "not recording now", "" if doc.get("overall") in ("PAUSED", "WATCHING")
                        else "warning")
         st = doc.get("storage") or {}
         free, secs = st.get("free_bytes"), st.get("seconds_until_attention")
         text = f"{tf.size(free)} free" if isinstance(free, (int, float)) else "—"
-        if isinstance(secs, (int, float)):
-            text += f" · {tf.approx_remaining(secs)} left"
-        self._fact("storage", text, {"warning": "warning", "critical": "critical"}.get(st.get("level"), ""))
+        if stale:              # review 2026-12-10: an old figure is said to be old, and not coloured as current
+            self._fact("storage", f"{text} when last reported" if isinstance(free, (int, float)) else unknown)
+        else:
+            if isinstance(secs, (int, float)):
+                text += f" · {tf.approx_remaining(secs)} left"
+            self._fact("storage", text, {"warning": "warning", "critical": "critical"}.get(st.get("level"), ""))
         arc = doc.get("archive") or {}
         if stale:
             self._fact("archive", unknown)
@@ -517,7 +522,8 @@ class StatusPage(Page):
         self._set("last", tf.when(le, tz, now) if le else "none yet")
         rec = doc.get("recording") or {}
         since = _ep(rec.get("run_started_utc"))
-        self._set("since", tf.when(since, tz, now) if since else "—")
+        # Review 2026-12-10: below, nothing from an old document is shown as current (in green or otherwise).
+        self._set("since", unknown if stale else tf.when(since, tz, now) if since else "—")
         # Sound (2026-11-18): what the recorder says the current recording really holds.
         snd = rec.get("audio") if isinstance(rec.get("audio"), dict) else None
         if cfg is None or not cfg.camera.include_audio:
@@ -535,13 +541,17 @@ class StatusPage(Page):
         free = st.get("free_bytes")
         secs = st.get("seconds_until_attention")
         txt = f"{tf.size(free)} free" if isinstance(free, (int, float)) else "—"
-        if isinstance(secs, (int, float)):
+        if isinstance(secs, (int, float)) and not stale:
             txt += f", {tf.approx_remaining(secs)} of recording left"
             reclaim = st.get("reclaimable_bytes")
             if isinstance(reclaim, (int, float)) and reclaim > 0:
                 # 0.3.26: the time left counts them, which the free space alone would not explain.
                 txt += f" (counting {tf.size(reclaim)} of archived recordings that are deleted as space is needed)"
-        self._set("storage", txt, {"ok": "ok", "warning": "warning", "critical": "critical"}.get(st.get("level"), ""))
+        if stale:
+            self._set("storage", (txt + " when last reported") if isinstance(free, (int, float)) else unknown)
+        else:
+            self._set("storage", txt, {"ok": "ok", "warning": "warning", "critical": "critical"}.get(st.get("level"),
+                                                                                                     ""))
         self._set("kept", unknown if stale else kept_text(doc.get("retention")))
         arc = doc.get("archive") or {}
         if stale:
@@ -552,21 +562,27 @@ class StatusPage(Page):
             self._set("archive", archive_message(arc) or ("not enabled" if not arc else "—"),
                       "" if not arc else "ok" if arc.get("running") else "warning")
         sch = doc.get("schedule") or {}
-        if not sch:
+        if stale:
+            self._set("schedule", unknown)
+        elif not sch:
             self._set("schedule", "off — records all the time")
         else:
             nxt = sch.get("next_change_text")
             self._set("schedule", ("paused" if sch.get("paused") else "on")
                       + (f"; next change {nxt} ({sch.get('next_change_is')})" if nxt else ""))
         mo = doc.get("motion") or {}
-        if not mo:
-            self._set("motion", "not in use")
-        elif stopped:
+        if stopped and mo:
             self._set("motion", "not watching while the recorder is stopped")
+        elif stale:
+            self._set("motion", unknown)
+        elif not mo:
+            self._set("motion", "not in use")
         else:
             self._set("motion", *motion_row(mo))
         qt = mo.get("quiet") if isinstance(mo.get("quiet"), dict) else None
-        if qt is None:
+        if stale:
+            self._set("quiet", unknown)
+        elif qt is None:
             self._set("quiet", "off")
         else:
             self._set("quiet", str(qt.get("text") or "—"), "warning" if qt.get("active") else "ok")
@@ -574,6 +590,8 @@ class StatusPage(Page):
         sync = svc.get("clock_synchronized")
         if stopped:                              # the recorder is what checks it
             self._set("clock", "not checked while the recorder is stopped")
+        elif stale:
+            self._set("clock", unknown)
         else:
             self._set("clock", "yes" if sync is True else "no (T-002)" if sync is False else "unknown",
                       "ok" if sync is True else "warning" if sync is False else "")
@@ -1073,8 +1091,12 @@ class SystemPage(Page):
     def _open_config(self) -> None:
         import subprocess
 
+        from . import elevation
+
         try:
-            subprocess.Popen(["notepad.exe", self._cfgp()])  # noqa: S603,S607 - fixed program
+            # Remembered so that ending administrator mode closes it too (hardening 2026-12-11: an administrator's
+            # Notepad left open has an Open dialog with administrator rights).
+            elevation.children.append(subprocess.Popen(["notepad.exe", self._cfgp()]))  # noqa: S603,S607
         except OSError as exc:
             self.problem(f"Notepad could not be opened: {exc}")
 
