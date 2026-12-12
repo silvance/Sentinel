@@ -8,6 +8,9 @@ Per segment (fast, never waits for content hashing):
     ffprobe validation -> fsync -> file SHA-256 -> read-only seal -> ONE ledger transaction
     (state, metadata, internal gap rows, closing the preceding outage gap, events)
 Content hashing (decoded frames) is handed to the low-priority IntegrityWorker afterwards.
+
+Native sound files (0.3.33, ``AudioJob``): read back -> fsync -> SHA-256 -> read-only seal -> ONE ledger
+transaction (the ``audio_files`` row, its chain entry, its events). See recorder/native_audio.py.
 """
 
 from __future__ import annotations
@@ -30,6 +33,8 @@ from ..media.probe import ProbeResult, first_video_pts, hole_before, probe_segme
 from ..models import TERMINAL_STATES, GapKind, RunEndReason, SegmentState
 from ..platform.base import Platform
 from ..storage.monitor import StorageMonitor
+from . import native_audio
+from .native_audio import AudioJob
 from .timebase import RELABEL_MIN_S, interpolate_correction
 
 log = logging.getLogger(__name__)
@@ -92,10 +97,12 @@ class Finalizer:
 
     # ------------------------------------------------------------------ queue
     @staticmethod
-    def _key(job: SegmentJob | GapJob) -> str:
+    def _key(job: SegmentJob | GapJob | AudioJob) -> str:
+        if isinstance(job, AudioJob):
+            return f"audio:{job.run_id}/{job.filename}"
         return job.segment_id if isinstance(job, SegmentJob) else f"gap:{job.run_id}"
 
-    def submit(self, job: SegmentJob | GapJob | GapSwitchJob) -> None:
+    def submit(self, job: SegmentJob | GapJob | GapSwitchJob | AudioJob) -> None:
         if isinstance(job, GapSwitchJob):              # each one counts, in order: never merged
             self._q.put(job)
             return
@@ -154,6 +161,8 @@ class Finalizer:
                 self.process_gap(job)
             elif isinstance(job, GapSwitchJob):
                 self.ledger.switch_open_gap(job.camera_id, job.at_utc, job.new_reason, job.basis, job.from_reasons)
+            elif isinstance(job, AudioJob):
+                self.process_audio(job)
         except Exception as exc:  # keep the worker alive; surface the failure loudly
             msg = f"{type(exc).__name__}: {exc}"
             log.exception("finalizer job failed: %r", job)
@@ -168,9 +177,93 @@ class Finalizer:
             except Exception:
                 log.exception("could not record finalize failure")
         finally:
-            if isinstance(job, (SegmentJob, GapJob)):
+            if isinstance(job, (SegmentJob, GapJob, AudioJob)):
                 with self._qlock:
                     self._queued.discard(self._key(job))
+
+    # ------------------------------------------------------------------ native sound files (0.3.33)
+    def process_audio(self, job: AudioJob) -> str | None:
+        """Seal one native sound file: validate (own Matroska reader), fsync, SHA-256, read-only, then its row and
+        chain entry in one transaction. Already recorded: nothing to do. Returns the audio_id."""
+        run = self.ledger.get_run(job.run_id)
+        if run is None:
+            raise KeyError(job.run_id)
+        m = native_audio.AUDIO_RE.match(job.filename)
+        if m is None:
+            raise ValueError(f"not a native sound file name: {job.filename!r}")
+        rel = f"{run['directory']}/{job.filename}"
+        done = self.ledger.audio_by_path(rel)
+        if done is not None:
+            return str(done["audio_id"])
+        path = self.cfg.spool_path / rel
+        if not path.exists():
+            self.ledger.add_event("error", "recorder", "audio_file_missing",
+                                  f"A native sound file listed by the recorder is missing: {rel}", {"rel_path": rel})
+            return None
+        ins = native_audio.inspect(path)
+        self.platform.fsync_file(path)
+        sha, size = sha256_file(path)
+        self.platform.seal_read_only(path)
+        self.platform.fsync_dir(path.parent)
+        interrupted = job.kind == "interrupted"
+        if not ins.readable:
+            state = SegmentState.CORRUPT
+        else:
+            state = SegmentState.INTERRUPTED if interrupted else SegmentState.FINALIZED
+        seq = int(m.group(1))
+        start_s, end_s = job.stream_start_s, job.stream_end_s
+        if start_s is None or end_s is None:
+            # Not listed by FFmpeg: from where the run's previous sound file ended, else the file's own labels.
+            prev = self.ledger.query("SELECT stream_end_s FROM audio_files WHERE run_id=? AND seq<? AND "
+                                     "stream_end_s IS NOT NULL ORDER BY seq DESC LIMIT 1", (job.run_id, seq))
+            start_s = prev[0][0] if prev else ins.first_ts_s
+            end_s = (start_s + ins.duration_s) if start_s is not None and ins.duration_s is not None else None
+        start_utc = end_utc = time_source = None
+        anchor = run["anchor_utc"]
+        if anchor and start_s is not None:
+            from ..clock import add_seconds_iso
+
+            # The run's measured correction toward reception time (docs/03 §4.2), as for the video. These times
+            # are for finding the file; sound and pictures of one run share FFmpeg's timeline exactly.
+            corr = float(run["time_correction_s"] or 0.0) if run["time_method"] is not None else 0.0
+            start_utc = add_seconds_iso(anchor, start_s + corr)
+            end_utc = add_seconds_iso(anchor, end_s + corr) if end_s is not None else None
+            time_source = "run_anchor"
+        warnings = ins.warnings()
+        detail = ins.detail()
+        events: list[EventSpec] = []
+        # Sound missing between this file and the run's previous one (FFmpeg starts a new file at the first packet
+        # after a cut time, so sound that did not arrive across a cut time shows only here).
+        prev = self.ledger.query("SELECT seq, stream_end_s FROM audio_files WHERE run_id=? AND seq=?",
+                                 (job.run_id, seq - 1)) if seq > 0 else []
+        if prev and prev[0]["stream_end_s"] is not None and start_s is not None:
+            step = start_s - float(prev[0]["stream_end_s"])
+            detail["after_previous_file_s"] = round(step, 3)
+            if step * 1000.0 > native_audio.HOLE_TOLERANCE_MS:
+                warnings.append("audio_missing_before_start")
+                events.append(EventSpec("warning", "recorder", "audio_missing_between_files",
+                                        f"{step:.2f} s of the camera's sound is missing before {rel}: it did not "
+                                        "arrive", {"rel_path": rel, "missing_s": round(step, 3)}))
+        if ins.hole_count:
+            events.append(EventSpec("warning", "recorder", "audio_missing_in_file",
+                                    f"{ins.missing_s:.2f} s of the camera's sound is missing inside {rel} "
+                                    f"({ins.hole_count} place(s)): it did not arrive", {"rel_path": rel,
+                                                                                       "holes": ins.holes}))
+        if state is SegmentState.CORRUPT:
+            events.append(EventSpec("error", "recorder", "audio_file_unreadable",
+                                    f"A native sound file cannot be read: {rel} ({ins.reason})", {"rel_path": rel}))
+        cols = dict(camera_id=run["camera_id"], run_id=job.run_id, seq=seq, rel_path=rel,
+                    segment_id=native_audio.associated_segment(self.ledger, job.run_id, seq), state=str(state),
+                    codec=ins.codec, sample_rate=ins.sample_rate, channels=ins.channels,
+                    stream_start_s=start_s, stream_end_s=end_s, start_utc=start_utc, end_utc=end_utc,
+                    time_source=time_source, duration_s=ins.duration_s, block_count=ins.block_count,
+                    payload_bytes=ins.payload_bytes, payload_sha256=ins.payload_sha256, size_bytes=size, sha256=sha,
+                    interrupted=int(interrupted), warnings=json.dumps(sorted(set(warnings))),
+                    validation_detail=json.dumps(detail, sort_keys=True), sealed_utc=iso_utc(time.time()))
+        audio_id = self.ledger.seal_audio(cols, events)
+        log.info("sealed native sound %s state=%s %d blocks size=%d sha256=%s", rel, state, ins.block_count, size,
+                 sha[:16])
+        return audio_id
 
     def has_recent_errors(self, window_s: float = 300.0) -> bool:
         cutoff = time.monotonic() - window_s

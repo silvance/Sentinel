@@ -43,8 +43,9 @@ from ..models import RunEndReason, SegmentState
 from ..platform.base import Platform
 from ..storage.monitor import StorageMonitor
 from . import audio as audio_mod
-from .ffmpeg_cmd import SEGMENT_LIST_NAME, build_record_argv, redacted_command
-from .finalizer import Finalizer, GapJob, GapSwitchJob, SegmentJob
+from . import native_audio
+from .ffmpeg_cmd import AUDIO_LIST_NAME, SEGMENT_LIST_NAME, build_record_argv, redacted_command
+from .finalizer import AudioJob, Finalizer, GapJob, GapSwitchJob, SegmentJob
 from .progress import ProgressParser
 from .segment_list import SegmentEntry, SegmentListReader, on_one_timeline
 from .timebase import (RELABEL_EVENT, TIME_METHOD, ClockStepDetector, DriftTracker, RunTimebase, StreamRelabel,
@@ -53,6 +54,13 @@ from .timebase import (RELABEL_EVENT, TIME_METHOD, ClockStepDetector, DriftTrack
 log = logging.getLogger(__name__)
 _SEG_RE = re.compile(r"^seg_(\d{6,})\.ts$")
 MAX_CONSECUTIVE_INTERNAL_ERRORS = 5
+
+
+def _native_output_failed(tail: list[str]) -> bool:
+    """FFmpeg's last messages say it could not start the second output (the camera's own sound): the camera sends
+    no sound stream, or one Matroska cannot hold unchanged. The video output is output #0, this one #1."""
+    text = "\n".join(tail).lower()
+    return "out#1" in text or "does not contain any stream" in text or "aud_%06d.mka" in text
 
 
 def segment_ready(entry: SegmentEntry, newest_out_time_s: float | None) -> bool:
@@ -123,6 +131,7 @@ class LiveState:
     audio_action: str = "off"                  # what the current (or last) run was started with: off | aac | copy
     audio_stored: dict | None = None           # the run's first file read back (None: not read yet)
     audio_suspended: bool = False              # sound given up for this service lifetime (N-002)
+    audio_native: bool = False                 # the current (or last) run also keeps the camera's own sound (0.3.33)
 
 
 @dataclass
@@ -161,6 +170,15 @@ class RecordingSupervisor:
         self.audio_guard = audio_mod.AudioGuard(audio_mod.wanted_action(cfg))
         self._run_audio = "off"                  # what the run in progress was started with
         self._audio_reported: tuple | None = None   # last (action, stored codec) written to the recording log
+        # Native sound (0.3.33): FFmpeg refuses to start an output with nothing in it, so the second output (the
+        # camera's own sound) is added only while the camera is known or believed to send sound: asked once before
+        # the first run (one short connection, _probe_native). A run that FFmpeg could not start because of that
+        # output is retried at once without it, and it comes back as soon as a recording is read back with sound
+        # in it (_check_audio).
+        self._native_ok = True
+        self._native_probed = False
+        self._run_native = False
+        self._native_retry_now = False
 
     # ------------------------------------------------------------------ sound (never at the video's cost)
     def _camera_answers(self) -> bool | None:
@@ -198,6 +216,22 @@ class RecordingSupervisor:
             log.warning("%d recording attempts with sound got nothing although the camera answers; trying once "
                         "without sound", guard.suspects)
 
+    def _probe_native(self) -> None:
+        """Before the first run with sound: does the camera send a sound stream at all? Without one, the native
+        output is left out (it would stop FFmpeg from starting). No answer: assume it does (a failure is caught)."""
+        self._native_probed = True
+        cam = self.cfg.camera
+        try:
+            info = audio_mod.camera_streams(self.cfg.tools.ffprobe, self._input_url, cam.transport, cam.input_format,
+                                            timeout=min(12.0, self.cfg.recording.connect_timeout_s),
+                                            popen_kwargs=self.platform.low_priority_popen_kwargs())
+        except Exception:
+            log.exception("could not ask the camera whether it sends sound")
+            return
+        if info is not None and not info.get("codec"):
+            self._native_ok = False
+            log.info("the camera sends no sound stream: its own sound cannot be kept (the recordings show N-001)")
+
     def _check_audio(self, run_id: str, run_dir: Path, action: str) -> None:
         """Read the run's first file back (it is still being written) and note what sound it really holds."""
         try:
@@ -212,6 +246,9 @@ class RecordingSupervisor:
             if self.live.run_id != run_id:
                 return
             self.live.audio_stored = info
+        if info.get("codec") and not self._native_ok:
+            self._native_ok = True               # the camera sends sound again: keep its own from the next run on
+            log.info("run %s: the camera sends sound; its own sound is kept again from the next recording run", run_id)
         key = (action, info.get("codec"), tuple(info.get("other") or ()))
         if key == self._audio_reported:
             return                                   # the same as the run before: one entry, not one per run
@@ -286,6 +323,11 @@ class RecordingSupervisor:
                     self.live.motion_record_failures += 1
             if self.stop_event.is_set():
                 break
+            if self._native_retry_now:
+                # The run could not start because of the native sound output (no sound, or a sound format
+                # Matroska cannot hold): straight away again without it. Not a fault of the camera or of sound.
+                self._native_retry_now = False
+                continue
             if self.audio_guard.wanted != "off":
                 self._after_run_audio(outcome)
             if outcome.reason in (RunEndReason.SCHEDULED_PAUSE, RunEndReason.MOTION_IDLE):
@@ -516,11 +558,14 @@ class RecordingSupervisor:
     # ------------------------------------------------------------------ one FFmpeg lifetime
     def run_once(self) -> RunOutcome:
         rec = self.cfg.recording
+        if self.audio_guard.next_action() != "off" and not self._native_probed:
+            self._probe_native()                            # before the run's launch time is taken
         wall0, mono0, _ = read_clock_pair(self.clock)       # tight pair: reference for host drift
         run_id =f"{compact_utc(wall0)}-{secrets.token_hex(4)}"
         run_dir = self.cam_dir / run_id
         audio = self._run_audio = self.audio_guard.next_action()
-        argv = build_record_argv(self.cfg, self._input_url, run_dir, audio)
+        native = self._run_native = audio != "off" and self._native_ok
+        argv = build_record_argv(self.cfg, self._input_url, run_dir, audio, native=native)
         run_dir.mkdir(parents=True, exist_ok=False)
         rel_dir = str(run_dir.relative_to(self.cfg.spool_path)).replace("\\", "/")
         try:
@@ -549,7 +594,7 @@ class RecordingSupervisor:
             lv.camera_drift_ppm, lv.host_clock_drift_ppm, lv.time_correction_s = None, None, None
             lv.clock_slew_run = False
             lv.attempts += 1
-            lv.audio_action, lv.audio_stored = audio, None
+            lv.audio_action, lv.audio_stored, lv.audio_native = audio, None, native
         log.info("run %s: launching FFmpeg: %s", run_id, redacted_command(argv))
 
         try:
@@ -573,6 +618,8 @@ class RecordingSupervisor:
         t_err.start()
 
         seglist = SegmentListReader(run_dir / SEGMENT_LIST_NAME)
+        audlist = SegmentListReader(run_dir / AUDIO_LIST_NAME)
+        audio_listed: list[SegmentEntry] = []    # native sound files FFmpeg has closed, waiting for the run's anchor
         known: dict[str, str] = {}               # filename -> segment_id
         pending: list[tuple[SegmentEntry, str]] = []   # (entry, wall time the close was seen)
         reason: RunEndReason | None = None
@@ -614,6 +661,15 @@ class RecordingSupervisor:
                         entry, seen_at = pending.pop(0)
                         self._on_closed(run_id, run_dir, on_one_timeline(entry, relabel), known, timebase, drift,
                                         steps, seen_at)
+                if native:
+                    # A closed native sound file is sealed once the run's time anchor is in the log (it is
+                    # written when the first video file closes), so that its times can be given.
+                    audio_listed.extend(audlist.read_new())
+                    with self.live.lock:
+                        frozen = timebase.frozen
+                    while audio_listed and frozen:
+                        e = on_one_timeline(audio_listed.pop(0), relabel)
+                        self.finalizer.submit(AudioJob(run_id, e.filename, "closed", e.start_s, e.end_s))
 
                 with self.live.lock:
                     lv = self.live
@@ -734,6 +790,18 @@ class RecordingSupervisor:
                 reason = RunEndReason.FFMPEG_ERROR
         with self.live.lock:
             media_s = self.live.last_out_time_s or 0.0
+        if native and media_s <= 0 and _native_output_failed(tail):
+            self._native_ok = False
+            self._native_retry_now = not self.stop_event.is_set()
+            log.warning("run %s: FFmpeg could not start the output for the camera's own sound (%s); recording again "
+                        "at once without it", run_id, next((x for x in reversed(tail) if x.strip()), ""))
+            try:
+                self.ledger.add_event("warning", "recorder", "audio_native_unavailable",
+                                      "The camera's own sound cannot be kept (it sends none, or in a form that cannot "
+                                      "be stored unchanged); recording continues without it",
+                                      {"run_id": run_id, "last_message": tail[-1] if tail else ""})
+            except Exception:
+                log.exception("could not record audio_native_unavailable event")
         return self._end_run(run_id, run_dir, timebase, reason, exit_code, tail, media_s, drift, steps)
 
     def _end_run(self, run_id: str, run_dir: Path, timebase: RunTimebase, reason: RunEndReason,
@@ -776,6 +844,7 @@ class RecordingSupervisor:
                 prev_end = None  # nothing after an interrupted segment is contiguous
             else:
                 prev_end = s["stream_end_s"]
+        self._submit_run_audio(run_id, run_dir)
         # During a long outage every retry is a run with no media; the open gap's attempt
         # counter records those, so they do not each need an event (days of retries).
         if media_s > 0 or segs or self.ledger.open_gap(self.cfg.camera.id) is None:
@@ -826,6 +895,7 @@ class RecordingSupervisor:
                         prev_end = None
                     else:
                         prev_end = s["stream_end_s"]
+                self._submit_run_audio(run_id, self._open_run_dir)
                 self.finalizer.submit(GapJob(run_id, str(RunEndReason.INTERNAL_ERROR), {}))
                 if not self.ledger.run_segments(run_id):
                     self._remove_empty_run_dir(self._open_run_dir)
@@ -854,13 +924,29 @@ class RecordingSupervisor:
             self.finalizer.submit(SegmentJob(seg["segment_id"], "closed"))
 
     # ------------------------------------------------------------------ helpers
+    def _submit_run_audio(self, run_id: str, run_dir: Path) -> None:
+        """The run has ended: every native sound file in its folder is sealed (FFmpeg is gone). Listed ones with
+        their listed times; any other was cut off (interrupted). Ones already sealed are skipped by the finaliser."""
+        files = native_audio.files_in(run_dir)
+        if not files:
+            return
+        relabel = getattr(self, "_open_relabel", None)
+        listed = {e.filename: on_one_timeline(e, relabel)
+                  for e in SegmentListReader(run_dir / AUDIO_LIST_NAME).read_all()}
+        for p in files:
+            e = listed.get(p.name)
+            if e is not None:
+                self.finalizer.submit(AudioJob(run_id, p.name, "closed", e.start_s, e.end_s))
+            else:
+                self.finalizer.submit(AudioJob(run_id, p.name, "interrupted"))
+
     def _remove_empty_run_dir(self, run_dir: Path) -> None:
         """A failed connection attempt leaves an empty directory; days of retries would leave
         thousands. Only directories containing no media at all are removed; the run stays in
         the ledger."""
         try:
             entries = list(run_dir.iterdir())
-            if any(p.name != SEGMENT_LIST_NAME for p in entries):
+            if any(p.name not in (SEGMENT_LIST_NAME, AUDIO_LIST_NAME) for p in entries):
                 return
             for p in entries:
                 if p.stat().st_size == 0:

@@ -20,8 +20,9 @@ from ..clock import iso_utc
 from ..config import AppConfig
 from ..db import Ledger
 from ..models import RunEndReason, SegmentState
-from .ffmpeg_cmd import SEGMENT_LIST_NAME
-from .finalizer import Finalizer, GapJob, SegmentJob
+from . import native_audio
+from .ffmpeg_cmd import AUDIO_LIST_NAME, SEGMENT_LIST_NAME
+from .finalizer import AudioJob, Finalizer, GapJob, SegmentJob
 from .segment_list import SegmentListReader, on_one_timeline
 from .timebase import RELABEL_EVENT, StreamRelabel
 
@@ -39,6 +40,7 @@ class RecoveryReport:
     interrupted_submitted: int = 0
     gaps_submitted: int = 0
     growing_files: int = 0
+    audio_submitted: int = 0          # native sound files left unsealed (0.3.33)
 
     def any_work(self) -> bool:
         return any(vars(self).values())
@@ -94,6 +96,7 @@ class Recovery:
                                              {"recovered": True, "exit_code": run["exit_code"]}))
                 rep.gaps_submitted += 1
 
+        self._seal_native_audio(cam_dir, rep)
         self._check_sealed_files_exist()
         if rep.any_work():
             log.warning("recovery: %s", rep)
@@ -195,6 +198,41 @@ class Recovery:
                                   {"run_id": d.name})
             rep.orphan_runs += 1
             # Leave ended_utc NULL so _close_crashed_run handles it like any interrupted run.
+
+    def _seal_native_audio(self, cam_dir: Path, rep: RecoveryReport) -> None:
+        """Native sound files (0.3.33) that a crash, a power loss or a stop before the finaliser drained left
+        unsealed: sealed now, like the video files (listed by FFmpeg: closed, with their listed times; otherwise
+        interrupted). Only runs that have ended (all of them, before recording starts)."""
+        try:
+            recorded = {str(r[0]) for r in self.ledger.query("SELECT rel_path FROM audio_files")}
+        except Exception:  # noqa: BLE001 - a ledger without the table (cannot happen after migration)
+            log.exception("could not read the native sound files of the recording log")
+            return
+        for d in sorted(cam_dir.iterdir()):
+            if not d.is_dir():
+                continue
+            files = native_audio.files_in(d)
+            if not files:
+                continue
+            run = self.ledger.get_run(d.name)
+            if run is None or run["ended_utc"] is None:
+                continue
+            rel_dir = str(run["directory"])
+            todo = [p for p in files if f"{rel_dir}/{p.name}" not in recorded]
+            if not todo:
+                continue
+            relabel = self._run_relabel(d.name)
+            listed = {e.filename: on_one_timeline(e, relabel)
+                      for e in SegmentListReader(d / AUDIO_LIST_NAME).read_all()}
+            for p in todo:
+                if self._still_growing(p):
+                    rep.growing_files += 1
+                    log.critical("native sound file %s is still being written by an unknown process; not sealing", p)
+                    continue
+                e = listed.get(p.name)
+                self.finalizer.submit(AudioJob(d.name, p.name, "closed", e.start_s, e.end_s) if e is not None
+                                      else AudioJob(d.name, p.name, "interrupted"))
+                rep.audio_submitted += 1
 
     def _still_growing(self, path: Path) -> bool:
         if not path.exists():
