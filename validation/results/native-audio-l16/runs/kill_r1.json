@@ -1,0 +1,106 @@
+{
+ "run1": {
+  "connection": 1,
+  "first_packet": 0,
+  "packets": 332,
+  "sent_on_connection": 334,
+  "first_byte": 94080,
+  "end_byte": 306560,
+  "files": 2,
+  "bytes": 212480,
+  "seconds": 6.64,
+  "worst_ts_error_ms": 0.0,
+  "boundaries": [
+   {
+    "bytes_between": 0,
+    "ts_step_ms": 20
+   }
+  ],
+  "camera_skipped_samples": 0,
+  "logged_missing_samples": 0,
+  "after_previous_file_samples": [
+   null,
+   0
+  ],
+  "states": [
+   "FINALIZED",
+   "INTERRUPTED"
+  ],
+  "warnings": [
+   [],
+   []
+  ]
+ },
+ "run2": {
+  "connection": 2,
+  "first_packet": 0,
+  "packets": 479,
+  "sent_on_connection": 480,
+  "first_byte": 332160,
+  "end_byte": 638720,
+  "files": 3,
+  "bytes": 306560,
+  "seconds": 9.58,
+  "worst_ts_error_ms": 0.0,
+  "boundaries": [
+   {
+    "bytes_between": 0,
+    "ts_step_ms": 20
+   },
+   {
+    "bytes_between": 0,
+    "ts_step_ms": 20
+   }
+  ],
+  "camera_skipped_samples": 0,
+  "logged_missing_samples": 0,
+  "after_previous_file_samples": [
+   null,
+   0,
+   0
+  ],
+  "states": [
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED"
+  ],
+  "warnings": [
+   [],
+   [],
+   []
+  ]
+ },
+ "killed_at_byte": 308042,
+ "loss_ms": 46.3,
+ "cut_file": {
+  "state": "INTERRUPTED",
+  "interrupted": 1,
+  "detail": {
+   "after_previous_file_s": 0.0,
+   "after_previous_file_samples": 0,
+   "blocks": 132,
+   "channels": 1,
+   "codec": "pcm_s16be",
+   "container_cut_off": false,
+   "container_finalized": false,
+   "durations_known": true,
+   "end_ts_s": 6.64,
+   "first_ts_s": 4.0,
+   "hole_count": 0,
+   "holes": [],
+   "missing_s": 0.0,
+   "missing_samples": 0,
+   "overlap_s": 0.0,
+   "overlap_samples": 0,
+   "payload_bytes": 84480,
+   "readable": true,
+   "reader": "sentinel.media.mka",
+   "sample_rate": 16000,
+   "samples": 42240
+  },
+  "warnings": []
+ },
+ "end_reason": "ffmpeg_error",
+ "log": "INTACT",
+ "files_checked": 10
+}
