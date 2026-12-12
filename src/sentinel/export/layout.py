@@ -3,6 +3,7 @@
 ::
 
     README_FIRST.txt
+    Chain_of_Custody_<stamp>_<id8>.txt                       form to print; NOT in SHA256SUMS.txt
     Recordings/<YYYY-MM-DD>/<HHMMSS>-<HHMMSS>_<TZ>.mp4      local date/time in the display timezone
     Originals/<camera>/<run>/seg_NNNNNN.ts (+ .framehash.txt) evidential originals, unchanged
     Quarantine/<camera>/<run>/seg_NNNNNN.ts                   damaged originals, kept for examination
@@ -101,6 +102,12 @@ def manifest_dir(stamp: str, batch_id: str) -> str:
 
 def summary_rel_path(stamp: str, batch_id: str) -> str:
     return f"{REPORTS}/Export_Summary_{stamp}_{batch_id[:8]}.html"
+
+
+def custody_rel_path(stamp: str, batch_id: str) -> str:
+    """Printable chain-of-custody form for one export, at the top of the drive (hardening 2026-12-11, docs/11
+    G7). Not in SHA256SUMS.txt: it is filled in by hand after the export."""
+    return f"Chain_of_Custody_{stamp}_{batch_id[:8]}.txt"
 
 
 def local_text(epoch_s: float, tz: ZoneInfo) -> str:

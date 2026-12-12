@@ -165,6 +165,16 @@ def _joinable(g: Group, s: dict[str, Any], gaps: list[dict[str, Any]], tz: ZoneI
     return True
 
 
+def _union_length(spans: list[tuple[float, float]]) -> float:
+    """Total length covered by ``spans``, each moment counted once."""
+    total, end = 0.0, float("-inf")
+    for a, b in sorted(spans):
+        if b > end:
+            total += b - max(a, end)
+            end = b
+    return total
+
+
 def unaccounted(start: float, end: float, spans: list[tuple[float, float]], min_hole_s: float = 1.0) -> list[tuple[float, float]]:
     """Parts of [start, end] covered by neither footage nor a recorded gap (should be none)."""
     holes = []
@@ -379,11 +389,19 @@ class Planner:
 
         # Coverage of the interval by footage (all sealed segments, exported now or before) and gaps.
         spans: list[tuple[float, float]] = []
-        for s in self._rows(f"SELECT start_utc, end_utc FROM segments WHERE camera_id=? AND state IN ({marks}) "
+        playable_spans: list[tuple[float, float]] = []
+        for s in self._rows(f"SELECT start_utc, end_utc, state FROM segments WHERE camera_id=? AND state IN ({marks}) "
                             "AND start_utc IS NOT NULL AND end_utc IS NOT NULL AND start_utc <= ? AND end_utc >= ?",
                             (cam, *TERMINAL, end, start)):
             spans.append((parse_iso_utc(s["start_utc"]), parse_iso_utc(s["end_utc"])))
-        recorded = sum(max(0.0, min(b, e_t) - max(a, s_t)) for a, b in spans)
+            if s["state"] in PLAYABLE:
+                playable_spans.append(spans[-1])
+        # (hardening 2026-12-11; review 2026-12-10 finding 8) Recorded time counts each moment once, and only
+        # recordings that can be played: a damaged one is listed as a corrupt_segment gap instead. Recordings
+        # whose times overlap (back-to-back clips) are a clock or timing problem; the overlap is stated apart.
+        clipped = [(max(a, s_t), min(b, e_t)) for a, b in playable_spans if min(b, e_t) > max(a, s_t)]
+        recorded = _union_length(clipped)
+        overlap = sum(b - a for a, b in clipped) - recorded
         for x in stuck:              # named above (footage_not_sealed), not "neither recordings nor a gap"
             if x["end_utc"]:
                 spans.append((parse_iso_utc(x["start_utc"]), parse_iso_utc(x["end_utc"])))
@@ -393,7 +411,13 @@ class Planner:
             spans.append((g0, g1))
         holes = unaccounted(s_t, e_t, spans)
         coverage = {"interval_s": round(e_t - s_t, 3), "recorded_s": round(recorded, 3),
+                    "overlap_s": round(overlap, 3),
                     "unaccounted": [{"start_epoch": a, "end_epoch": b, "duration_s": round(b - a, 3)} for a, b in holes]}
+        if overlap >= 1.0:          # below a second: the known back-to-back clip case, shown in the gap list
+            warnings.append({"code": "recordings_overlap", "message":
+                             f"Some recordings overlap in time ({round(overlap, 1)} s in all): their recorded times "
+                             "disagree, which is a clock or timing problem. Times near those points may be off by "
+                             "up to that much.", "seconds": round(overlap, 3)})
         if holes:
             warnings.append({"code": "unaccounted_time", "message":
                              "Part of the export period has neither recordings nor a recorded gap. "

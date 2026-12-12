@@ -92,7 +92,11 @@ Top-level fields:
 * `software{app_version, ffmpeg_version}`;
 * `verification{read_back_methods, method_notes, rule, content_check_configured}`;
 * `files[]`, `originals[]`, `derivatives[]`, `gaps[]`;
-* `coverage{interval_s, recorded_s, unaccounted[]}`, `warnings[]`;
+* `coverage{interval_s, recorded_s, overlap_s, unaccounted[]}`, `warnings[]`. `recorded_s` is the time covered by playable
+  recordings (FINALIZED, INTERRUPTED), each moment counted once; damaged recordings are a `corrupt_segment` gap instead.
+  `overlap_s` is the time covered by more than one recording: their recorded times disagree (a clock or timing
+  problem); 1 s or more also gives the warning `recordings_overlap` (hardening 2026-12-11; before, overlapping
+  recordings were counted twice and damaged ones as recorded);
 * `documents[]` (README, HTML and CSV with their hashes), `notes[]`.
 
 The arrays:
@@ -114,11 +118,13 @@ The arrays:
   * `sources[{segment_id, original_path, original_sealed_sha256}]` in order;
   * `content_check{level, spans, frames_checked | reason, unverifiable_damaged_frames, checked_utc, description}`;
   * `gap_ids_after` (gaps between this file and the next).
-* `gaps[]`: every gap row overlapping the interval: `gap_id`, `kind`, UTC and local times, `duration_s`, `reason`, `reason_text`, `open`, `prev/next_segment_id`.
+* `gaps[]`: every gap row overlapping the interval: `gap_id`, `kind`, UTC and local times, `duration_s`, `reason`, `reason_text`, `open`, `prev/next_segment_id`, `attempts`, `clock_anomaly`. A gap whose `duration_s` is negative (its recorded end is before its start: back-to-back recordings whose times overlap) also has `duration_note`, which says it is a clock or timing problem and not a period without recording. The summary shows its length as "none: the end is recorded … before the start (clock problem)", never as a negative length (hardening 2026-12-11; before, -0.6 s was printed as "-1 h 59 min"). The gap row in the log is not changed: a closed gap is final in the hash chain.
 
 `Content_Verification_*.json` (`format: "sentinel-content-verification"`, `format_version: 1`) contains `export_id`, `drive_id` and `videos[{path, previous_level, result, read_back_sha256, frame_count, content_sha256, unverifiable_damaged_frames, checked_utc}]`. `result` is `OK`, `FAILED` (with `outcome: "mismatch"` and `error`) or `NOT_CHECKED` (with `outcome: "error"` and `error`).
 
-SHA256SUMS.txt (`<hash>  <path>`, LF line endings, no comments) covers every file, including the JSON. All stored times are UTC ISO-8601 with `Z`. The per-frame sidecars use FFmpeg's `framehash` text format (SHA-256).
+SHA256SUMS.txt (`<hash>  <path>`, LF line endings, no comments) covers every file, including the JSON, except the chain-of-custody form below.
+
+**Chain-of-custody form** (hardening 2026-12-11, docs/11 G7). Each export also writes `Chain_of_Custody_<stamp>_<id8>.txt` at the top of the drive: plain text (UTF-8, CRLF) to print. It is pre-filled with the export ID, camera, organisation, the interval (local and UTC), when it was prepared, the operator, the drive, the number of files in SHA256SUMS.txt, the path and SHA-256 of SHA256SUMS.txt, and the recording-log head; then six blank hand-over blocks (released by, received by, signatures, date and time, reason). It says it is a form that is not one of the checked files and that an agency may use its own form (for example DA Form 4137). It is written after SHA256SUMS.txt (whose hash it carries), so it is in no checksum list and the manifest does not name it; it is still written as `.partial`, renamed, read back and recorded as a `document` item, and it is made only from frozen inputs, so it is the same on every attempt. The summary page and README_FIRST.txt mention it. The operator does nothing more. All stored times are UTC ISO-8601 with `Z`. The per-frame sidecars use FFmpeg's `framehash` text format (SHA-256).
 
 ## 4. Tests run (development host, Windows 11, Python 3.14, FFmpeg 9.0.1)
 After the review fixes:
