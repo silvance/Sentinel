@@ -58,6 +58,7 @@ class Measurements:
     motion_quiet: bool = False                  # no motion for the set number of counted days: records (W-003)
     audio_missing: bool = False                 # sound is switched on but the recording holds none (N-001)
     audio_suspended: bool = False               # sound switched off after recording with it failed (N-002)
+    audio_native_missing: bool = False          # native sound is on, the camera sends sound, not kept (N-003)
 
 
 @dataclass
@@ -128,6 +129,8 @@ def evaluate(m: Measurements, stall_timeout_s: float, segment_seconds: float, co
         alerts.append(make_alert("N-002", Severity.WARNING))
     elif m.audio_missing and flowing:
         alerts.append(make_alert("N-001", Severity.WARNING))
+    elif m.audio_native_missing and flowing:
+        alerts.append(make_alert("N-003", Severity.WARNING))
     if m.simulated:
         # First among equal-severity alerts, so the single-alert banner shows "not evidence"
         # rather than another warning (e.g. T-002 on a host whose time service is stopped).

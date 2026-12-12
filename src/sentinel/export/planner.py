@@ -544,7 +544,13 @@ class Planner:
                             "sample_rate, channels, payload_sha256, seq FROM audio_files WHERE segment_id=? AND "
                             "sha256 IS NOT NULL AND local_deleted_utc IS NULL ORDER BY seq", (s["segment_id"],)):
             if not (self.spool / a["rel_path"]).exists():
-                continue
+                # Review 2026-12-12: a sealed sound file is evidence like the video file. Missing from this
+                # computer without the retention rule having removed it, it must stop the export as a missing
+                # video file does (_check_source); left out silently, the export said the camera's own sound
+                # "was not kept".
+                raise PlanError("E-006", "a sealed sound file of a recording is missing from local storage",
+                                {"segment_id": s["segment_id"], "rel_path": a["rel_path"],
+                                 "audio_id": a["audio_id"]})
             out.append(NewItem("audio", dest_fn(a["rel_path"]), segment_id=s["segment_id"],
                                source_rel_path=a["rel_path"], expected_sha256=a["sha256"],
                                planned_bytes=int(a["size_bytes"] or 0),

@@ -80,3 +80,17 @@ This was found by the F-LOG-1 parity tests (see `results/integrity-0.3.34/RESULT
   * the `.mka` plays.
 * **For an independent evaluation,** the package's video and sound tests should then be re-run against that
   camera.
+
+## 5. After 0.3.34 (added 2026-12-12)
+
+The ground-truth results above are for 0.3.34. Two small releases followed. Neither changes how pictures or
+sound are recorded, sealed or logged, and the ground-truth tests were not re-run for them.
+
+* **0.3.35:** Settings › Camera shows all sound settings in one group. Full test suite on its commit
+  (`1a4b0da`): 2,204 passed, 0 failed.
+* **0.3.36:** fixes from a review of the 0.3.34 and 0.3.35 changes (docs/branches/audio-recording.md, "Review of
+  0.3.34 and 0.3.35"):
+  * Status says whether the camera's own sound is being kept, with a new alert, N-003, when it is not;
+  * a review drive is refused (E-006) when a sealed sound file is missing, instead of leaving it out silently;
+  * FFmpeg's stream mapping is read from the video files' output only;
+  * the archive-drive estimate allows for the copier's reserve.

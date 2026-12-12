@@ -151,6 +151,12 @@ CATALOG: dict[str, AlertDef] = {d.code: d for d in [
              "Video recording continues. Check the camera's microphone and its sound setting. " + SUPPORT, False),
     AlertDef("N-002", "Recording with sound failed, so sound is switched off for now",
              "Video recording continues without sound. " + SUPPORT, False),
+    # Review 2026-12-12 (0.3.36): keeping the camera's own sound is switched on, the camera sends sound, and
+    # the current recording does not keep it (FFmpeg could not start that output, or the camera sent no sound
+    # when the recording began). Until then the only sign was one warning in the recording log.
+    AlertDef("N-003", "Sound is recorded, but the camera's own sound is not being kept",
+             "Video recording continues, with the recorder's copy of the sound only. Restarting the recorder "
+             "usually brings the camera's own sound back. " + SUPPORT, False),
     # Set up in advance ("setup --camera-later"); the technician adds the camera on site (set-camera).
     AlertDef("P-002", "Not recording: the camera has not been added yet",
              "Recording starts once the installing technician adds the camera. If the camera should "

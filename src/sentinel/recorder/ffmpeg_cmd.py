@@ -40,7 +40,6 @@ def build_record_argv(cfg: AppConfig, input_url: str, run_dir: Path, audio: str 
     keep_native = (action != "off" and cam.native_audio) if native is None else (native and action != "off")
     scheme = urlsplit(input_url).scheme
     io_us = str(int(rec.io_timeout_s * 1_000_000))
-    action = wanted_action(cfg) if audio is None else audio
     # With sound, FFmpeg's description of the camera's streams (info level, each line tagged with its level)
     # is how the recording log learns what the sound was converted from (recorder.audio.StreamNotes,
     # validation 2026-12-12 F-AUD-3). The supervisor keeps only warning and worse lines, as before.

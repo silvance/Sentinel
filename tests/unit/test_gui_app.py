@@ -2458,6 +2458,32 @@ def test_status_page_says_what_sound_the_recording_holds(app: QApplication, tmp_
     doc["recording"]["audio"].update(stored={"video": True, "codec": None}, text="NOT recorded: the camera sends no sound")
     assert sound_row(doc, include_audio=True)[1] == "NOT recorded: the camera sends no sound"
     assert page_for_code("N-001") == "camera" and page_for_code("N-002") == "camera"
+    # 0.3.36 (review 2026-12-12): the row is not shown as good while the camera's own sound is wanted and this
+    # recording does not keep it (alert N-003)
+    from sentinel.gui.app import status_pages
+
+    tones: list[tuple[str, str]] = []
+    orig = status_pages.StatusPage._set
+
+    def spy(self: Any, key: str, text: str, tone: str = "") -> None:
+        if key == "sound":
+            tones.append((text, tone))
+        orig(self, key, text, tone)
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(status_pages.StatusPage, "_set", spy)
+    try:
+        kept = "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder). The camera's own sound is kept unchanged as well"
+        lost = "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder). The camera's own sound is NOT being kept"
+        stored = {"video": True, "codec": "aac", "sample_rate": 16000, "channels": 1}
+        doc["recording"]["audio"] = {"wanted": "aac", "action": "aac", "suspended": False, "stored": stored,
+                                     "native": True, "native_wanted": True, "text": kept}
+        assert sound_row(doc, include_audio=True)[1] == kept and tones[-1] == (kept, "ok")
+        doc["recording"]["audio"].update(native=False, text=lost)
+        assert sound_row(doc, include_audio=True)[1] == lost and tones[-1] == (lost, "warning")
+    finally:
+        mp.undo()
+    assert page_for_code("N-003") == "camera"
 
 
 # ---------------------------------------------------------------------- no-motion fail safe (0.3.21)

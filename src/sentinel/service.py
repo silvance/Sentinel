@@ -735,7 +735,7 @@ class RecorderService:
         motion_idle = False
         media_since = None
         motion_failures = 0
-        audio_missing = audio_suspended = False
+        audio_missing = audio_suspended = audio_native_missing = False
         if sup is not None:
             with sup.live.lock:
                 lv = sup.live
@@ -766,13 +766,20 @@ class RecorderService:
                     live_d["audio"] = {"wanted": cfg.camera.audio_format, "action": lv.audio_action,
                                        "stored": stored, "suspended": lv.audio_suspended,
                                        # native sound (2026-12-11): the camera's own sound is also kept unchanged
-                                       # in this run (status file only; the screen does not change)
+                                       # in this run. 0.3.36: Status says so, and N-003 when it is wanted and
+                                       # the camera sends sound but this run does not keep it.
                                        "native": lv.audio_native,
+                                       "native_wanted": cfg.camera.native_audio,
                                        "camera": dict(lv.audio_camera) if lv.audio_camera else None,
-                                       "text": audio_status_text(lv.audio_action, stored, lv.audio_suspended)}
+                                       "text": audio_status_text(
+                                           lv.audio_action, stored, lv.audio_suspended,
+                                           bool(lv.audio_native) if cfg.camera.native_audio else None)}
                     audio_suspended = lv.audio_suspended
                     audio_missing = (lv.audio_action != "off" and lv.ffmpeg_running and stored is not None
                                      and not stored.get("codec"))
+                    audio_native_missing = bool(cfg.camera.native_audio and lv.audio_action != "off"
+                                                and lv.ffmpeg_running and stored is not None
+                                                and stored.get("codec") and not lv.audio_native)
 
         since_seal = None
         verify_problem = verify_critical = corrupt_recent = False
@@ -882,7 +889,8 @@ class RecorderService:
             camera_pending=cfg.camera.pending, motion_idle=motion_idle,
             motion_broken=self._motion_broken(), motion_record_failures=motion_failures,
             motion_quiet=bool(self.quiet is not None and self.quiet.active),
-            audio_missing=audio_missing, audio_suspended=audio_suspended)
+            audio_missing=audio_missing, audio_suspended=audio_suspended,
+            audio_native_missing=audio_native_missing)
         d = evaluate(m, rec.stall_timeout_s, rec.segment_seconds, rec.connect_timeout_s, rec.escalate_after_s)
         if self.schedule is not None:
             for a in d.alerts:

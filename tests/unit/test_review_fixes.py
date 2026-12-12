@@ -20,7 +20,7 @@ from sentinel.status import fatal_status_document, read_status, write_status
 from sentinel.winsvc import codeacl, scm
 from sentinel.winsvc.__main__ import code_write_problems, run_recorder_in_host
 
-ME = "S-1-5-21-3365957325-2048722254-1525407219-1001"
+ME = "S-1-5-21-1111111111-2222222222-3333333333-1001"
 TI = codeacl.SID_TRUSTED_INSTALLER
 # Captured on the dev host: C:\Program Files (owner TrustedInstaller; Users read+execute only).
 SDDL_PROGRAM_FILES = (f"O:{TI}D:P(A;;FA;;;{TI})(A;CIIO;GA;;;{TI})(A;;0x1301bf;;;SY)(A;OICIIO;GA;;;SY)"

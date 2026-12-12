@@ -16,7 +16,7 @@ from sentinel.platform import winacl
 from sentinel.platform.winacl import (SID_ADMINISTRATORS, SID_SYSTEM, SID_USERS, disallowed_grants, effective_allow,
                                       parse_sddl, service_sid)
 
-ME = "S-1-5-21-3365957325-2048722254-1525407219-1001"
+ME = "S-1-5-21-1111111111-2222222222-3333333333-1001"
 # Captured: a file in a temp folder of the user profile.
 SDDL_TEMP_FILE = f"O:{ME}D:(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;FA;;;OW)"
 # Captured: the same file after `icacls <file> /grant *S-1-5-32-545:(R)`.

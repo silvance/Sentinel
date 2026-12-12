@@ -85,8 +85,10 @@ def words(info: dict[str, Any] | None) -> str:
     return ", ".join(parts)
 
 
-def status_text(action: str, stored: dict[str, Any] | None, suspended: bool) -> str:
-    """One line for the status page, when sound is switched on in the settings."""
+def status_text(action: str, stored: dict[str, Any] | None, suspended: bool, native: bool | None = None) -> str:
+    """One line for the status page, when sound is switched on in the settings. ``native`` (review 2026-12-12,
+    0.3.36): True = the current recording also keeps the camera's own sound unchanged; False = that is switched on
+    but the current recording does not keep it (alert N-003); None = it is switched off, and nothing is said."""
     if suspended:
         return "Switched off: recording with sound failed. Video continues"
     if action == "off":
@@ -95,7 +97,12 @@ def status_text(action: str, stored: dict[str, Any] | None, suspended: bool) -> 
         return "Switched on; checking the recording…"
     if stored.get("codec"):
         how = "converted by the recorder" if action == "aac" else "as sent by the camera"
-        return f"Recorded ({words(stored)}; {how})"
+        text = f"Recorded ({words(stored)}; {how})"
+        if native is True:
+            return text + ". The camera's own sound is kept unchanged as well"
+        if native is False:
+            return text + ". The camera's own sound is NOT being kept"
+        return text
     if stored.get("other"):
         return "NOT recorded: the camera's sound format cannot be kept as it is"
     return "NOT recorded: the camera sends no sound"
@@ -337,7 +344,10 @@ class StreamNotes:
             elif self._section == "output" and self.stored_sound is None:
                 self.stored_sound = parse_stream_description(m.group(4))
             return
-        if (m := _MAP_RE.match(text)) and self._input_audio == (m.group(1), m.group(2)) and self.mapping is None:
+        # Only the mapping into output #0, the video files (review 2026-12-12): with native sound the same input
+        # stream is also mapped, as "copy", into output #1, and that line must never be read as "not converted".
+        if ((m := _MAP_RE.match(text)) and self._input_audio == (m.group(1), m.group(2)) and m.group(3) == "0"
+                and self.mapping is None):
             self.mapping = m.group(5).strip()
 
 

@@ -322,7 +322,7 @@ called a genuine log altered.)
 - [ ] Camera: cloud/P2P/UPnP disabled; firmware version recorded; view-only RTSP account created.
 - [ ] Camera RTSP URL verified (vendor docs or ONVIF GetStreamUri); codec H.264, GOP ≤ 2 s, smart codec off.
 - [ ] Audio inclusion decided and documented by the responsible authority (default: excluded). If included:
-      Status › Recording › Sound reads "Recorded (…)" on site, and no N-001 / N-002 alert is shown.
+      Status › Recording › Sound reads "Recorded (…)" on site (with native sound: "… The camera's own sound is kept unchanged as well"), and no N-001 / N-002 / N-003 alert is shown.
 - [ ] Ubuntu LTS, full-disk encryption per policy, automatic updates disabled; updates applied from an approved offline mirror.
 - [ ] Dedicated `sentinel` service account (no login shell); operators and administrators in separate groups.
 - [ ] `/etc/sentinel/camera.secret` 0600 owned by `sentinel`; `/etc/sentinel/sentinel.toml` root:sentinel 0640.

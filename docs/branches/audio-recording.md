@@ -321,3 +321,27 @@ only when it is switched off, so an older version still reads a file with the de
 * **Not tried:** the real SentinelCam (the test camera follows the owner's description of its stream: SDP, payload
   type, packet size, byte order); packets of other sizes or with RTP sequence gaps on a real network; G.726 and other codecs from a real camera; days of recording with sound;
   the Windows services; the time anchor's sensitivity to the native output in `out_time`.
+
+
+## Review of 0.3.34 and 0.3.35 (2026-12-12; fixed in 0.3.36)
+
+* **The screen did not say whether the camera's own sound was kept.** Status › Sound showed the same green line
+  either way, and a run that could not keep it left only one warning (`audio_native_unavailable`) in the log.
+  Now the line ends "The camera's own sound is kept unchanged as well" or "… is NOT being kept", and alert
+  **N-003** is shown while native sound is switched on, the camera sends sound, and the current recording does
+  not keep it.
+* **Known limit, unchanged:** once a recording run has started without the native output, the camera's own sound
+  comes back only with the next run (a reconnection, or a recorder restart). N-003 is how that is noticed; the
+  recorder does not end a working recording by itself to get it back.
+* **A sealed sound file missing from the computer** was left out of a review drive without a word, and the drive
+  then said the camera's own sound "was not kept". The export is now refused with E-006, as for a missing video
+  file.
+* **FFmpeg's "copy" line for the native output** could have been read as "the recorder did not convert the sound"
+  if FFmpeg printed it before the line for the video files. Only the mapping into output #0 is read now.
+* **Measured:** sealing a one-hour native sound file (16 kHz L16, 123 MB, 180,000 blocks) takes about 3 s and
+  about 280 MB of memory for those seconds, once an hour.
+* **Not changed, to know about:**
+  * with sound and native sound on, the recorder asks the camera once, before its first recording after a
+    start, whether it sends sound (one short extra connection, a few seconds);
+  * a sound file of a run that has no video file at all is sealed and logged, but it is not archived, exported
+    or removed, because those go by the video file.

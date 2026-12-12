@@ -534,7 +534,9 @@ class StatusPage(Page):
             self._set("sound", "switched on; no report from the recorder yet")
         else:
             stored = snd.get("stored") if isinstance(snd.get("stored"), dict) else None
-            good = bool(stored and stored.get("codec")) and not snd.get("suspended")
+            # 0.3.36: not green while the camera's own sound is wanted and this recording does not keep it (N-003)
+            unkept = bool(snd.get("native_wanted")) and snd.get("native") is False
+            good = bool(stored and stored.get("codec")) and not snd.get("suspended") and not unkept
             waiting = stored is None and not snd.get("suspended") and snd.get("action") != "off"
             self._set("sound", str(snd.get("text") or "—"), "ok" if good else "" if waiting else "warning")
         st = doc.get("storage") or {}

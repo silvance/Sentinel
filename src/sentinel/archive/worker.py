@@ -2071,8 +2071,8 @@ class ArchiveWorker:
           (pauses by the schedule or motion count; ``ArchiveLedger.fill_rate``);
         * ``footage_rate_bytes_per_s``: bytes per second of footage (A-009 uses it; it assumes recording all the
           time, so it is the cautious figure);
-        * ``seconds_until_full``: (free - to copy) / fill rate, or the footage rate while the real-time rate is
-          not yet measurable (under an hour of history); None without a rate.
+        * ``seconds_until_full``: (free - to copy - the copier's reserve) / fill rate, or the footage rate while
+          the real-time rate is not yet measurable (under an hour of history); None without a rate.
         The free space is read every time (A-009 must follow it at once); the rates and the backlog, which read
         the recording log, are refreshed at most every CAPACITY_REFRESH_S."""
         if self.att is None or self.al is None:
@@ -2102,7 +2102,8 @@ class ArchiveWorker:
             "to_copy_bytes": pending, "fill_rate_bytes_per_s": fill[0] if fill else None,
             "fill_rate_measured_over_s": round(fill[1]) if fill else None,
             "footage_rate_bytes_per_s": footage, "basis": basis,
-            "seconds_until_full": max(0.0, (free - pending) / rate) if rate else None,
+            # the copier stops at its reserve ([archive] reserve_free_mb), not at zero (review 2026-12-12)
+            "seconds_until_full": max(0.0, (free - pending - self.reserve) / rate) if rate else None,
             "computed_utc": iso_utc(time.time())}
 
     def alerts(self) -> list[Alert]:
