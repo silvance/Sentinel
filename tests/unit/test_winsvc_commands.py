@@ -80,7 +80,8 @@ def test_install_plan_exact_commands() -> None:
             "*S-1-5-18:F", "*S-1-5-32-544:F", f"*{SVC_SID}:R", "/Q") in argvs
     assert argvs[-1] == ("sc.exe", "start", "SentinelRecorder")
     actions = [s.action for s in steps if s.action]
-    assert [a for a in actions if a != "remove_account_aces"] == ["set_preshutdown_timeout", "make_dirs"]
+    assert [a for a in actions if a not in ("remove_account_aces", "refuse_links", "check_owners")] == ["set_preshutdown_timeout",
+                                                                                         "make_dirs"]
     # Review 2026-11-12: what first-run setup left (its account's Full Control, ownership) is removed.
     drops = [s.params for s in steps if s.action == "remove_account_aces"]
     assert {"paths": [r"C:\ProgramData\Sentinel\config"], "accounts": "all_but",

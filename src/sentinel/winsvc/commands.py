@@ -196,9 +196,22 @@ def restrict_dir_steps(directory: Path, svc_sid: str, service_rights: str = "M",
         # the account that ran it ('winsvc status' then reported WIDER THAN EXPECTED).
         Step(f"Remove access that individual user accounts have to {d} (left by first-run setup)",
              action="remove_account_aces", params={"paths": [d], "accounts": "users"}),
+        # Hardening 2026-12-11: icacls /T follows directory junctions (also with /L; tried on Windows 11), so a link
+        # planted in these folders would carry the steps below to files elsewhere. Sentinel never makes links here.
+        Step(f"Check that {d} holds no links to other folders", action="refuse_links", params={"paths": [d]}),
         # Fails harmlessly ("file not found") when the directory is empty.
         Step(f"Make existing contents of {d} inherit that ACL",
              ("icacls", str(PureWindowsPath(d) / "*"), "/reset", "/T", "/C", "/Q"), may_fail=True),
+        # Hardening 2026-12-11 (review 2026-12-10): files made before the services existed (first-run setup, the
+        # recorder as a background process) kept their creator as owner, who can give themselves write access back.
+        Step(f"Make Administrators the owner of everything in {d}",
+             ("icacls", d, "/setowner", _sid(SID_ADMINISTRATORS), "/T", "/C", "/Q")),
+        Step(f"Check again that {d} holds no links to other folders", action="refuse_links", params={"paths": [d]}),
+        # icacls /C reports success (exit 0) even when it could not set an owner: checked here.
+        Step(f"Check that no other account owns anything in {d}", action="check_owners",
+             params={"paths": [d], "allowed": [SID_SYSTEM, SID_ADMINISTRATORS, svc_sid,
+                                               service_sid(ARCHIVE_SERVICE_NAME)],
+                     "skip_dirs": [REQUESTS_SUBDIR]}),
     ]
 
 

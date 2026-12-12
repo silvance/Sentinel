@@ -107,7 +107,8 @@ def test_generated_icacls_commands_execute_and_produce_the_intended_acl(tmp_path
     child = d / "sub" / "seg.ts"
     child.write_bytes(b"x")
     subprocess.run(["icacls", str(child), "/grant", "*S-1-5-32-545:(R)"], check=True, capture_output=True)
-    restrict, owner, drop, reset = restrict_dir_steps(d, me, "M")
+    restrict, owner, drop, links, reset, _owner_all, _links_again, _owners = restrict_dir_steps(d, me, "M")
+    assert links.action == "refuse_links"
     assert drop.action == "remove_account_aces" and drop.params == {"paths": [str(d)], "accounts": "users"}
     for step in (restrict, reset):
         assert step.argv is not None

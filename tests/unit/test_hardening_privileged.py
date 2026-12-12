@@ -304,3 +304,76 @@ def test_set_camera_keeps_an_encrypted_camera_connection(tmp_path: Path, monkeyp
                               control_for=lambda *_a: FakeControl(False), restart=False)
     assert rc == 0 and seen == ["rtsps://192.0.2.44:322/s"]
     assert load_config(path).camera.url == "rtsps://192.0.2.44:322/s"
+
+
+# ---------------------------------------------------------------------- service install: owners
+def test_install_makes_administrators_the_owner_of_everything_in_the_protected_folders() -> None:
+    """Review 2026-12-10: /setowner was applied to the top folder only; files made before the services existed kept
+    their creator as owner, who could give themselves write access back (cr_privileged/regrant.py)."""
+    from test_winsvc_commands import FORBIDDEN, _inputs        # the inputs of the other plan tests
+
+    from sentinel.winsvc.commands import install_plan
+
+    steps = install_plan(_inputs(), forbidden=FORBIDDEN)
+    argvs = [s.argv for s in steps if s.argv]
+    for d in (r"D:\Sentinel\spool", r"C:\ProgramData\Sentinel\data", r"C:\ProgramData\Sentinel\logs",
+              r"C:\ProgramData\Sentinel\status"):
+        owner_all = ("icacls", d, "/setowner", "*S-1-5-32-544", "/T", "/C", "/Q")
+        assert owner_all in argvs, d
+        i_reset = next(i for i, s in enumerate(steps) if s.argv and s.argv[:3] == ("icacls", d + "\\*", "/reset"))
+        i_owner = next(i for i, s in enumerate(steps) if s.argv == owner_all)
+        checks = [i for i, s in enumerate(steps) if s.action == "refuse_links" and s.params == {"paths": [d]}]
+        assert len(checks) == 2 and checks[0] < i_reset < i_owner < checks[1]
+
+
+@ON_WINDOWS
+def test_a_link_in_a_protected_folder_stops_the_install(tmp_path: Path) -> None:
+    """icacls /T follows directory junctions, also with /L: a planted junction would carry /reset and /setowner to
+    files outside Sentinel's folders."""
+    import subprocess
+
+    from sentinel.winsvc.__main__ import _ACTIONS, find_links
+
+    d, elsewhere = tmp_path / "spool", tmp_path / "elsewhere"
+    (d / "2026-11-12").mkdir(parents=True)
+    elsewhere.mkdir()
+    _ACTIONS["refuse_links"](paths=[str(d)])                       # nothing planted: fine
+    cp = subprocess.run(["cmd", "/c", "mklink", "/J", str(d / "2026-11-12" / "j"), str(elsewhere)],
+                        capture_output=True, text=True)
+    assert cp.returncode == 0, cp.stdout + cp.stderr
+    assert find_links(d) == [str(d / "2026-11-12" / "j")]
+    with pytest.raises(RuntimeError, match="links"):
+        _ACTIONS["refuse_links"](paths=[str(d)])
+
+
+@ON_WINDOWS
+def test_status_reports_files_owned_by_another_account(tmp_path: Path) -> None:
+    """What the reviewer's experiment relied on: a file owned by the account that made it. Unelevated, this test's
+    own account stands in for first-run setup's account; SYSTEM and Administrators are the allowed owners."""
+    from sentinel.platform import winacl
+    from sentinel.winsvc.__main__ import foreign_owners
+
+    d = tmp_path / "data"
+    (d / "2026-11-12").mkdir(parents=True)
+    (d / "sentinel.db").write_bytes(b"x")
+    count, example = foreign_owners(d, {winacl.SID_SYSTEM, winacl.SID_ADMINISTRATORS})
+    assert count == 3 and winacl.current_user_sid() in example
+    assert foreign_owners(d, {winacl.current_user_sid()}) == (0, "")
+
+
+@ON_WINDOWS
+def test_the_install_stops_when_an_owner_could_not_be_set(tmp_path: Path) -> None:
+    """icacls /setowner /T /C exits 0 even when it set no owner (tried unelevated: "Failed processing 4 files",
+    exit 0), so the plan checks the owners afterwards."""
+    from sentinel.platform import winacl
+    from sentinel.winsvc.__main__ import _ACTIONS
+    from sentinel.winsvc.commands import restrict_dir_steps
+
+    d = tmp_path / "status"
+    (d / "requests").mkdir(parents=True)
+    (d / "requests" / "swap.request").write_bytes(b"")             # an operator's request: not looked at
+    check = restrict_dir_steps(d, winacl.service_sid("SentinelRecorder"))[-1]
+    assert check.action == "check_owners"
+    with pytest.raises(RuntimeError, match="still owned by another account"):
+        _ACTIONS["check_owners"](**check.params)                    # this account owns the folders it made
+    _ACTIONS["check_owners"](**{**check.params, "allowed": [*check.params["allowed"], winacl.current_user_sid()]})

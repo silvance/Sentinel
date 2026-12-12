@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import getpass
 import os
+import stat
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
 from . import SERVICE_NAME
-from .commands import (ARCHIVE_SERVICE_NAME, InstallInputs, PlanError, Step, host_command, install_plan, render, secret_file_acl_argv,
+from .commands import (ARCHIVE_SERVICE_NAME, REQUESTS_SUBDIR, InstallInputs, PlanError, Step, host_command, install_plan, render, secret_file_acl_argv,
                        uninstall_plan)
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_NOT_ADMIN = 0, 1, 2, 5
@@ -45,6 +46,100 @@ def _act_set_service_environment(service: str, entries: list[str]) -> None:
 def _act_make_dirs(paths: list[str]) -> None:
     for p in paths:
         Path(p).mkdir(parents=True, exist_ok=True)
+
+
+FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+
+
+def find_links(root: Path, limit: int = 10) -> list[str]:
+    """Junctions, symbolic links and mount points under ``root`` (never followed; ``root`` itself included)."""
+    found: list[str] = []
+
+    def is_link(st: os.stat_result) -> bool:
+        return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & FILE_ATTRIBUTE_REPARSE_POINT)
+
+    try:
+        if is_link(os.lstat(root)):
+            return [str(root)]
+    except OSError:
+        return []
+    stack = [str(root)]
+    while stack and len(found) < limit:
+        try:
+            with os.scandir(stack.pop()) as it:
+                for entry in it:
+                    try:
+                        st = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if is_link(st):
+                        found.append(entry.path)
+                    elif stat.S_ISDIR(st.st_mode):
+                        stack.append(entry.path)
+        except OSError:
+            continue
+    return found[:limit]
+
+
+def foreign_owners(root: Path, allowed: set[str], read_sddl: Callable[[Path], str] | None = None,
+                   skip_dirs: tuple[str, ...] = ()) -> tuple[int, str]:
+    """How many files and folders under ``root`` (itself included; links not followed) are owned by an account
+    outside ``allowed``, and one of them. The contents of folders named in ``skip_dirs`` are not looked at (operators'
+    request files). Hardening 2026-12-11: ``status`` checked the top folder only."""
+    from ..platform import winacl
+    from .codeacl import TRUSTED_WRITERS
+
+    read = read_sddl or winacl.file_sddl
+    ok = {s.upper() for s in allowed} | set(TRUSTED_WRITERS)
+    count, example = 0, ""
+
+    def check(p: str) -> None:
+        nonlocal count, example
+        try:
+            owner = winacl.parse_sddl(read(Path(p))).owner
+        except (winacl.AclError, OSError):
+            return
+        if owner is not None and owner not in ok:
+            count += 1
+            example = example or f"{p} ({owner})"
+
+    check(str(root))
+    stack = [str(root)]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as it:
+                for entry in it:
+                    try:
+                        st = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if stat.S_ISLNK(st.st_mode) or getattr(st, "st_file_attributes", 0) & FILE_ATTRIBUTE_REPARSE_POINT:
+                        continue
+                    check(entry.path)
+                    if stat.S_ISDIR(st.st_mode) and entry.name not in skip_dirs:
+                        stack.append(entry.path)
+        except OSError:
+            continue
+    return count, example
+
+
+def _act_refuse_links(paths: list[str]) -> None:
+    """Hardening 2026-12-11: ``icacls /T`` follows junctions, so the install's /reset and /setowner over a folder
+    holding one would change files elsewhere. Sentinel makes no links in its folders: one there was planted."""
+    found = [link for p in paths for link in find_links(Path(p))]
+    if found:
+        raise RuntimeError("these links (junctions or symbolic links) are in Sentinel's folders and were not made by "
+                           f"Sentinel: {', '.join(found)}. Remove them (rmdir LINK or del LINK removes the link, not "
+                           "what it points to) and run Install / repair service again")
+
+
+def _act_check_owners(paths: list[str], allowed: list[str], skip_dirs: list[str] | None = None) -> None:
+    """Hardening 2026-12-11: after ``icacls /setowner /T /C``, which exits 0 even when it set no owner."""
+    for p in paths:
+        count, example = foreign_owners(Path(p), set(allowed), skip_dirs=tuple(skip_dirs or ()))
+        if count:
+            raise RuntimeError(f"{count} file(s) or folder(s) in {p} are still owned by another account, e.g. "
+                               f"{example}")
 
 
 def _act_wait_stopped(service: str, timeout_s: float) -> None:
@@ -106,6 +201,8 @@ def _act_remove_account_aces(paths: list[str], accounts: str = "users", keep: li
 _ACTIONS: dict[str, Callable[..., None]] = {
     "ensure_running": _act_ensure_running,
     "remove_account_aces": _act_remove_account_aces,
+    "refuse_links": _act_refuse_links,
+    "check_owners": _act_check_owners,
     "set_preshutdown_timeout": _act_set_preshutdown_timeout,
     "set_service_environment": _act_set_service_environment,
     "make_dirs": _act_make_dirs,
@@ -343,6 +440,13 @@ def _dir_report(path: Path, svc_sid: str) -> str:
     parts = []
     if probs:
         parts.append("WIDER THAN EXPECTED: " + "; ".join(probs))
+    owned, example = foreign_owners(path, {*allowed, winacl.service_sid(ARCHIVE_SERVICE_NAME)})
+    if owned:
+        parts.append(f"OWNED BY ANOTHER ACCOUNT: {owned} file(s) or folder(s), e.g. {example}; that account can give "
+                     "itself access again (run Install / repair service)")
+    links = find_links(path, limit=3)
+    if links:
+        parts.append(f"LINKS TO OTHER FOLDERS: {', '.join(links)}")
     if not can_write:
         parts.append("the service account has no write access")
     return "; ".join(parts) or "restricted to SYSTEM, Administrators and the service (OK)"
@@ -362,6 +466,11 @@ def _status_dir_report(path: Path, svc_sid: str) -> str:
     readers -= {winacl.SID_SYSTEM, winacl.SID_ADMINISTRATORS, svc_sid}
     if writers:
         return "WRITABLE BY OTHERS: " + "; ".join(writers)
+    owned, example = foreign_owners(path, {winacl.SID_SYSTEM, winacl.SID_ADMINISTRATORS, svc_sid,
+                                           winacl.service_sid(ARCHIVE_SERVICE_NAME)}, skip_dirs=(REQUESTS_SUBDIR,))
+    if owned:
+        return (f"OWNED BY ANOTHER ACCOUNT: {owned} file(s) or folder(s), e.g. {example}; that account can give "
+                "itself access again (run Install / repair service)")
     return f"OK (read access for {len(readers)} other principal(s): {', '.join(sorted(readers)) or 'none'})"
 
 
