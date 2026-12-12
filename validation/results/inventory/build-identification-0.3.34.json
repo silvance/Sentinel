@@ -1,0 +1,21 @@
+{
+ "version": "0.3.34",
+ "git_commit": "dd13b4ed8c9ed30938528587b9bd255e4c47119f",
+ "git_dirty": false,
+ "built_utc": "2026-12-12T16:13:09Z",
+ "file_count": 1172,
+ "build_manifest_sha256": "6b76a608f7faaf6a3f1bb1184f13c1d24b88eca40c950ea4acc683e246054cde",
+ "sentinel_exe_sha256": "98890fe80be72062cf79e79a281b0566d2d5d382b20cdaf3b281c8a8e174e547",
+ "update_file": "Sentinel-update-0.3.34.sntu",
+ "update_file_bytes": 18699236,
+ "update_file_sha256": "523d7792fc233bf99e5128d22e84e2c8a5021cfa5cefdcfe1050a0c40da529c6",
+ "signing_key_ids": [
+  "ff5f219ae91aa82a"
+ ],
+ "built_self_test": "PASS (25 of 25 checks), 2026-12-12, Sentinel.exe self-test on the build machine",
+ "full_suite_on_release_commit": {
+  "commit": "42474af",
+  "result": "2202 passed, 3 skipped, 1 deselected, 0 failed",
+  "note": "dd13b4e (the built commit) adds only the move of the test-sound generators and a guard test; the self-test, native-sound and guard tests were run on it: 52 passed"
+ }
+}

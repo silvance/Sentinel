@@ -3,8 +3,10 @@
 Written 2026-12-12. It is an addendum: the 0.3.33 package (01–12) is left as it was written. Where this file
 and the 0.3.33 files differ, this file describes 0.3.34 and the 0.3.33 files describe 0.3.33.
 
-* **Candidate:** Sentinel 0.3.34, branch `release/0.3.34`. The build identification is added when the build is
-  made (`results/inventory/`).
+* **Candidate:** Sentinel 0.3.34, source commit `dd13b4e` (branch `release/0.3.34`).
+  * Build: 2026-12-12T16:13:09Z, 1,172 files, build manifest SHA-256 `6b76a608…054cde`.
+  * Signed update file: SHA-256 `523d7792…a529c6`.
+  * Details: `results/inventory/build-identification-0.3.34.json`.
 * **Who did it:** the developer's assistant (an AI model), for the developer. **It is not an independent
   evaluation. Sentinel is not validated, certified, approved or compliant with any standard.**
 
@@ -30,8 +32,16 @@ This was found by the F-LOG-1 parity tests (see `results/integrity-0.3.34/RESULT
   * a 60-second cache froze the archive drive's free space, so A-009 did not clear at once;
   * a test still expected the camera's own sound not to be kept.
 
-  Both were fixed, and their test files pass (25 passed). The full suite was then run again on the release
-  commit (see `results/inventory` when the build is added).
+  Both were fixed, and their test files pass (25 passed). The full suite was then run again on `42474af`:
+  **2,202 passed, 0 failed**.
+* **The built program's self-test** (`Sentinel.exe self-test`) at first failed.
+  * Cause: native sound's self-test generated its test sound with the simulator package, which the build
+    deliberately leaves out. Every test run from source had passed, so only running the built program showed
+    it.
+  * Fix (`dd13b4e`): the two signal generators moved into the shipped code, and a new test fails if any shipped
+    module imports the simulator. The self-test, native-sound and guard tests on `dd13b4e`: 52 passed.
+  * **The rebuilt program's self-test: PASS, 25 of 25.** This includes native sound: the stored sound is
+    exactly the bytes sent, and one changed bit in a sound file is reported.
 * **Fix proofs on the merged code:** `results/merged-0.3.34/RESULT.md`.
 * **Upgrade test from 0.3.28** (the field laptop's version) to 0.3.34: PASS, 11 of 11. Its simulated camera
   sends no sound, so native sound is not exercised by it.
