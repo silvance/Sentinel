@@ -1,0 +1,5 @@
+run,connection,files,lag_changes,drift_ppm,snr_db,snr_steady_db,av_min_ms,av_max_ms,boundary_gap_min,boundary_gap_max,boundaries_unmeasured,pts_gap_min,pts_gap_max,missing_start,missing_end,bitrate_bps_mean,ffmpeg_vs_faad2_snr_min_db
+run_l16_run1,0,15,0,0.201,44.27,51.4,-0.056,0.022,0,0,1,-0.536,-0.0,0,0,55559.357,60.43
+run_l16_run1,1,7,0,0.078,27.37,49.58,-0.045,0.033,0,0,0,0.0,0.0,0,0,55167.833,60.43
+run_mulaw_run1,0,15,0,0.0,37.32,37.86,0.0,0.0,0,0,0,-0.0,-0.0,0,0,32833.071,59.67
+run_mulaw_run1,1,8,0,0.001,39.29,40.24,0.0,0.0,0,0,1,-0.0,-0.0,0,512,33151.0,59.49

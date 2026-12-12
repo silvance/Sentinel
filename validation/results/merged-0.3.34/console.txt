@@ -1,0 +1,140 @@
+== 2026-12-12T14:54:51Z start, HEAD 7b4463a
+== video: reference stream
+decoded 1500 of 1500; mismatching pictures: 0; native: {'codec_name': 'h264', 'profile': 'High 4:4:4 Predictive', 'pix_fmt': 'yuv420p'}
+ref.ts 30267060 bytes sha256=b17566654ace562880ead5f4b07065235dea1578f1b57e881d3ca9088d2ee0b6; keyframes=100
+losslessness check: every decoded picture equals the generated picture (SHA-256)
+== video: record
+outage r3: done in 55 s; chain_ok=True load=17.0/3.0
+ffmpeg[20261212T150647Z-c7702f3b]: [in#0/mpegts @ 00000273f87cba40] Packet corrupt (stream = 0, dts = 1638000).
+ffmpeg[20261212T150647Z-c7702f3b]: [in#0/mpegts @ 00000273f87cb8c0] corrupt input packet in stream 0
+recording gap open (gap 2) from 2026-12-12T15:07:43.393620Z, reason graceful_stop
+freeze r3: done in 59 s; chain_ok=True load=5.0/4.0
+clean4 r1: done in 45 s; chain_ok=True load=9.0/2.0
+recording gap open (gap 1) from 2026-12-12T15:09:19.207111Z, reason graceful_stop
+clean10 r1: done in 50 s; chain_ok=True load=3.0/1.0
+== video: analyze
+{"run": "clean10_r1", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 689, "stored": 685, "lost_startup": 0, "lost_stop": 4, "missing_between": 0, "missing_sent_not_stored": 0, "runs": 1, "files": 5, "time_min": 0.067811, "time_max": 0.097227, "time_mean": 0.07915736204379563, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.0}, "load": [3.0, 1.0]}
+{"run": "clean4_r1", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 613, "stored": 609, "lost_startup": 0, "lost_stop": 4, "missing_between": 0, "missing_sent_not_stored": 0, "runs": 1, "files": 11, "time_min": 0.077508, "time_max": 0.096483, "time_mean": 0.08460446798029557, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.0}, "load": [9.0, 2.0]}
+{"run": "freeze_r1", "verdicts": {"VID01": "FAIL", "VID02": "PASS", "VID03": "FAIL", "VID04": "FAIL", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 705, "stored": 701, "lost_startup": 0, "lost_stop": 4, "missing_between": 120, "missing_sent_not_stored": 0, "runs": 1, "files": 14, "time_min": 0.072357, "time_max": 0.104063, "time_mean": 0.08379586875891583, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 4.76837158203125e-07, "send_time": 0.10222506523132324}, "load": [16.0, 8.0]}
+{"run": "freeze_r2", "verdicts": {"VID01": "FAIL", "VID02": "PASS", "VID03": "FAIL", "VID04": "FAIL", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 705, "stored": 701, "lost_startup": 0, "lost_stop": 4, "missing_between": 120, "missing_sent_not_stored": 0, "runs": 1, "files": 14, "time_min": 0.070117, "time_max": 0.111418, "time_mean": 0.08546928958630529, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 4.76837158203125e-07, "send_time": 0.11095714569091797}, "load": [3.0, 4.0]}
+{"run": "freeze_r3", "verdicts": {"VID01": "FAIL", "VID02": "PASS", "VID03": "FAIL", "VID04": "FAIL", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 705, "stored": 701, "lost_startup": 0, "lost_stop": 4, "missing_between": 120, "missing_sent_not_stored": 0, "runs": 1, "files": 14, "time_min": 0.071692, "time_max": 0.092604, "time_mean": 0.08233694293865905, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 4.76837158203125e-07, "send_time": 0.08420205116271973}, "load": [5.0, 4.0]}
+{"run": "outage_r1", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 623, "stored": 619, "lost_startup": 0, "lost_stop": 4, "missing_between": 137, "missing_sent_not_stored": 0, "runs": 3, "files": 11, "time_min": 0.070076, "time_max": 0.113597, "time_mean": 0.0859111647819063, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.07042479515075684}, "load": [25.0, 5.0]}
+{"run": "outage_r2", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 622, "stored": 618, "lost_startup": 0, "lost_stop": 4, "missing_between": 137, "missing_sent_not_stored": 0, "runs": 3, "files": 11, "time_min": 0.071109, "time_max": 0.100765, "time_mean": 0.08264830906148868, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.07338666915893555}, "load": [5.0, 9.0]}
+{"run": "outage_r3", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 638, "stored": 634, "lost_startup": 0, "lost_stop": 4, "missing_between": 122, "missing_sent_not_stored": 0, "runs": 3, "files": 11, "time_min": 0.080582, "time_max": 0.110063, "time_mean": 0.08689925394321767, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.0807499885559082}, "load": [17.0, 3.0]}
+{"run": "stall_defaults_r1", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 852, "stored": 847, "lost_startup": 0, "lost_stop": 4, "missing_between": 377, "missing_sent_not_stored": 1, "runs": 2, "files": 15, "time_min": 0.070138, "time_max": 0.111418, "time_mean": 0.08274158441558441, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.07789397239685059}, "load": [4.0, 10.0]}
+{"run": "stall_defaults_r2", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 851, "stored": 846, "lost_startup": 0, "lost_stop": 4, "missing_between": 377, "missing_sent_not_stored": 1, "runs": 2, "files": 15, "time_min": 0.074571, "time_max": 0.118347, "time_mean": 0.09126570803782506, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.07819747924804688}, "load": [11.0, 7.0]}
+{"run": "stall_defaults_r3", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 852, "stored": 847, "lost_startup": 0, "lost_stop": 4, "missing_between": 377, "missing_sent_not_stored": 1, "runs": 2, "files": 15, "time_min": 0.071712, "time_max": 0.103371, "time_mean": 0.08315454545454545, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.08530950546264648}, "load": [9.0, 18.0]}
+{"run": "stall_r1", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 639, "stored": 634, "lost_startup": 0, "lost_stop": 4, "missing_between": 152, "missing_sent_not_stored": 1, "runs": 2, "files": 11, "time_min": 0.079344, "time_max": 0.111692, "time_mean": 0.08960798580441641, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.07996582984924316}, "load": [7.0, 9.0]}
+{"run": "stall_r2", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 639, "stored": 634, "lost_startup": 0, "lost_stop": 4, "missing_between": 152, "missing_sent_not_stored": 1, "runs": 2, "files": 11, "time_min": 0.075273, "time_max": 0.109423, "time_mean": 0.08550327287066246, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.07742714881896973}, "load": [0.0, 4.0]}
+{"run": "stall_r3", "verdicts": {"VID01": "PASS", "VID02": "PASS", "VID03": "PASS", "VID04": "PASS", "VID05": "PASS", "VID06": "PASS", "TIME01": "PASS"}, "sent": 639, "stored": 634, "lost_startup": 0, "lost_stop": 4, "missing_between": 152, "missing_sent_not_stored": 1, "runs": 2, "files": 11, "time_min": 0.0716, "time_max": 0.112454, "time_mean": 0.08272130441640378, "exceed": 0, "worst_overlap": {"segment_span": 0.0, "assigned_picture": 0.0, "send_time": 0.07308697700500488}, "load": [20.0, 13.0]}
+== video: F-VID-2 check
+clean10_r1: PASS  concealed=0 named=0 lines=[] times_ok=None
+clean4_r1: PASS  concealed=0 named=0 lines=[] times_ok=None
+freeze_r1: PASS  concealed=2 named=2 lines=[('seg_000003.ts', [43, 44])] times_ok=True
+freeze_r2: PASS  concealed=2 named=2 lines=[('seg_000003.ts', [43, 44])] times_ok=True
+freeze_r3: PASS  concealed=2 named=2 lines=[('seg_000003.ts', [43, 44])] times_ok=True
+outage_r1: PASS  concealed=0 named=0 lines=[] times_ok=None
+outage_r2: PASS  concealed=0 named=0 lines=[] times_ok=None
+outage_r3: PASS  concealed=0 named=0 lines=[] times_ok=None
+stall_defaults_r1: PASS  concealed=0 named=0 lines=[] times_ok=None
+stall_defaults_r2: PASS  concealed=0 named=0 lines=[] times_ok=None
+stall_defaults_r3: PASS  concealed=0 named=0 lines=[] times_ok=None
+stall_r1: PASS  concealed=0 named=0 lines=[] times_ok=None
+stall_r2: PASS  concealed=0 named=0 lines=[] times_ok=None
+stall_r3: PASS  concealed=0 named=0 lines=[] times_ok=None
+== integrity: TC-LOG
+}
+files: 69
+TC-LOG-01  genuine log, no head                                       S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-02  genuine log, local heads                                   S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-03  genuine log against archive + review drive                 S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-04  edited row (sealed SHA-256)                                S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-05  edited uncovered bookkeeping column                        S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-06  edited entry, hashes left                                  S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-07  edited entry, own hash recomputed                          S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-08  deleted entry                                              S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-09  reordered entries                                          S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-10  truncated chain (rows left), no head                       S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-11  truncated chain (rows left), drive heads                   S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-12  clean truncation (entries and rows), no head               S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-13  clean truncation, drive heads                              S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-14  chain rebuilt, NO external head                            S=INTACT         V=CONSISTENT     std=INTACT         ok/ok/ok
+TC-LOG-15  chain rebuilt, local heads still beside the database       S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-16  chain rebuilt, drive heads                                 S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-17  chain rebuilt from a new entry 0, drive heads              S=NOT CONFIRMED  V=NOT CONFIRMED  std=ALTERED        ok/ok/ok
+TC-LOG-18  row edit laundered by an appended well-formed entry        S=ALTERED        V=ALTERED        std=ALTERED        ok/ok/ok
+TC-LOG-19  row added outside the recorder                             S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-20  row deleted                                                S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-21  look-up column edited                                      S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-22  appended entry for a table that is not covered             S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-23  appended entry whose kind is not listed for its table      S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-24  appended protection_gap with data null                     S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-25  open gap attempts 1 -> true -> 1                           S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-26  open gap detail member 0 -> false with a note              S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-27  entry data with an extra member, then the true snapshot    S=ALTERED        V=ALTERED        std=INTACT         ok/ok/ok
+TC-LOG-28  sealed file on the recording computer changed (one bit), - S=ALTERED        V=CONSISTENT     std=ALTERED        ok/ok/ok
+== audio: L16 x1, mu-law x1
+ffmpeg[20261212T151259Z-67db7ddd]: Error opening input files: Invalid data found when processing input
+recording gap open (gap 1) from 2026-12-12T15:12:57.667295Z, reason ffmpeg_error
+run ended (ffmpeg_error, exit 3199971767, 0.0s media); retrying in 2.0s
+ffmpeg[20261212T151301Z-8aee4712]: [in#0 @ 000001f73b22af80] Failed reading RTSP data: Error number -10054 occurred
+ffmpeg[20261212T151301Z-8aee4712]: [in#0 @ 000001f73b22ac80] Error opening input: Invalid data found when processing input
+ffmpeg[20261212T151301Z-8aee4712]: Error opening input file rtsp://127.0.0.1:58393/stream.
+ffmpeg[20261212T151301Z-8aee4712]: Error opening input files: Invalid data found when processing input
+recording gap open (gap 1) from 2026-12-12T15:12:57.667295Z, reason ffmpeg_error
+run ended (ffmpeg_error, exit 3199971767, 0.0s media); retrying in 2.0s
+ffmpeg[20261212T151304Z-60dadba4]: [segment @ 000002677dee7200] Timestamps are unset in a packet for stream 0. This is deprecated and will stop working in the future. Fix your code to set the timestamps properly
+recording gap closed: 2026-12-12T15:12:57.667295Z -> 2026-12-12T15:13:05.274315Z (7.6 s, reason source_ended)
+ffmpeg[20261212T151304Z-60dadba4]: [q] command received. Exiting.
+recording gap open (gap 2) from 2026-12-12T15:13:33.472062Z, reason graceful_stop
+l16_run1 done (212 s)
+all done in 212 s
+run ended (ffmpeg_error, exit 3199971767, 0.0s media); retrying in 2.0s
+ffmpeg[20261212T151544Z-68a3ff27]: [in#0 @ 0000027c9cffadc0] No main startcode found.
+ffmpeg[20261212T151544Z-68a3ff27]: [in#0 @ 0000027c9cffaac0] Error opening input: Invalid data found when processing input
+ffmpeg[20261212T151544Z-68a3ff27]: Error opening input file tcp://127.0.0.1:62142.
+ffmpeg[20261212T151544Z-68a3ff27]: Error opening input files: Invalid data found when processing input
+recording gap open (gap 1) from 2026-12-12T15:15:40.307255Z, reason ffmpeg_error
+run ended (ffmpeg_error, exit 3199971767, 0.0s media); retrying in 2.0s
+ffmpeg[20261212T151546Z-60b657c3]: [aist#0:1/pcm_mulaw @ 0000019d9d89f780] Guessed Channel Layout: mono
+ffmpeg[20261212T151546Z-60b657c3]: [aac @ 0000019da04d9e40] Too many bits 12288.000000 > 6144 per frame requested, clamping to max
+recording gap closed: 2026-12-12T15:15:40.307255Z -> 2026-12-12T15:15:47.516944Z (7.2 s, reason source_ended)
+run 20261212T151546Z-60b657c3: measured reception time moved faster than 1000 ppm at stream time 8.1 s (measured 0.03660241320903879 s, applied 0.024 s); not followed
+ffmpeg[20261212T151546Z-60b657c3]: [q] command received. Exiting.
+recording gap open (gap 3) from 2026-12-12T15:16:15.787792Z, reason graceful_stop
+mulaw_run1 done (144 s)
+all done in 144 s
+  "connections": 2,
+  "outages": [
+   {
+    "missing_sound_s": 7.4,
+    "not_sent_by_camera_s": 7.4,
+    "ledger_gaps": [
+     {
+      "gap_id": 1,
+      "kind": "between_runs",
+      "reason": "source_ended",
+      "start_utc": "2026-12-12T15:15:40.307255Z",
+      "end_utc": "2026-12-12T15:15:47.516944Z",
+      "duration_s": 7.209688901901245,
+      "start_basis": "segment_end"
+     },
+     {
+      "gap_id": 2,
+      "kind": "within_segment",
+      "reason": "corrupt_segment",
+      "start_utc": "2026-12-12T15:16:15.663243Z",
+      "end_utc": "2026-12-12T15:16:15.787792Z",
+      "duration_s": 0.12454891204833984,
+      "start_basis": null
+     }
+    ],
+    "ledger_minus_missing_s": -0.1903
+   }
+  ]
+ }
+}
+== native L16 ground truth (integration)
+........                                                                 [100%]
+8 passed in 184.97s (0:03:04)
+== 2026-12-12T15:20:02Z done

@@ -17,6 +17,7 @@ certified, approved or compliant with any standard.
 | [09 Historical impact](09_HISTORICAL_IMPACT.md) | what known defects mean for evidence made with earlier versions |
 | [10 Findings and limitations](10_LIMITATIONS_AND_FINDINGS.md) | unresolved findings by severity; known limitations |
 | [12 Readiness report](12_READINESS_REPORT.md) | the final assessment |
+| [13 Addendum for 0.3.34](13_ADDENDUM_0.3.34.md) | the blocking findings after the fixes, re-run on the merged code |
 
 **Results** (`results/`):
 * `baseline/`: the full suite on dc33229;

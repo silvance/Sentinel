@@ -1,0 +1,24 @@
+{
+ "date_utc": "2026-12-12T15:14:32+00:00",
+ "os": "Windows-11-10.0.26300-SP0",
+ "python": "3.14.3",
+ "cpus": 20,
+ "sentinel_commit": "7b4463ac3904b7b143510541303c153db652b540",
+ "recorder_ffmpeg": {
+  "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+  "ffmpeg_sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+  "ffprobe_sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+  "role": "Sentinel's bundled LGPL build: the recorder under test (encodes AAC)"
+ },
+ "analysis_ffmpeg": {
+  "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "ffmpeg_sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+  "ffprobe_sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+  "role": "test camera (libx264, G.711 copy into NUT) and all decoding for analysis"
+ },
+ "vlc": {
+  "exe_sha256": "bfa5740f028a8f310ca01c779bbc5f2f1b435c41539c54de592f715bb0c10389",
+  "faad_plugin_sha256": "97c075864dc401003d12a2bc9a291d1d8881198d9c232c0f5d7d43e63248f6f9",
+  "role": "independent AAC decoder (FAAD2) cross-check"
+ }
+}

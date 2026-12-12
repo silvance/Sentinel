@@ -1,0 +1,3051 @@
+{
+ "runs": {
+  "run_l16_run1": {
+   "name": "l16_run1",
+   "transport": "rtsp_l16",
+   "law": "l16",
+   "cpu_load_pct": [
+    5.0,
+    8.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_native_on",
+     "The camera's own sound is kept unchanged beside the video"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz,"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz,"
+    ]
+   ],
+   "sealed_files": 22,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel level+info -rtsp_transport tcp -timeout 4000000 -i rtsp://127.0.0.1:58393/stream -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\l16_run1\\rec\\spool\\CAM01\\20261212T151200Z-ebce971a\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\l16_run1\\rec\\spool\\CAM01\\20261212T151200Z-ebce971a\\seg_%06d.ts -map 0:a:0? -c:a copy -f segment -segment_format matroska -segment_format_options flush_packets=1:cluster_time_limit=0 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\l16_run1\\rec\\spool\\CAM01\\20261212T151200Z-ebce971a\\audio.csv -segment_list_type csv <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\l16_run1\\rec\\spool\\CAM01\\20261212T151200Z-ebce971a\\aud_%06d.mka",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 16000,
+     "sound_samples_sent": 29760,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      16000,
+      45760
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 48000,
+     "sound_samples_sent": 916160,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      48000,
+      964160
+     ]
+    },
+    {
+     "k": 2,
+     "start_sample": 1088000,
+     "sound_samples_sent": 451200,
+     "differing_bytes": 0,
+     "contiguous": true,
+     "source_av_offset_ms": null,
+     "sent_range": [
+      1088000,
+      1539200
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T151200Z-ebce971a",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T15:12:00.269602Z",
+      "camera_time_of_first_picture_unix": 1797088320.267073,
+      "label_minus_camera_s": 0.0025,
+      "first_file_duration_s": 5.063989
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 47980,
+      "max": 60022,
+      "mean": 55559.357
+     },
+     "per_file_aligned_by": [
+      "None",
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 57,
+      "span_s": 56.0,
+      "slope_minus_1_ppm": 0.201,
+      "residual_max_samples": 0.97
+     },
+     "snr_within_sent": {
+      "samples": 915136,
+      "exact": false,
+      "snr_db": 44.27,
+      "gain_db": -0.002,
+      "snr_after_gain_db": 44.28
+     },
+     "snr_steady": {
+      "samples": 901120,
+      "exact": false,
+      "snr_db": 51.4,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 51.48
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       57.344,
+       null,
+       0
+      ],
+      [
+       0.064,
+       57.28,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       57.216,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       57.152,
+       57.31,
+       1024
+      ],
+      [
+       0.256,
+       57.088,
+       53.58,
+       1024
+      ],
+      [
+       0.32,
+       57.024,
+       46.93,
+       1024
+      ],
+      [
+       0.384,
+       56.96,
+       44.21,
+       1024
+      ],
+      [
+       0.448,
+       56.896,
+       58.24,
+       1024
+      ],
+      [
+       56.832,
+       0.512,
+       56.99,
+       1024
+      ],
+      [
+       56.896,
+       0.448,
+       57.91,
+       1024
+      ],
+      [
+       56.96,
+       0.384,
+       46.92,
+       1024
+      ],
+      [
+       57.024,
+       0.32,
+       40.81,
+       1024
+      ],
+      [
+       57.088,
+       0.256,
+       54.75,
+       1024
+      ],
+      [
+       57.152,
+       0.192,
+       56.65,
+       1024
+      ],
+      [
+       57.216,
+       0.128,
+       56.03,
+       1024
+      ],
+      [
+       57.28,
+       0.064,
+       56.05,
+       704
+      ]
+     ],
+     "av_ms": {
+      "n": 57,
+      "min_ms": -0.056,
+      "max_ms": 0.022
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      48000,
+      964160
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 320,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 13,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 1,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": -0.536,
+      "max": -0.0,
+      "mean": -0.038
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 13,
+      "min": 2.67,
+      "max": 5.35,
+      "mean": 4.113
+     },
+     "per_file_snr_db": {
+      "n": 14,
+      "min": 32.71,
+      "max": 57.5,
+      "mean": 50.819
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 14,
+      "min": 60.43,
+      "max": 64.53,
+      "mean": 62.289
+     },
+     "faad2_snr_db": {
+      "n": 14,
+      "min": 46.45,
+      "max": 56.9,
+      "mean": 51.461
+     },
+     "tones": {
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 56.35,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 57.09,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.3,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.87,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.008,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 57.01,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.91,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.19,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 55.39,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.21,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 3,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 68.01,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 63.46,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0009,
+       "sinad_rec_db_mean": 48.07,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0016,
+       "sinad_rec_db_mean": 45.52,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.012,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.89,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "100 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 55.25,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "silence": {
+       "n": 3,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.0
+       ],
+       [
+        98.8,
+        0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        -0.0
+       ],
+       [
+        177.3,
+        -0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.0
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.01
+       ],
+       [
+        1509.5,
+        -0.01
+       ],
+       [
+        1834.0,
+        -0.01
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.01
+       ],
+       [
+        3996.3,
+        -0.02
+       ],
+       [
+        4855.3,
+        -0.02
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T151304Z-60dadba4",
+     "files": 7,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T15:13:05.274315Z",
+      "camera_time_of_first_picture_unix": 1797088385.267073,
+      "label_minus_camera_s": 0.0072,
+      "first_file_duration_s": 5.063978
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"16000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 16000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 6,
+      "min": 50562,
+      "max": 60119,
+      "mean": 55167.833
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 28,
+      "span_s": 27.0,
+      "slope_minus_1_ppm": 0.078,
+      "residual_max_samples": 0.626
+     },
+     "snr_within_sent": {
+      "samples": 450176,
+      "exact": false,
+      "snr_db": 27.37,
+      "gain_db": -0.017,
+      "snr_after_gain_db": 27.36
+     },
+     "snr_steady": {
+      "samples": 436224,
+      "exact": false,
+      "snr_db": 49.58,
+      "gain_db": -0.003,
+      "snr_after_gain_db": 49.64
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       28.288,
+       null,
+       0
+      ],
+      [
+       0.064,
+       28.224,
+       21.72,
+       1024
+      ],
+      [
+       0.128,
+       28.16,
+       19.54,
+       1024
+      ],
+      [
+       0.192,
+       28.096,
+       55.55,
+       1024
+      ],
+      [
+       0.256,
+       28.032,
+       52.45,
+       1024
+      ],
+      [
+       0.32,
+       27.968,
+       49.49,
+       1024
+      ],
+      [
+       0.384,
+       27.904,
+       38.1,
+       1024
+      ],
+      [
+       0.448,
+       27.84,
+       52.55,
+       1024
+      ],
+      [
+       27.776,
+       0.512,
+       56.99,
+       1024
+      ],
+      [
+       27.84,
+       0.448,
+       56.99,
+       1024
+      ],
+      [
+       27.904,
+       0.384,
+       57.91,
+       1024
+      ],
+      [
+       27.968,
+       0.32,
+       46.92,
+       1024
+      ],
+      [
+       28.032,
+       0.256,
+       43.27,
+       1024
+      ],
+      [
+       28.096,
+       0.192,
+       51.16,
+       1024
+      ],
+      [
+       28.16,
+       0.128,
+       45.33,
+       1024
+      ],
+      [
+       28.224,
+       0.064,
+       3.01,
+       640
+      ]
+     ],
+     "av_ms": {
+      "n": 28,
+      "min_ms": -0.045,
+      "max_ms": 0.033
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.464,
+     "sent_range": [
+      1088000,
+      1539200
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 384,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 6,
+      "min": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.67,
+      "max": 5.35,
+      "mean": 4.01
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 16.39,
+      "max": 57.34,
+      "mean": 43.691
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 60.43,
+      "max": 63.65,
+      "mean": 61.667
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 17.6,
+      "max": 56.44,
+      "mean": 45.449
+     },
+     "tones": {
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 48.42,
+       "sinad_ref_g711_db_mean": 67.01
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0014,
+       "sinad_rec_db_mean": 45.29,
+       "sinad_ref_g711_db_mean": 59.17
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.011,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.91,
+       "sinad_ref_g711_db_mean": 38.0
+      },
+      "100 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 54.57,
+       "sinad_ref_g711_db_mean": 78.63
+      },
+      "250 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 55.61,
+       "sinad_ref_g711_db_mean": 79.36
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.0,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 58.01,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.34,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.92,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "4000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 56.81,
+       "sinad_ref_g711_db_mean": 247.96
+      },
+      "5000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 56.99,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "6000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.005,
+       "level_error_db_max": 0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 56.28,
+       "sinad_ref_g711_db_mean": 87.79
+      },
+      "7000 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 53.75,
+       "sinad_ref_g711_db_mean": 82.41
+      },
+      "7800 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 55.51,
+       "sinad_ref_g711_db_mean": 78.8
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 1,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 68.1,
+       "sinad_ref_g711_db_mean": 96.14
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 63.2,
+       "sinad_ref_g711_db_mean": 92.64
+      },
+      "silence": {
+       "n": 2,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        81.4,
+        -0.02
+       ],
+       [
+        98.8,
+        -0.0
+       ],
+       [
+        120.1,
+        -0.0
+       ],
+       [
+        145.9,
+        -0.01
+       ],
+       [
+        177.3,
+        -0.0
+       ],
+       [
+        215.4,
+        -0.0
+       ],
+       [
+        261.7,
+        -0.0
+       ],
+       [
+        317.9,
+        -0.0
+       ],
+       [
+        386.3,
+        -0.0
+       ],
+       [
+        469.3,
+        -0.0
+       ],
+       [
+        570.2,
+        -0.0
+       ],
+       [
+        692.8,
+        -0.0
+       ],
+       [
+        841.7,
+        -0.0
+       ],
+       [
+        1022.6,
+        -0.0
+       ],
+       [
+        1242.4,
+        -0.0
+       ],
+       [
+        1509.5,
+        -0.0
+       ],
+       [
+        1834.0,
+        -0.0
+       ],
+       [
+        2228.2,
+        -0.01
+       ],
+       [
+        2707.2,
+        -0.01
+       ],
+       [
+        3289.2,
+        -0.01
+       ],
+       [
+        3996.3,
+        -0.03
+       ],
+       [
+        4855.3,
+        -0.02
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 7.74,
+     "not_sent_by_camera_s": 7.74,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T15:12:57.667295Z",
+       "end_utc": "2026-12-12T15:13:05.274315Z",
+       "duration_s": 7.607020139694214,
+       "start_basis": "segment_end"
+      }
+     ],
+     "ledger_minus_missing_s": -0.133
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/151200-151258_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+       "export_step": "copy",
+       "sound_origin": [
+        {
+         "stored_in_original": "aac",
+         "made_by_recorder": true,
+         "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+         "camera_sound_detail": {
+          "bit_rate_kbps": 256,
+          "bits_per_sample": 16,
+          "channel_layout": "mono",
+          "channels": 1,
+          "codec": "pcm_s16be",
+          "sample_format": "s16",
+          "sample_rate": 16000,
+          "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+         },
+         "camera_sound_kept": true,
+         "camera_format_in_recording_log": true,
+         "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256."
+        }
+       ],
+       "covered_by_picture_check": false,
+       "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does.",
+       "native_sound_files": [
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000000.mka",
+         "sha256": "6ed354ea83e72d3b313b903d4730c45a2e04d04332cc28b4245dc96f7493351b",
+         "audio_id": "0a5092e9-2db0-4095-87b5-a4d0b8c7224f"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000001.mka",
+         "sha256": "0f07f678465deb4a60796872c7a88ef1a9861d0de6ec8f8a402045012be030be",
+         "audio_id": "7a758241-2758-4c1d-9261-f85f48bf87a6"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000002.mka",
+         "sha256": "f7ce9087c29cd2409956f16396e69159fe32156b2423494f79e3586ec7eb298b",
+         "audio_id": "225a7850-6b9e-4c21-b0ba-a40f6bce4646"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000003.mka",
+         "sha256": "3058565d64165fdba83f528973c1c0d8db4f12f10c2da7ff7411aa6cc6bff1ce",
+         "audio_id": "4d647396-1f83-451c-b58b-e88106a548de"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000004.mka",
+         "sha256": "dbc191e2452b07be36bf606ae1f75d8b57fdcf93f4b67262af9d5d68b764213f",
+         "audio_id": "3a603eae-c493-48e0-9087-c3f85b86da6e"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000005.mka",
+         "sha256": "30a78d1c7299a71dbcdea9f4f2546ff2c23612a3fdd96dbd321577ccb557168a",
+         "audio_id": "5f3de32a-63ec-4d1c-824a-f6fcbb7b57f0"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000006.mka",
+         "sha256": "9e9aff806514817b2db4d9f8041dcdda03b36b635c1c20a1a8c29caf235fb9f2",
+         "audio_id": "009ee568-d4dd-49fc-b7e5-19ee3d9f2d88"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000007.mka",
+         "sha256": "de051061cb7eaa92feda7230a95606dd03e591c4d7a70c74d1733d9b662da29e",
+         "audio_id": "8c0eea9f-5073-47f6-aad6-673e392234eb"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000008.mka",
+         "sha256": "f8547f17eb6fd26181b0a6255d5b05456944c805c753636c59c3375653876f0a",
+         "audio_id": "79858047-4e01-4f01-aa1f-26d07bf6745b"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000009.mka",
+         "sha256": "9fef0a2d8efff12ac75c7587b7e71441907a13cb94fe733fc57510f3d5df289e",
+         "audio_id": "07b27339-bd00-4d01-bfe0-7f7f1b6f88c2"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000010.mka",
+         "sha256": "01bc4238c7e885476a430ef86bc3bb2a2b339ed4148b7151c605149f4ea77c0c",
+         "audio_id": "9fe01600-c462-429a-9726-9eb94e884b3c"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000011.mka",
+         "sha256": "c7d4bc6c4fa76525bc5602467c48d40b60a584c3888df541062f3c63ebdd4419",
+         "audio_id": "eea99357-cba9-4c62-bbae-9c68bb9264a4"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000012.mka",
+         "sha256": "3d31be08b87baeb929bc362c97ab6f39fd2d8d4efb47d023bd5198c9231b1c71",
+         "audio_id": "fed89051-5001-41c1-b2f5-e388d1527105"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000013.mka",
+         "sha256": "350efdfdd2f8fa750394455d4d1ca334c8ee507af33f2901603288cee4f34f9e",
+         "audio_id": "545331c6-4be4-454d-90b4-d9c7df96023a"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151200Z-ebce971a/aud_000014.mka",
+         "sha256": "2a668d04f284300151c3c892a2961638ed83fb12a4a8427612149965531f525a",
+         "audio_id": "a60af8df-043d-4f8b-95b5-52e4cfc09a33"
+        }
+       ]
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 57,
+       "min_ms": -56.0,
+       "max_ms": 0.052
+      },
+      "drift": {
+       "windows": 57,
+       "span_s": 56.24,
+       "slope_minus_1_ppm": -5354.688,
+       "residual_max_samples": 780.087
+      },
+      "audio_pts_gaps_ms": [
+       56.0,
+       24.063,
+       56.0,
+       24.0,
+       56.001,
+       24.0,
+       23.937
+      ],
+      "video_steps_ms": [
+       122.689,
+       90.678,
+       122.677,
+       90.677,
+       122.678,
+       90.678,
+       90.611
+      ],
+      "snr": 44.27
+     },
+     {
+      "path": "Recordings/2026-12-12/151305-151333_UTC.mp4",
+      "sources": 7,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+       "export_step": "copy",
+       "sound_origin": [
+        {
+         "stored_in_original": "aac",
+         "made_by_recorder": true,
+         "camera_sound": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample",
+         "camera_sound_detail": {
+          "bit_rate_kbps": 256,
+          "bits_per_sample": 16,
+          "channel_layout": "mono",
+          "channels": 1,
+          "codec": "pcm_s16be",
+          "sample_format": "s16",
+          "sample_rate": 16000,
+          "words": "L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel"
+         },
+         "camera_sound_kept": true,
+         "camera_format_in_recording_log": true,
+         "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256."
+        }
+       ],
+       "covered_by_picture_check": false,
+       "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does.",
+       "native_sound_files": [
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000000.mka",
+         "sha256": "949b8daaa4f41abab98817819ba2322f01083e11c50eb62bd8726c31623a2e25",
+         "audio_id": "0cd343c1-8e48-4cce-9dcb-63461e86ff70"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000001.mka",
+         "sha256": "bea75e6af63917be59c292b9b5573c0f9cc75d22b33258fef34a7c87282262fb",
+         "audio_id": "69fd0087-8477-4427-b521-0bb2cd3275ab"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000002.mka",
+         "sha256": "fc497ad6f5850d79e2906ace3b2bdba51310c11c04f073a5dab65e0e0df18b16",
+         "audio_id": "3dbe93a4-b6b3-4ca2-8664-b524f39610b9"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000003.mka",
+         "sha256": "f8295ecc1acba5ef36b192e265410217fcf2a7900abb384911e143f174b1d88f",
+         "audio_id": "1b65fae3-d67f-4df2-b407-0d439b3d9b8a"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000004.mka",
+         "sha256": "5285a3524df52f8de07939f4f0c2a79f0bfe28c1b6e6e5c9d9520369784db83d",
+         "audio_id": "11877005-3fd6-40b4-942c-4e27f617cc67"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000005.mka",
+         "sha256": "433e74c9bf5151268794e6acb8d68fd3baa27783b9df461905171a97ccee3693",
+         "audio_id": "1f9abbc0-023c-4944-98a9-13cc728dcbc4"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000006.mka",
+         "sha256": "cee280894782f3f2dfcdfcce96988cb4075e0ffcb4af8fe7dd20239be8bea375",
+         "audio_id": "d20dd2fb-7c69-4bb6-8642-113317526bab"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151304Z-60dadba4/aud_000007.mka",
+         "sha256": "5c40978e48c4236901e31235ba2824aa627a1e9b4a709998745a765785e2e630",
+         "audio_id": "0965b539-b7e7-4ddf-b5aa-cc3b799395fa"
+        }
+       ]
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "16000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 28,
+       "min_ms": -0.041,
+       "max_ms": 0.033
+      },
+      "drift": {
+       "windows": 28,
+       "span_s": 27.0,
+       "slope_minus_1_ppm": 0.076,
+       "residual_max_samples": 0.591
+      },
+      "audio_pts_gaps_ms": [],
+      "video_steps_ms": [],
+      "snr": 27.37
+     }
+    ],
+    "sentences": [
+     {
+      "file": "README_FIRST.txt",
+      "text": "Where it was kept, the camera's own sound is there too, unchanged, in"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "The sound in the MP4"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "videos is a copy the recorder converted to AAC for listening with the picture"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "The sound in the recordings is not the camera's own sound, unless the summary says"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "otherwise: the recorder converted the camera's sound to AAC while recording"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "AAC is a"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "lossy format, so this is a listening copy, and the camera's own sound was not kept"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "carry the sound of the"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "cover the sound; only each file's own fingerprint (SHA-256) does"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151423_UTC_f4606e92.html",
+      "text": "2 of 2 videos have sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151423_UTC_f4606e92.html",
+      "text": "The sound is a lossy AAC listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151423_UTC_f4606e92.html",
+      "text": "The camera&#x27;s own sound is kept unchanged in the sound files ("
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151423_UTC_f4606e92.html",
+      "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151423_UTC_f4606e92.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151423_UTC_f4606e92.html",
+      "text": "mp4 &mdash; sample of frames checked with sound (AAC copy made by the recorder) 2026-12-12 15:13:05 UTC (UTC+00:00) 2026-12-12 15:13:33 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\151305-151333_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151423_UTC_f4606e92.html",
+      "text": "mp4 &mdash; sample of frames checked with sound (AAC copy made by the recorder)"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,6ed354ea83e72d3b313b903d4730c45a2e04d04332cc28b4245dc96f7493351b,136789,bdf04c98-d5a9-4ac1-b282-79b3ad9d000c,2026-12-12T15:12:00"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,0f07f678465deb4a60796872c7a88ef1a9861d0de6ec8f8a402045012be030be,136815,faaef173-ae0e-4401-ac5d-1568ca1e5047,2026-12-12T15:12:04"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,f7ce9087c29cd2409956f16396e69159fe32156b2423494f79e3586ec7eb298b,136815,bdf27fda-a954-40b5-a424-5af57d029759,2026-12-12T15:12:08"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,3058565d64165fdba83f528973c1c0d8db4f12f10c2da7ff7411aa6cc6bff1ce,136815,bdc897c5-f17d-42e9-8df3-38355e395dba,2026-12-12T15:12:12"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,dbc191e2452b07be36bf606ae1f75d8b57fdcf93f4b67262af9d5d68b764213f,136815,2bac63c8-0efa-4879-bbaf-411fd25d3bc1,2026-12-12T15:12:16"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,30a78d1c7299a71dbcdea9f4f2546ff2c23612a3fdd96dbd321577ccb557168a,136815,6b3479aa-dbdd-49ad-b89e-1e417a26ae8c,2026-12-12T15:12:20"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,9e9aff806514817b2db4d9f8041dcdda03b36b635c1c20a1a8c29caf235fb9f2,136815,88056481-163b-4cc4-9296-27383322b674,2026-12-12T15:12:24"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,de051061cb7eaa92feda7230a95606dd03e591c4d7a70c74d1733d9b662da29e,136815,e136fd22-310b-4ecd-a038-95674bb628b8,2026-12-12T15:12:28"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,f8547f17eb6fd26181b0a6255d5b05456944c805c753636c59c3375653876f0a,136815,be342a07-836e-4894-bd68-3745c4b8a61f,2026-12-12T15:12:32"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,9fef0a2d8efff12ac75c7587b7e71441907a13cb94fe733fc57510f3d5df289e,136815,6c73e7ed-cd5c-430a-8b75-6b372b0a43be,2026-12-12T15:12:36"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,01bc4238c7e885476a430ef86bc3bb2a2b339ed4148b7151c605149f4ea77c0c,136815,c927d95b-3e1c-4fa5-bd91-9a29cb7e4fe7,2026-12-12T15:12:40"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,c7d4bc6c4fa76525bc5602467c48d40b60a584c3888df541062f3c63ebdd4419,136815,735a24c7-da0c-44f1-b66e-e9bf69bd99d7,2026-12-12T15:12:44"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,3d31be08b87baeb929bc362c97ab6f39fd2d8d4efb47d023bd5198c9231b1c71,136815,d1d7acdd-b089-4c32-adf9-39151a169235,2026-12-12T15:12:48"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,350efdfdd2f8fa750394455d4d1ca334c8ee507af33f2901603288cee4f34f9e,136815,0999395f-ca43-4d22-8867-212e511980bf,2026-12-12T15:12:52"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,2a668d04f284300151c3c892a2961638ed83fb12a4a8427612149965531f525a,43417,f2836e4e-c446-44d1-a18d-15092dc07da7,2026-12-12T15:12:56"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,949b8daaa4f41abab98817819ba2322f01083e11c50eb62bd8726c31623a2e25,136789,f6aa5d90-9b1c-4c2a-a80c-ba5ae8fe1e93,2026-12-12T15:13:05"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,bea75e6af63917be59c292b9b5573c0f9cc75d22b33258fef34a7c87282262fb,136815,7c1db611-7cb0-4056-975f-0597a4232c35,2026-12-12T15:13:09"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,fc497ad6f5850d79e2906ace3b2bdba51310c11c04f073a5dab65e0e0df18b16,136815,c1dd37be-3d9a-402d-9f22-440788c8e8af,2026-12-12T15:13:13"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,f8295ecc1acba5ef36b192e265410217fcf2a7900abb384911e143f174b1d88f,136815,aea4624c-0570-420a-a9a2-8cfd6d11736e,2026-12-12T15:13:17"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,5285a3524df52f8de07939f4f0c2a79f0bfe28c1b6e6e5c9d9520369784db83d,136815,9358b40b-3a55-4a68-919e-d0b78a706a9e,2026-12-12T15:13:21"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,433e74c9bf5151268794e6acb8d68fd3baa27783b9df461905171a97ccee3693,136815,6f93e3b9-61aa-4010-849d-132c6d3ed45f,2026-12-12T15:13:25"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,cee280894782f3f2dfcdfcce96988cb4075e0ffcb4af8fe7dd20239be8bea375,136815,22f5c5de-ecb6-41d1-a3f0-a67d88cef65a,2026-12-12T15:13:29"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,5c40978e48c4236901e31235ba2824aa627a1e9b4a709998745a765785e2e630,6643,22f5c5de-ecb6-41d1-a3f0-a67d88cef65a,2026-12-12T15:13:33"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"sound\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"statement\": \"2 of 2 videos have sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The camera's own sound is kept unchanged in the sound files ("
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"kind\": \"audio\","
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"stored_in_original\": \"aac\","
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"statement\": \"The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"made_by\": \"this MP4's sound is the sound of the original recording files ("
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made\","
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"made_by\": \"FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"description\": \"the MP4's picture (video frame) count equals its sources' total, and the pictures in 'spans' (decoded from the file on the drive) equal the sources' per-frame SHA-256 at the same positions; other pictures were NOT decoded; pictures only: the sound is not compared\""
+     }
+    ]
+   }
+  },
+  "run_mulaw_run1": {
+   "name": "mulaw_run1",
+   "transport": "nut",
+   "law": "mulaw",
+   "cpu_load_pct": [
+    11.0,
+    5.0
+   ],
+   "ledger_verify_after_stop": "ok",
+   "status_audio_texts": [
+    "Recorded (AAC, 8000 Hz, 1 channel; converted by the recorder)",
+    "Switched on; checking the recording\u2026"
+   ],
+   "alerts_seen": [
+    "R-003",
+    "Z-001"
+   ],
+   "audio_events": [
+    [
+     "audio_enabled",
+     "Sound recording is switched on in the settings"
+    ],
+    [
+     "audio_native_on",
+     "The camera's own sound is kept unchanged beside the video"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample; the recorder converted it to AAC, 8000 Hz, 1 channel (lossy) fo"
+    ],
+    [
+     "audio_recorded",
+     "Sound is recorded with the video (AAC, 8000 Hz, 1 channel; converted to AAC by the recorder)"
+    ],
+    [
+     "audio_source",
+     "Sound of this recording run: the camera sent G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample; the recorder converted it to AAC, 8000 Hz, 1 channel (lossy) fo"
+    ]
+   ],
+   "sealed_files": 23,
+   "recording_runs": 5,
+   "command": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel level+info -rw_timeout 4000000 -f nut -i tcp://127.0.0.1:62142 -map 0:v:0 -map 0:a:0? -dn -sn -c:v copy -c:a aac -b:a 96k -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\mulaw_run1\\rec\\spool\\CAM01\\20261212T151442Z-4214ef22\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\mulaw_run1\\rec\\spool\\CAM01\\20261212T151442Z-4214ef22\\seg_%06d.ts -map 0:a:0? -c:a copy -f segment -segment_format matroska -segment_format_options flush_packets=1:cluster_time_limit=0 -segment_time 4 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\mulaw_run1\\rec\\spool\\CAM01\\20261212T151442Z-4214ef22\\audio.csv -segment_list_type csv <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\audio\\mulaw_run1\\rec\\spool\\CAM01\\20261212T151442Z-4214ef22\\aud_%06d.mka",
+   "sent": [
+    {
+     "k": 0,
+     "start_sample": 8000,
+     "sound_samples_sent": 15360,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 1,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      8000,
+      23360
+     ]
+    },
+    {
+     "k": 1,
+     "start_sample": 24000,
+     "sound_samples_sent": 460800,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 57,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      24000,
+      484800
+     ]
+    },
+    {
+     "k": 2,
+     "start_sample": 544000,
+     "sound_samples_sent": 225792,
+     "differing_bytes": 0,
+     "contiguous": null,
+     "source_av_offset_ms": {
+      "n": 28,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "sent_range": [
+      544000,
+      769792
+     ]
+    }
+   ],
+   "connections": [
+    {
+     "run_id": "20261212T151442Z-4214ef22",
+     "files": 15,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T15:14:42.532788Z",
+      "camera_time_of_first_picture_unix": 1797088482.9708917,
+      "label_minus_camera_s": -0.4381,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 14,
+      "min": 31236,
+      "max": 33806,
+      "mean": 32833.071
+     },
+     "per_file_aligned_by": [
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 58,
+      "span_s": 57.0,
+      "slope_minus_1_ppm": 0.0,
+      "residual_max_samples": 0.002
+     },
+     "snr_within_sent": {
+      "samples": 459776,
+      "exact": false,
+      "snr_db": 37.32,
+      "gain_db": -0.008,
+      "snr_after_gain_db": 37.33
+     },
+     "snr_steady": {
+      "samples": 445440,
+      "exact": false,
+      "snr_db": 37.86,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 37.88
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       57.728,
+       null,
+       0
+      ],
+      [
+       0.128,
+       57.6,
+       22.08,
+       1024
+      ],
+      [
+       0.256,
+       57.472,
+       23.33,
+       1024
+      ],
+      [
+       0.384,
+       57.344,
+       48.07,
+       1024
+      ],
+      [
+       0.512,
+       57.216,
+       48.96,
+       1024
+      ],
+      [
+       0.64,
+       57.088,
+       53.93,
+       1024
+      ],
+      [
+       0.768,
+       56.96,
+       54.55,
+       1024
+      ],
+      [
+       0.896,
+       56.832,
+       48.63,
+       1024
+      ],
+      [
+       56.704,
+       1.024,
+       48.61,
+       1024
+      ],
+      [
+       56.832,
+       0.896,
+       46.46,
+       1024
+      ],
+      [
+       56.96,
+       0.768,
+       37.39,
+       1024
+      ],
+      [
+       57.088,
+       0.64,
+       47.86,
+       1024
+      ],
+      [
+       57.216,
+       0.512,
+       45.61,
+       1024
+      ],
+      [
+       57.344,
+       0.384,
+       37.35,
+       1024
+      ],
+      [
+       57.472,
+       0.256,
+       36.09,
+       1024
+      ],
+      [
+       57.6,
+       0.128,
+       35.75,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 57,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      24000,
+      484800
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 0,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 14,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 0,
+     "boundary_pts_gap": {
+      "n": 14,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 14,
+      "min": 2.91,
+      "max": 3.38,
+      "mean": 3.173
+     },
+     "per_file_snr_db": {
+      "n": 15,
+      "min": 31.24,
+      "max": 48.74,
+      "mean": 41.521
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 14,
+      "min": 59.67,
+      "max": 64.01,
+      "mean": 61.406
+     },
+     "faad2_snr_db": {
+      "n": 14,
+      "min": 31.23,
+      "max": 48.7,
+      "mean": 41.823
+     },
+     "tones": {
+      "250 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.011,
+       "level_error_db_max": -0.011,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 39.35,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "500 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 38.34,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 37.82,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": 0.006,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0004,
+       "sinad_rec_db_mean": 54.59,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.005,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 37.75,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.005,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 37.11,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 35.31,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 44.05,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 4,
+       "level_error_db_min": -0.006,
+       "level_error_db_max": -0.006,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 46.05,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.02,
+       "level_error_db_max": -0.02,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 42.22,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.012,
+       "level_error_db_max": -0.012,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 30.34,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 38.25,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "100 Hz -20 dBFS": {
+       "n": 3,
+       "level_error_db_min": -0.01,
+       "level_error_db_max": -0.01,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 38.4,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "silence": {
+       "n": 3,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.07
+       ],
+       [
+        89.9,
+        -0.03
+       ],
+       [
+        106.3,
+        0.03
+       ],
+       [
+        125.7,
+        -0.0
+       ],
+       [
+        148.6,
+        -0.04
+       ],
+       [
+        175.7,
+        -0.01
+       ],
+       [
+        207.7,
+        -0.03
+       ],
+       [
+        245.6,
+        -0.03
+       ],
+       [
+        290.5,
+        -0.03
+       ],
+       [
+        343.4,
+        -0.02
+       ],
+       [
+        406.1,
+        -0.02
+       ],
+       [
+        480.2,
+        -0.08
+       ],
+       [
+        567.8,
+        -0.16
+       ],
+       [
+        671.4,
+        -0.11
+       ],
+       [
+        793.8,
+        -0.05
+       ],
+       [
+        938.6,
+        -0.05
+       ],
+       [
+        1109.9,
+        -0.08
+       ],
+       [
+        1312.3,
+        -0.28
+       ],
+       [
+        1551.7,
+        -0.18
+       ],
+       [
+        1834.8,
+        0.03
+       ],
+       [
+        2169.5,
+        -0.17
+       ],
+       [
+        2565.3,
+        -0.11
+       ]
+      ]
+     }
+    },
+    {
+     "run_id": "20261212T151546Z-60b657c3",
+     "files": 8,
+     "time_label_of_first_file": {
+      "first_file_start_utc": "2026-12-12T15:15:47.516944Z",
+      "camera_time_of_first_picture_unix": 1797088547.9708917,
+      "label_minus_camera_s": -0.4539,
+      "first_file_duration_s": 4.128
+     },
+     "states": [
+      "CORRUPT",
+      "FINALIZED"
+     ],
+     "stored_streams": [
+      "[[\"audio\", \"mp2\", \"0\", 0]]",
+      "[[\"video\", \"h264\", null, null], [\"audio\", \"aac\", \"8000\", 1]]"
+     ],
+     "validation_audio": [
+      "{\"codec\": \"aac\", \"sample_rate\": 8000, \"channels\": 1}",
+      "{\"codec\": \"mp2\", \"sample_rate\": 0, \"channels\": 0}"
+     ],
+     "file_sha256_matches_ledger": true,
+     "audio_bitrate_bps_per_file": {
+      "n": 7,
+      "min": 30879,
+      "max": 34484,
+      "mean": 33151.0
+     },
+     "per_file_aligned_by": [
+      "None",
+      "acquired",
+      "hinted"
+     ],
+     "joined_lag_changes": [],
+     "joined_track_low": 0,
+     "drift": {
+      "windows": 28,
+      "span_s": 27.0,
+      "slope_minus_1_ppm": 0.001,
+      "residual_max_samples": 0.001
+     },
+     "snr_within_sent": {
+      "samples": 224256,
+      "exact": false,
+      "snr_db": 39.29,
+      "gain_db": -0.009,
+      "snr_after_gain_db": 39.32
+     },
+     "snr_steady": {
+      "samples": 209920,
+      "exact": false,
+      "snr_db": 40.24,
+      "gain_db": -0.008,
+      "snr_after_gain_db": 40.28
+     },
+     "edge_blocks_snr_db": [
+      [
+       0.0,
+       28.288,
+       null,
+       0
+      ],
+      [
+       0.128,
+       28.16,
+       26.51,
+       1024
+      ],
+      [
+       0.256,
+       28.032,
+       26.1,
+       1024
+      ],
+      [
+       0.384,
+       27.904,
+       34.12,
+       1024
+      ],
+      [
+       0.512,
+       27.776,
+       44.63,
+       1024
+      ],
+      [
+       0.64,
+       27.648,
+       62.32,
+       1024
+      ],
+      [
+       0.768,
+       27.52,
+       55.25,
+       1024
+      ],
+      [
+       0.896,
+       27.392,
+       44.07,
+       1024
+      ],
+      [
+       27.264,
+       1.024,
+       44.81,
+       1024
+      ],
+      [
+       27.392,
+       0.896,
+       43.56,
+       1024
+      ],
+      [
+       27.52,
+       0.768,
+       53.66,
+       1024
+      ],
+      [
+       27.648,
+       0.64,
+       53.62,
+       1024
+      ],
+      [
+       27.776,
+       0.512,
+       55.56,
+       1024
+      ],
+      [
+       27.904,
+       0.384,
+       44.5,
+       1024
+      ],
+      [
+       28.032,
+       0.256,
+       44.0,
+       1024
+      ],
+      [
+       28.16,
+       0.128,
+       49.35,
+       1024
+      ]
+     ],
+     "av_ms": {
+      "n": 28,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+     },
+     "first_audio_pts": 1.4,
+     "first_video_pts": 1.528,
+     "sent_range": [
+      544000,
+      769792
+     ],
+     "sent_but_missing_at_start": 0,
+     "sent_but_missing_at_end": 512,
+     "decoded_before_sent_at_start": 1024,
+     "decoded_beyond_sent_at_end": 0,
+     "joined_audio_pts_discontinuities": [],
+     "boundary_content_gap": {
+      "n": 6,
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "boundary_content_gap_nonzero": [],
+     "boundary_unmeasured_by_content": 1,
+     "boundary_pts_gap": {
+      "n": 7,
+      "min": -0.0,
+      "max": -0.0,
+      "mean": 0.0
+     },
+     "next_file_first_1024_snr_db": {
+      "n": 6,
+      "min": 2.98,
+      "max": 3.31,
+      "mean": 3.178
+     },
+     "per_file_snr_db": {
+      "n": 7,
+      "min": 32.7,
+      "max": 48.51,
+      "mean": 42.607
+     },
+     "faad2_used": true,
+     "faad2_lag_changes": 0,
+     "ffmpeg_vs_faad2_snr_db": {
+      "n": 7,
+      "min": 59.49,
+      "max": 63.7,
+      "mean": 61.369
+     },
+     "faad2_snr_db": {
+      "n": 7,
+      "min": 32.53,
+      "max": 48.67,
+      "mean": 43.629
+     },
+     "tones": {
+      "500 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.019,
+       "level_error_db_max": -0.019,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 38.1,
+       "sinad_ref_g711_db_mean": 38.56
+      },
+      "1000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.78,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "2000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.006,
+       "level_error_db_max": 0.006,
+       "freq_error_hz_maxabs": 0.0004,
+       "sinad_rec_db_mean": 54.73,
+       "sinad_ref_g711_db_mean": 253.98
+      },
+      "3000 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.003,
+       "level_error_db_max": -0.003,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 37.79,
+       "sinad_ref_g711_db_mean": 37.99
+      },
+      "3600 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0001,
+       "sinad_rec_db_mean": 37.35,
+       "sinad_ref_g711_db_mean": 37.44
+      },
+      "1000 Hz -3 dBFS": {
+       "n": 2,
+       "level_error_db_min": 0.0,
+       "level_error_db_max": 0.0,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 35.31,
+       "sinad_ref_g711_db_mean": 35.31
+      },
+      "1000 Hz -10 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 44.0,
+       "sinad_ref_g711_db_mean": 44.14
+      },
+      "1000 Hz -30 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.001,
+       "level_error_db_max": -0.001,
+       "freq_error_hz_maxabs": 0.0005,
+       "sinad_rec_db_mean": 45.25,
+       "sinad_ref_g711_db_mean": 51.17
+      },
+      "1000 Hz -40 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.02,
+       "level_error_db_max": -0.02,
+       "freq_error_hz_maxabs": 0.0002,
+       "sinad_rec_db_mean": 42.51,
+       "sinad_ref_g711_db_mean": 52.35
+      },
+      "1000 Hz -60 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.004,
+       "level_error_db_max": -0.004,
+       "freq_error_hz_maxabs": 0.0003,
+       "sinad_rec_db_mean": 30.39,
+       "sinad_ref_g711_db_mean": 30.62
+      },
+      "3900 Hz -20 dBFS": {
+       "n": 2,
+       "level_error_db_min": -0.007,
+       "level_error_db_max": -0.007,
+       "freq_error_hz_maxabs": 0.0009,
+       "sinad_rec_db_mean": 38.15,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "100 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.002,
+       "level_error_db_max": -0.002,
+       "freq_error_hz_maxabs": 0.0,
+       "sinad_rec_db_mean": 38.34,
+       "sinad_ref_g711_db_mean": 38.43
+      },
+      "250 Hz -20 dBFS": {
+       "n": 1,
+       "level_error_db_min": -0.009,
+       "level_error_db_max": -0.009,
+       "freq_error_hz_maxabs": 0.0006,
+       "sinad_rec_db_mean": 39.43,
+       "sinad_ref_g711_db_mean": 39.62
+      },
+      "silence": {
+       "n": 1,
+       "rec_rms_max": 0.0,
+       "rec_peak_max": 0.0
+      },
+      "sweep_response_db": [
+       [
+        76.0,
+        -0.02
+       ],
+       [
+        89.9,
+        -0.03
+       ],
+       [
+        106.3,
+        -0.01
+       ],
+       [
+        125.7,
+        -0.02
+       ],
+       [
+        148.6,
+        -0.02
+       ],
+       [
+        175.7,
+        -0.0
+       ],
+       [
+        207.7,
+        -0.0
+       ],
+       [
+        245.6,
+        -0.01
+       ],
+       [
+        290.5,
+        -0.02
+       ],
+       [
+        343.4,
+        -0.04
+       ],
+       [
+        406.1,
+        -0.05
+       ],
+       [
+        480.2,
+        -0.18
+       ],
+       [
+        567.8,
+        -0.18
+       ],
+       [
+        671.4,
+        -0.07
+       ],
+       [
+        793.8,
+        -0.18
+       ],
+       [
+        938.6,
+        -0.07
+       ],
+       [
+        1109.9,
+        -0.16
+       ],
+       [
+        1312.3,
+        -0.13
+       ],
+       [
+        1551.7,
+        -0.11
+       ],
+       [
+        1834.8,
+        -0.11
+       ],
+       [
+        2169.5,
+        -0.04
+       ],
+       [
+        2565.3,
+        -0.02
+       ]
+      ]
+     }
+    }
+   ],
+   "outages": [
+    {
+     "missing_sound_s": 7.4,
+     "not_sent_by_camera_s": 7.4,
+     "ledger_gaps": [
+      {
+       "gap_id": 1,
+       "kind": "between_runs",
+       "reason": "source_ended",
+       "start_utc": "2026-12-12T15:15:40.307255Z",
+       "end_utc": "2026-12-12T15:15:47.516944Z",
+       "duration_s": 7.209688901901245,
+       "start_basis": "segment_end"
+      },
+      {
+       "gap_id": 2,
+       "kind": "within_segment",
+       "reason": "corrupt_segment",
+       "start_utc": "2026-12-12T15:16:15.663243Z",
+       "end_utc": "2026-12-12T15:16:15.787792Z",
+       "duration_s": 0.12454891204833984,
+       "start_basis": null
+      }
+     ],
+     "ledger_minus_missing_s": -0.1903
+    }
+   ],
+   "export": {
+    "state": "COMPLETE",
+    "error": null,
+    "derivatives": [
+     {
+      "path": "Recordings/2026-12-12/151443-151540_UTC.mp4",
+      "sources": 15,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+       "export_step": "copy",
+       "sound_origin": [
+        {
+         "stored_in_original": "aac",
+         "made_by_recorder": true,
+         "camera_sound": "G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample",
+         "camera_sound_detail": {
+          "bit_rate_kbps": 64,
+          "bits_per_sample": 8,
+          "channel_layout": "mono",
+          "channels": 1,
+          "codec": "pcm_mulaw",
+          "sample_format": "s16",
+          "sample_rate": 8000,
+          "words": "G.711 \u00b5-law, 8000 Hz, 1 channel"
+         },
+         "camera_sound_kept": true,
+         "camera_format_in_recording_log": true,
+         "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256."
+        }
+       ],
+       "covered_by_picture_check": false,
+       "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does.",
+       "native_sound_files": [
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000000.mka",
+         "sha256": "5a99acaf6a6293ad24d9cddd84cbc4bf0718f5a372d478795c55b492e4cfd965",
+         "audio_id": "4ea0816d-1573-4e59-abc3-82230caa4faa"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000001.mka",
+         "sha256": "6ebf672038f3e75785b11a9a1408aff8430f65109ab2355f45842aaa37c35a03",
+         "audio_id": "8228f1a9-181d-4234-a595-86150f4d23d9"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000002.mka",
+         "sha256": "967af6d76aacc6ad84dd9e9495ad39a7c08152774840a21bfe08c786b60f8bdb",
+         "audio_id": "4bf50891-b3a9-4a42-95cb-cdd3b344c919"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000003.mka",
+         "sha256": "acef1152ce19cf25a1c3b0722efca72ee4ad313abc7cbe3a07fb071704895077",
+         "audio_id": "c023fdca-330e-4d15-98f8-63aebe9c0124"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000004.mka",
+         "sha256": "5df8698bd1577dda427a9927c2d2b97cb3497ae023b003b1073f92f59f9c70a2",
+         "audio_id": "b406dfbe-5c3d-45f8-bf0f-047744b44020"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000005.mka",
+         "sha256": "5de950ee9a4785ec2060f8aeb038d94deae728becf23e357d8f2ac9ca740d0ff",
+         "audio_id": "900975f3-b4d2-4e12-a49d-458e48a4a4c6"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000006.mka",
+         "sha256": "1169931e7fed67eda2156bd8903bd6bd16692b57c3533c9450bdba4d53f09fee",
+         "audio_id": "403a12dd-4cdf-4fbc-a847-9d973cb0c3fe"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000007.mka",
+         "sha256": "ee548056e27c6590d4a872cb278f236638f10d794e438b30e474fe0c909530b8",
+         "audio_id": "c117ba80-7f94-48ab-af69-d97f10d236e1"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000008.mka",
+         "sha256": "1e0a87d9e4af2f863762214485e7616d173e4ec34d231d95370eef1ffeb155a5",
+         "audio_id": "44d97158-7c4c-4841-b11b-34ff19f2a855"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000009.mka",
+         "sha256": "9c479582450d6bdb7f96738b1f4ec53b9065c2150a63fe9f2e3b7229cfd41a57",
+         "audio_id": "09286232-97bb-4ce1-be6c-ad5173037a49"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000010.mka",
+         "sha256": "cf3a632dbf433c386da0abe5f978c45bb4aac1ca84ea0cc2c908743a58d7efc8",
+         "audio_id": "fa29d37f-fb1b-418b-932f-16a53a6754fb"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000011.mka",
+         "sha256": "7dd4ced51119947cc634b721b9403fc8ea0b7a676448c06ce29e9fdf93412d1e",
+         "audio_id": "16a945e7-cbda-4189-8209-465062f4630b"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000012.mka",
+         "sha256": "03f807106c61253f8f87c404f3909c47a0d4b196109edfaf4272e99fce86dc3c",
+         "audio_id": "3b30f3cf-9c92-408d-afe5-e7a3fb2c0cae"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000013.mka",
+         "sha256": "d04f850ba1db5369dd2fef066e133072fd2930ea876cf83c7836039f55cddcad",
+         "audio_id": "fcc22b7a-7f8a-43c6-ab27-1027e31da77a"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151442Z-4214ef22/aud_000014.mka",
+         "sha256": "25ea06ce316e96be2a81c6560a93bdf3251e78a6fa884d50d3f8bb6e43d9615d",
+         "audio_id": "a35b1cd7-0ea0-4744-8dbc-27d0c43668d2"
+        }
+       ]
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 57,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 58,
+       "span_s": 57.352,
+       "slope_minus_1_ppm": -5922.334,
+       "residual_max_samples": 287.994
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0,
+       32.0,
+       64.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667,
+       98.667,
+       130.667
+      ],
+      "snr": 37.32
+     },
+     {
+      "path": "Recordings/2026-12-12/151548-151616_UTC.mp4",
+      "sources": 7,
+      "manifest_audio": {
+       "included": true,
+       "in_originals": [
+        "aac"
+       ],
+       "in_every_source": true,
+       "made_by": "this MP4's sound is the sound of the original recording files (.ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made",
+       "export_step": "copy",
+       "sound_origin": [
+        {
+         "stored_in_original": "aac",
+         "made_by_recorder": true,
+         "camera_sound": "G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample",
+         "camera_sound_detail": {
+          "bit_rate_kbps": 64,
+          "bits_per_sample": 8,
+          "channel_layout": "mono",
+          "channels": 1,
+          "codec": "pcm_mulaw",
+          "sample_format": "s16",
+          "sample_rate": 8000,
+          "words": "G.711 \u00b5-law, 8000 Hz, 1 channel"
+         },
+         "camera_sound_kept": true,
+         "camera_format_in_recording_log": true,
+         "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256."
+        }
+       ],
+       "covered_by_picture_check": false,
+       "statement": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample. The camera's own sound is kept unchanged in the sound files (.mka) exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256. The MP4 videos carry that sound copied unchanged from the original recording files (.ts); making the MP4 did not change it. The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does.",
+       "native_sound_files": [
+        {
+         "path": "Originals/CAM01/20261212T151546Z-60b657c3/aud_000000.mka",
+         "sha256": "59d7d3cf4a8786373cadb3c01db5a070ee6012efe7718b8f9083d9dcd6756c13",
+         "audio_id": "c2aa26cc-bbba-472c-962c-602382623a95"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151546Z-60b657c3/aud_000001.mka",
+         "sha256": "73c2bb7fb0a340bebfc5e463e062c4838fff107b433a04ef1c439cb0fde04254",
+         "audio_id": "4f3a8617-646d-45c4-bfd5-edf16e087467"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151546Z-60b657c3/aud_000002.mka",
+         "sha256": "1d86b3ab1f15f29c316ae33729ddcf6c6e9b768f3bd988951b1a48f94765b37c",
+         "audio_id": "817b0236-6dcf-41db-b4b9-51acafbb77c4"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151546Z-60b657c3/aud_000003.mka",
+         "sha256": "1e2a5c516a17800ab7c6d86255e704d04eafedd95127b33c786cc5a306f06f9f",
+         "audio_id": "6980d45a-ec87-41e4-9fdc-7c55b6c79691"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151546Z-60b657c3/aud_000004.mka",
+         "sha256": "b3471160930a840e170afbbee8d9b0adb854e8a642ca90ef26f5674c7e99b708",
+         "audio_id": "3befbbb9-bebc-4f2f-b347-7b6e42797c91"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151546Z-60b657c3/aud_000005.mka",
+         "sha256": "c00f05b870b794b53832b106d6495156d18288cbe10691813e61635485fd2e9a",
+         "audio_id": "edade720-a51c-4a38-9b1a-b2bdc52bf1a9"
+        },
+        {
+         "path": "Originals/CAM01/20261212T151546Z-60b657c3/aud_000006.mka",
+         "sha256": "adea78ed2e60ac01dd20a3d3a8f71b5954c05ee46aa54db04fc9114282f3a919",
+         "audio_id": "0483121c-c516-42df-aac8-3b4feaada011"
+        }
+       ]
+      },
+      "manifest_made_by": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio.sound_origin)",
+      "streams": [
+       [
+        "video",
+        "h264",
+        null,
+        null
+       ],
+       [
+        "audio",
+        "aac",
+        "8000",
+        1
+       ]
+      ],
+      "lag_changes": [],
+      "av_ms": {
+       "n": 28,
+       "min_ms": -64.0,
+       "max_ms": 0.0
+      },
+      "drift": {
+       "windows": 28,
+       "span_s": 27.16,
+       "slope_minus_1_ppm": -5985.996,
+       "residual_max_samples": 275.62
+      },
+      "audio_pts_gaps_ms": [
+       64.0,
+       32.0,
+       64.0
+      ],
+      "video_steps_ms": [
+       130.667,
+       98.667,
+       130.667
+      ],
+      "snr": 39.25
+     }
+    ],
+    "sentences": [
+     {
+      "file": "README_FIRST.txt",
+      "text": "Where it was kept, the camera's own sound is there too, unchanged, in"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "The sound in the MP4"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "videos is a copy the recorder converted to AAC for listening with the picture"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "The sound in the recordings is not the camera's own sound, unless the summary says"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "otherwise: the recorder converted the camera's sound to AAC while recording"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "AAC is a"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "lossy format, so this is a listening copy, and the camera's own sound was not kept"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "carry the sound of the"
+     },
+     {
+      "file": "README_FIRST.txt",
+      "text": "cover the sound; only each file's own fingerprint (SHA-256) does"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "2 of 2 videos have sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "The sound is a lossy AAC listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "The camera&#x27;s own sound is kept unchanged in the sound files ("
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "The sound is a lossy MP2 listening copy that the recorder made from the camera&#x27;s sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "mp4 &mdash; sample of frames checked with sound (AAC copy made by the recorder) 2026-12-12 15:15:47 UTC (UTC+00:00) 2026-12-12 15:16:15 UTC (UTC+00:00) 28 s Recordings\\2026-12-12\\151548-151616_UTC"
+     },
+     {
+      "file": "Export_Summary_2026-12-12_151651_UTC_fad4cecf.html",
+      "text": "mp4 &mdash; sample of frames checked time_correction_limited; with sound (AAC copy made by the recorder)"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,5a99acaf6a6293ad24d9cddd84cbc4bf0718f5a372d478795c55b492e4cfd965,35336,dc539492-38fb-4f3e-a531-3e7615ea6f29,2026-12-12T15:14:42"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,6ebf672038f3e75785b11a9a1408aff8430f65109ab2355f45842aaa37c35a03,34791,924d05b0-378f-453a-9d9a-3e091e3ac0fd,2026-12-12T15:14:46"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,967af6d76aacc6ad84dd9e9495ad39a7c08152774840a21bfe08c786b60f8bdb,35344,ce4c5d68-ec87-4c96-b86c-0cf18823e488,2026-12-12T15:14:50"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,acef1152ce19cf25a1c3b0722efca72ee4ad313abc7cbe3a07fb071704895077,34791,e47e0cdf-8c7c-4948-8b90-541cdc409269,2026-12-12T15:14:54"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,5df8698bd1577dda427a9927c2d2b97cb3497ae023b003b1073f92f59f9c70a2,35344,12f5e63f-2e83-471e-a4d0-fc260ec86da7,2026-12-12T15:14:58"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,5de950ee9a4785ec2060f8aeb038d94deae728becf23e357d8f2ac9ca740d0ff,34791,385338ce-2683-4083-a132-9f32b381b8bd,2026-12-12T15:15:02"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,1169931e7fed67eda2156bd8903bd6bd16692b57c3533c9450bdba4d53f09fee,35344,eeb7cd6f-ee23-4e5e-a525-32a76583f2d1,2026-12-12T15:15:06"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,ee548056e27c6590d4a872cb278f236638f10d794e438b30e474fe0c909530b8,34791,e5658dd8-2942-45e0-9d01-8da40daf0284,2026-12-12T15:15:10"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,1e0a87d9e4af2f863762214485e7616d173e4ec34d231d95370eef1ffeb155a5,35344,551f32f0-5a78-4c4b-9283-e26dde77c5b4,2026-12-12T15:15:14"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,9c479582450d6bdb7f96738b1f4ec53b9065c2150a63fe9f2e3b7229cfd41a57,34791,b98a4590-024a-429d-85bb-73ccb5675427,2026-12-12T15:15:18"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,cf3a632dbf433c386da0abe5f978c45bb4aac1ca84ea0cc2c908743a58d7efc8,35344,d0953910-e53a-4c0e-95c7-c18e4d74bc82,2026-12-12T15:15:22"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,7dd4ced51119947cc634b721b9403fc8ea0b7a676448c06ce29e9fdf93412d1e,34791,f1cfca5d-77e7-4163-bfa7-4d3562d6491d,2026-12-12T15:15:26"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,03f807106c61253f8f87c404f3909c47a0d4b196109edfaf4272e99fce86dc3c,35344,f4812123-7d28-4cdd-9092-50418adddc12,2026-12-12T15:15:30"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,d04f850ba1db5369dd2fef066e133072fd2930ea876cf83c7836039f55cddcad,34791,2d623c28-b3e5-465d-91a4-6725ae5333f9,2026-12-12T15:15:34"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,25ea06ce316e96be2a81c6560a93bdf3251e78a6fa884d50d3f8bb6e43d9615d,14330,9ca59b80-f41d-44e7-8418-4cb9d1698173,2026-12-12T15:15:38"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,59d7d3cf4a8786373cadb3c01db5a070ee6012efe7718b8f9083d9dcd6756c13,35336,fe3f7004-644b-4e25-8bf7-d08ae0451c49,2026-12-12T15:15:47"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,73c2bb7fb0a340bebfc5e463e062c4838fff107b433a04ef1c439cb0fde04254,34791,3562bde6-7d96-4c27-be05-e16d1efd5641,2026-12-12T15:15:51"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,1d86b3ab1f15f29c316ae33729ddcf6c6e9b768f3bd988951b1a48f94765b37c,35344,0af7875b-56d0-4c87-b456-d8c048693c19,2026-12-12T15:15:55"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,1e2a5c516a17800ab7c6d86255e704d04eafedd95127b33c786cc5a306f06f9f,34791,cd7f00ab-76f0-45e8-b538-c93138d5a3a1,2026-12-12T15:15:59"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,b3471160930a840e170afbbee8d9b0adb854e8a642ca90ef26f5674c7e99b708,35344,fe399dc9-3569-4037-9f06-b6d92875df77,2026-12-12T15:16:03"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,c00f05b870b794b53832b106d6495156d18288cbe10691813e61635485fd2e9a,34791,660ddccd-e94f-4f07-884f-f8dec0acaeef,2026-12-12T15:16:07"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,adea78ed2e60ac01dd20a3d3a8f71b5954c05ee46aa54db04fc9114282f3a919,35344,50184f87-c6bb-4668-8d0a-3c66a3244eac,2026-12-12T15:16:11"
+     },
+     {
+      "file": "Export_Manifest.csv",
+      "text": "mka,audio,db1ddac732e595143b2323f2c46542431e792f8b6284b6b87cd534f3027b7160,1610,8a6b4d31-4deb-4eb4-8959-4f0b320109c2,2026-12-12T15:16:15"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"sound\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample\""
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"statement\": \"2 of 2 videos have sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The camera's own sound is kept unchanged in the sound files ("
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The sound is a lossy MP2 listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The MP4 videos carry that sound copied unchanged from the original recording files ("
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The check of the pictures against the original recordings does not cover the sound"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"kind\": \"audio\","
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"stored_in_original\": \"aac\","
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"camera_sound\": \"G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample\","
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"words\": \"G.711 \u00b5-law, 8000 Hz, 1 channel\""
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"statement\": \"The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"statement\": \"The sound is a lossy MP2 listening copy that the recorder made from the camera's sound, which the camera sent as G.711 \u00b5-law, 8000 Hz, 1 channel, 8 bits per sample"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"audio\": {"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"aac\""
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"made_by\": \"this MP4's sound is the sound of the original recording files ("
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "ts), copied unchanged in this step (-c:a copy); see sound_origin for how that sound was made\","
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "The check of the pictures against the original recordings (content_sha256, content_check, the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"made_by\": \"FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags +faststart; nothing is re-encoded in this step (the sound in the original recordings is described in audio"
+     },
+     {
+      "file": "Export_Manifest.json",
+      "text": "\"description\": \"the MP4's picture (video frame) count equals its sources' total, and the pictures in 'spans' (decoded from the file on the drive) equal the sources' per-frame SHA-256 at the same positions; other pictures were NOT decoded; pictures only: the sound is not compared\""
+     }
+    ]
+   }
+  }
+ },
+ "l16_rtsp_copy_check": {
+  "analysis FFmpeg (system)": {
+   "exit": 0,
+   "stderr_tail": "[nut @ 00000235a0c8c940] Timestamps are unset in a packet for stream 0. This is deprecated and will stop working in the future. Fix your code to set the timestamps properly\r\n",
+   "streams_seen_by_ffprobe": [
+    [
+     "video",
+     "h264",
+     null,
+     null
+    ],
+    [
+     "audio",
+     "pcm_s16be",
+     "16000",
+     1
+    ]
+   ],
+   "decoded_samples": 320000,
+   "spans": [
+    {
+     "lag": 32000,
+     "first_i": 0,
+     "last_i": 304000,
+     "from": 0,
+     "to": 320000
+    }
+   ],
+   "snr": {
+    "samples": 320000,
+    "exact": true,
+    "snr_db": null,
+    "gain_db": 0.0,
+    "snr_after_gain_db": null
+   },
+   "pts_discontinuities": [],
+   "av_offset_ms": {
+    "n": 20,
+    "min": -0.044,
+    "max": 0.03
+   }
+  },
+  "recorder FFmpeg (bundled)": {
+   "exit": 0,
+   "stderr_tail": "[nut @ 0000026841167600] Timestamps are unset in a packet for stream 0. This is deprecated and will stop working in the future. Fix your code to set the timestamps properly\r\n",
+   "streams_seen_by_ffprobe": [
+    [
+     "video",
+     "h264",
+     null,
+     null
+    ],
+    [
+     "audio",
+     "pcm_s16be",
+     "16000",
+     1
+    ]
+   ],
+   "decoded_samples": 320320,
+   "spans": [
+    {
+     "lag": 384000,
+     "first_i": 0,
+     "last_i": 304000,
+     "from": 0,
+     "to": 320320
+    }
+   ],
+   "snr": {
+    "samples": 320320,
+    "exact": true,
+    "snr_db": null,
+    "gain_db": 0.0,
+    "snr_after_gain_db": null
+   },
+   "pts_discontinuities": [],
+   "av_offset_ms": {
+    "n": 20,
+    "min": -0.052,
+    "max": 0.022
+   }
+  },
+  "camera": {
+   "t0_unix": 1797088268.4618828,
+   "rate": 16000,
+   "payload_type": 97,
+   "rtpmap": "97 L16/16000/1",
+   "outages": [],
+   "connections": [
+    {
+     "k": 0,
+     "played": true,
+     "play_unix": 1797088270.040578,
+     "first_send_unix": 1797088270.4655297,
+     "closed_unix": 1797088290.5988884,
+     "start_sample": 32000,
+     "samples_sent": 321920,
+     "contiguous": true,
+     "sent_range": [
+      32000,
+      353920
+     ],
+     "differing_bytes": 0
+    },
+    {
+     "k": 1,
+     "played": true,
+     "play_unix": 1797088292.3689897,
+     "first_send_unix": 1797088292.4649973,
+     "closed_unix": 1797088312.6687782,
+     "start_sample": 384000,
+     "samples_sent": 323200,
+     "contiguous": true,
+     "sent_range": [
+      384000,
+      707200
+     ],
+     "differing_bytes": 0
+    }
+   ]
+  }
+ },
+ "environment": {
+  "date_utc": "2026-12-12T15:14:32+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.3",
+  "cpus": 20,
+  "sentinel_commit": "7b4463ac3904b7b143510541303c153db652b540",
+  "recorder_ffmpeg": {
+   "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+   "ffmpeg_sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+   "ffprobe_sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+   "role": "Sentinel's bundled LGPL build: the recorder under test (encodes AAC)"
+  },
+  "analysis_ffmpeg": {
+   "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+   "ffmpeg_sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+   "ffprobe_sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+   "role": "test camera (libx264, G.711 copy into NUT) and all decoding for analysis"
+  },
+  "vlc": {
+   "exe_sha256": "bfa5740f028a8f310ca01c779bbc5f2f1b435c41539c54de592f715bb0c10389",
+   "faad_plugin_sha256": "97c075864dc401003d12a2bc9a291d1d8881198d9c232c0f5d7d43e63248f6f9",
+   "role": "independent AAC decoder (FAAD2) cross-check"
+  }
+ }
+}

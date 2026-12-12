@@ -1,0 +1,72 @@
+# Addendum for Sentinel 0.3.34: the blocking findings after the fixes
+
+Written 2026-12-12. It is an addendum: the 0.3.33 package (01–12) is left as it was written. Where this file
+and the 0.3.33 files differ, this file describes 0.3.34 and the 0.3.33 files describe 0.3.33.
+
+* **Candidate:** Sentinel 0.3.34, branch `release/0.3.34`. The build identification is added when the build is
+  made (`results/inventory/`).
+* **Who did it:** the developer's assistant (an AI model), for the developer. **It is not an independent
+  evaluation. Sentinel is not validated, certified, approved or compliant with any standard.**
+
+## 1. What changed
+
+| 0.3.33 finding | 0.3.34 | Proof (criteria unchanged) |
+|---|---|---|
+| **F-VID-1** recorder ends a working connection (`connect_timeout`) under the shipped timeouts | **Fixed.** Bytes written to the files count as media, and the connect timeout allows for FFmpeg's 5 s stream analysis. A file timed from its date is flagged `clock_anomaly` | `results/video-0.3.34` (branch); `results/merged-0.3.34` (merged): `stall_defaults` and `stall` pass every criterion, 3 of 3 each |
+| **F-VID-2** concealed pictures sealed without a flag | **Disclosed, not removable.** Pictures decoded without their reference pictures are named, with times and per-picture-list lines, in the log (`pictures_without_reference`) and the export | `results/video-0.3.34-vid2`; merged: 14 of 14 runs name exactly the concealed pictures and nothing else |
+| **F-LOG-1** independent verifier lacks six docs/12 rules | **Fixed,** plus a seventh rule (a dropped table that held entries) | `results/integrity-0.3.34`; merged: TC-LOG 28 of 28 in all three checkers |
+| **F-AUD-3/4** sound conversion not recorded or disclosed | **Fixed.** An `audio_source` event per connection records what the camera sent and what was stored. The export says the AAC is the recorder's lossy copy and where the camera's own sound is | `results/audio-0.3.34`; merged: TC-AUD-12 PASS |
+| **G2** the camera's own sound not kept | **Changed:** native camera sound, on by default with sound. It is kept byte for byte in `.mka` files (chain format 2) | `results/native-audio-l16` (simulated RTSP L16 camera, clean, outage and kill ×3) |
+
+**Found during the fixes and closed.** Sentinel's own log check accepted a forged entry numbered below 0. Paired
+with a row added by hand, the log was reported INTACT. docs/12 9.2 now has step 0, and both programs report it.
+This was found by the F-LOG-1 parity tests (see `results/integrity-0.3.34/RESULT.md`, addendum).
+
+**Also in 0.3.34 (no claim depends on it):** Settings › Storage shows how long the archive drive in use lasts.
+
+## 2. Tests run on the merged code
+
+* **Full test suite:** 2,200 passed, 3 skipped, 2 failed. Both failures were caused by the merge:
+  * a 60-second cache froze the archive drive's free space, so A-009 did not clear at once;
+  * a test still expected the camera's own sound not to be kept.
+
+  Both were fixed, and their test files pass (25 passed). The full suite was then run again on the release
+  commit (see `results/inventory` when the build is added).
+* **Fix proofs on the merged code:** `results/merged-0.3.34/RESULT.md`.
+* **Upgrade test from 0.3.28** (the field laptop's version) to 0.3.34: PASS, 11 of 11. Its simulated camera
+  sends no sound, so native sound is not exercised by it.
+
+## 3. What is still open
+
+* **The real camera path is untested.** Every recording test used simulated cameras (MPEG-TS over TCP, and
+  RTSP/RTP for sound). The deployed SentinelCam's RTSP stream, its key-picture interval and its RTP time
+  stamps have not been recorded by Sentinel. This was item 5 of the 0.3.33 blocking list and it is still open.
+* **The freeze case still fails three criteria**, for reasons that are disclosed, not hidden:
+  * VID-01 and VID-03: the concealed pictures cannot be made right (F-VID-2 names them);
+  * VID-04: the criterion's wording (F-VID-4 in 10).
+* **F-VID-1, residual window.** A camera that starts sending only late in an attempt (after `connect_timeout_s`,
+  within about 6 s of `connect_timeout_s` + 10 s) can still be ended as `connect_timeout`, and FFmpeg's held
+  media is lost. FFmpeg gives no sign of reception while it analyses a stream.
+* **A camera that never sends is now reported about 10 s later** than in 0.3.33 (30 s with the shipped
+  settings).
+* **O-1:** a sound-only last file at a graceful stop is sometimes sealed CORRUPT. Seen again in the merged µ-law
+  run. Its rate is unknown.
+* **Rolling back after native sound:** 0.3.33 and older report a log with native sound files as ALTERED (they
+  do not know chain format 2).
+* **Everything else in 10** that is not listed in section 1 is unchanged.
+
+## 4. Assessment
+
+**Still not ready for independent evaluation of the recording function. Closer than 0.3.33.**
+
+* **Defects 1–4 of the 0.3.33 blocking list** are fixed or disclosed, and their ground-truth tests now pass
+  with the same criteria. The exception is the freeze case's three criteria, explained above.
+* **The remaining blocker is test 5:** recording from the real SentinelCam over RTSP on a closed network. That
+  includes video, L16 sound kept natively, faults (unplug, freeze, reboot) and the clock.
+* **Before go-live, the minimum is a 10-minute recording from the real camera,** checked for:
+  * the `audio_files` rows say `pcm_s16be`, 16000 Hz, 1 channel;
+  * no sound warnings;
+  * `ledger verify --check-files` gives INTACT;
+  * the `.mka` plays.
+* **For an independent evaluation,** the package's video and sound tests should then be re-run against that
+  camera.

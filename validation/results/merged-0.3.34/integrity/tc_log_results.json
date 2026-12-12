@@ -1,0 +1,1513 @@
+{
+  "environment": {
+    "date_utc": "2026-12-12T15:10:57Z",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "sqlite_library": "3.50.4",
+    "openssl": "OpenSSL 3.0.18 30 Sep 2025",
+    "repo_commit": "7b4463ac3904b7b143510541303c153db652b540",
+    "tools": {
+      "ffmpeg_path": {
+        "version": "ffmpeg version 9.0.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "57c56e369d5b4873b4d93fc1a1d833cb7cd8bc9325c14b05c34ce60b22842d8a",
+        "where": "PATH"
+      },
+      "ffprobe_path": {
+        "version": "ffprobe version 9.0.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "afe05347caaabe479b3c4eae71992b6ec1e11c57266a1d665deb0f9fe9847208",
+        "where": "PATH"
+      },
+      "ffmpeg_bundled": {
+        "version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+        "sha256": "4acaa47f44cb0a153504561f47b6a1cbaabf9170113ced06e28f02a824b3f169",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      },
+      "ffprobe_bundled": {
+        "version": "ffprobe version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2007-2026 the FFmpeg developers",
+        "sha256": "91dd7d83009a9f2245b72084b69988637869e4b02cc2b8e3377d75e27209a301",
+        "where": "dist/Sentinel/ffmpeg (0.3.32 build)"
+      }
+    },
+    "pwsh": "7.6.11"
+  },
+  "cases": [
+    {
+      "id": "TC-LOG-01",
+      "title": "genuine log, no head",
+      "citation": "docs/12 10",
+      "tampering": "nothing changed",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "INTACT",
+          "exit": 0,
+          "findings": [],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": null,
+          "first_position": null
+        },
+        "verifier": {
+          "result": "CONSISTENT",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    },
+    {
+      "id": "TC-LOG-02",
+      "title": "genuine log, local heads",
+      "citation": "docs/12 8.3",
+      "tampering": "nothing changed",
+      "heads": "local",
+      "check_files": false,
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "INTACT",
+          "exit": 0,
+          "findings": [],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": null,
+          "first_position": null
+        },
+        "verifier": {
+          "result": "CONSISTENT",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    },
+    {
+      "id": "TC-LOG-03",
+      "title": "genuine log against archive + review drive",
+      "citation": "docs/12 9.4",
+      "tampering": "nothing changed",
+      "heads": "drives",
+      "check_files": false,
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "INTACT",
+          "exit": 0,
+          "findings": [],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": null,
+          "first_position": null
+        },
+        "verifier": {
+          "result": "CONSISTENT",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    },
+    {
+      "id": "TC-LOG-04",
+      "title": "edited row (sealed SHA-256)",
+      "citation": "docs/12 9.5 record_altered",
+      "tampering": "segments.sha256 of 46f9450d-e85a-4190-b658-bbbfcef0b258 set to ee..ee",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "record_altered"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "record_altered",
+          "first_position": 17
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "record_altered"
+          ],
+          "not_checked": [],
+          "first_problem": "record_altered",
+          "first_position": 17,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 64,
+          "first_problem": {
+            "segment": "46f9450d-e85a-4190-b658-bbbfcef0b258",
+            "code": "segment_row_differs_from_chain",
+            "position": 17
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-05",
+      "title": "edited uncovered bookkeeping column",
+      "citation": "docs/12 5.1 (not covered: documented limit)",
+      "tampering": "segments.last_audit_utc (bookkeeping, not covered, docs/12 5.1) of 46f9450d-e85a-4190-b658-bbbfcef0b258 changed",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "INTACT",
+          "exit": 0,
+          "findings": [],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": null,
+          "first_position": null
+        },
+        "verifier": {
+          "result": "CONSISTENT",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    },
+    {
+      "id": "TC-LOG-06",
+      "title": "edited entry, hashes left",
+      "citation": "docs/12 9.2 step 5 entry_altered",
+      "tampering": "entry 8: record edited (state FINALIZED -> CORRUPT), hashes left",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "entry_altered",
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "entry_altered",
+          "first_position": 8
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "entry_altered",
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "first_problem": "entry_altered",
+          "first_position": 8,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 8,
+          "first_problem": {
+            "position": 8,
+            "code": "entry_altered"
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "9 of 9",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-07",
+      "title": "edited entry, own hash recomputed",
+      "citation": "docs/12 9.2 step 4 link_broken",
+      "tampering": "entry 8: record edited and its own entry_hash recomputed",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_change",
+            "link_broken"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "link_broken",
+          "first_position": 8
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_change",
+            "link_broken"
+          ],
+          "not_checked": [],
+          "first_problem": "link_broken",
+          "first_position": 8,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 9,
+          "first_problem": {
+            "position": 8,
+            "code": "link_broken"
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "9 of 9",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-08",
+      "title": "deleted entry",
+      "citation": "docs/12 9.2 step 1 entry_missing",
+      "tampering": "entry 30 deleted",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "entry_missing"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "entry_missing",
+          "first_position": 30
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "entry_missing"
+          ],
+          "not_checked": [],
+          "first_problem": "entry_missing",
+          "first_position": 30,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 30,
+          "first_problem": {
+            "position": 30,
+            "code": "entry_missing_or_out_of_order",
+            "detail": "found seq 31"
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "30 of 30",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-09",
+      "title": "reordered entries",
+      "citation": "docs/12 9.2 step 3/4",
+      "tampering": "entries 20 and 21 swapped (seq exchanged)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "entry_out_of_place"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "entry_out_of_place",
+          "first_position": 20
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "entry_out_of_place"
+          ],
+          "not_checked": [],
+          "first_problem": "entry_out_of_place",
+          "first_position": 20,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 20,
+          "first_problem": {
+            "position": 19,
+            "code": "link_broken"
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "20 of 20",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-10",
+      "title": "truncated chain (rows left), no head",
+      "citation": "docs/12 9.6 record_unlogged",
+      "tampering": "entries 60..end deleted (their rows left)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "record_unlogged"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "record_unlogged",
+          "first_position": 60
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "record_unlogged"
+          ],
+          "not_checked": [],
+          "first_problem": "record_unlogged",
+          "first_position": 60,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 60,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "60 of 60",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-11",
+      "title": "truncated chain (rows left), drive heads",
+      "citation": "docs/12 9.3 log_truncated",
+      "tampering": "entries 60..end deleted (their rows left)",
+      "heads": "drives",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "log_truncated",
+            "record_unlogged"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "log_truncated",
+          "first_position": 60
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "log_truncated",
+            "record_unlogged"
+          ],
+          "not_checked": [],
+          "first_problem": "log_truncated",
+          "first_position": 60,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 60,
+          "first_problem": {
+            "head_seq": 60,
+            "source": "chain_heads.log",
+            "code": "log_truncated",
+            "position": 60
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "60 of 60",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-12",
+      "title": "clean truncation (entries and rows), no head",
+      "citation": "docs/12 9.3 + docs/07 limits: only a saved head shows it (documented limit)",
+      "tampering": "entries 62..end (2) deleted AND their event rows ['12', '13'] deleted (a clean truncation)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "INTACT",
+          "exit": 0,
+          "findings": [],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": null,
+          "first_position": null
+        },
+        "verifier": {
+          "result": "CONSISTENT",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 62,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "62 of 62",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    },
+    {
+      "id": "TC-LOG-13",
+      "title": "clean truncation, drive heads",
+      "citation": "docs/12 9.3 log_truncated",
+      "tampering": "entries 62..end (2) deleted AND their event rows ['12', '13'] deleted (a clean truncation)",
+      "heads": "drives",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "log_truncated"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "log_truncated",
+          "first_position": 62
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "log_truncated"
+          ],
+          "not_checked": [],
+          "first_problem": "log_truncated",
+          "first_position": 62,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 62,
+          "first_problem": {
+            "head_seq": 62,
+            "position": 62,
+            "code": "log_truncated",
+            "source": "Export_Manifest.json"
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "62 of 62",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-14",
+      "title": "chain rebuilt, NO external head",
+      "citation": "CL-06 limits: key-less chain (documented limit; a PASS shows the limit, not detection)",
+      "tampering": "segment 46f9450d-e85a-4190-b658-bbbfcef0b258 sha256 changed in the row AND in every entry; all hashes recomputed from entry 0",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "INTACT",
+          "exit": 0,
+          "findings": [],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": null,
+          "first_position": null
+        },
+        "verifier": {
+          "result": "CONSISTENT",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    },
+    {
+      "id": "TC-LOG-15",
+      "title": "chain rebuilt, local heads still beside the database",
+      "citation": "docs/12 8.3 (local heads always compared); std reads no local heads",
+      "tampering": "segment 46f9450d-e85a-4190-b658-bbbfcef0b258 sha256 changed in the row AND in every entry; all hashes recomputed from entry 0",
+      "heads": "local",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "anchor_mismatch"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "anchor_mismatch",
+          "first_position": 40
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "head_mismatch"
+          ],
+          "not_checked": [],
+          "first_problem": "head_mismatch",
+          "first_position": 40,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-16",
+      "title": "chain rebuilt, drive heads",
+      "citation": "docs/12 9.4 anchor_mismatch",
+      "tampering": "segment 46f9450d-e85a-4190-b658-bbbfcef0b258 sha256 changed in the row AND in every entry; all hashes recomputed from entry 0",
+      "heads": "drives",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "anchor_mismatch"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "anchor_mismatch",
+          "first_position": 43
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "head_mismatch"
+          ],
+          "not_checked": [],
+          "first_problem": "head_mismatch",
+          "first_position": 43,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 64,
+          "first_problem": {
+            "source": "chain_heads.log",
+            "position": 43,
+            "code": "head_mismatch"
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-17",
+      "title": "chain rebuilt from a new entry 0, drive heads",
+      "citation": "docs/12 9.4 anchor_other_log, drive_not_compared; std also reads the custody form's fingerprint, which names no log and is compared like a head given by hand (docs/12 8.3) -> ALTERED",
+      "tampering": "segment 46f9450d-e85a-4190-b658-bbbfcef0b258 sha256 changed in the row AND in every entry; all hashes recomputed from entry 0; entry 0's utc changed to 2026-12-12T00:00:00.000000Z (new log name)",
+      "heads": "drives",
+      "check_files": false,
+      "expected": {
+        "sentinel": "NOT CONFIRMED",
+        "verifier": "NOT CONFIRMED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "NOT CONFIRMED",
+          "exit": 2,
+          "findings": [],
+          "not_checked": [
+            "anchor_other_log",
+            "drive_not_compared"
+          ],
+          "protection_gaps": [],
+          "first_problem": null,
+          "first_position": null
+        },
+        "verifier": {
+          "result": "NOT CONFIRMED",
+          "exit": 2,
+          "problems": [],
+          "not_checked": [
+            "drive_not_compared",
+            "head_other_log"
+          ],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 64,
+          "first_problem": {
+            "code": "head_mismatch",
+            "source": "custody form",
+            "position": 62
+          },
+          "not_confirmed": [
+            {
+              "code": "head_of_another_log",
+              "source": "chain_heads.log",
+              "drive": "<home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\log\\log_cases\\TC-LOG-17\\archive_A",
+              "seq": 43
+            },
+            {
+              "code": "head_of_another_log",
+              "source": "chain_heads.log",
+              "drive": "<home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\log\\log_cases\\TC-LOG-17\\archive_A",
+              "seq": 60
+            },
+            {
+              "code": "head_of_another_log",
+              "source": "Export_Manifest.json",
+              "drive": "<home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\log\\log_cases\\TC-LOG-17\\review",
+              "seq": 62
+            },
+            {
+              "drive": "<home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\merged\\log\\log_cases\\TC-LOG-17\\archive_A",
+              "code": "drive_not_compared"
+            }
+          ],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    },
+    {
+      "id": "TC-LOG-18",
+      "title": "row edit laundered by an appended well-formed entry",
+      "citation": "docs/12 7 write-once illegal_change; std (given the spool): file_differs_from_chain (see STD_SPOOL)",
+      "tampering": "segments.sha256 of 46f9450d-e85a-4190-b658-bbbfcef0b258 edited and a well-formed segment_updated entry 64 appended for it",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "illegal_change",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "first_problem": "illegal_change",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 65,
+          "first_problem": {
+            "position": 64,
+            "code": "file_differs_from_chain",
+            "segment": "46f9450d-e85a-4190-b658-bbbfcef0b258"
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "65 of 65",
+          "files_checked": 8
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-19",
+      "title": "row added outside the recorder",
+      "citation": "docs/12 9.6 record_unlogged",
+      "tampering": "an event row inserted with SQLite, no entry",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "record_unlogged"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "record_unlogged",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "record_unlogged"
+          ],
+          "not_checked": [],
+          "first_problem": "record_unlogged",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-20",
+      "title": "row deleted",
+      "citation": "docs/12 9.5 record_deleted",
+      "tampering": "event row 5 deleted (its entry kept)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "record_deleted"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "record_deleted",
+          "first_position": 16
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "record_deleted"
+          ],
+          "not_checked": [],
+          "first_problem": "record_deleted",
+          "first_position": 16,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-21",
+      "title": "look-up column edited",
+      "citation": "docs/12 2 + 9.2 step 6 entry_index_altered",
+      "tampering": "look-up column ref_key of entry 8 changed (not hashed; docs/12 section 2)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "entry_index_altered",
+            "record_deleted"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "entry_index_altered",
+          "first_position": 8
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "entry_index_altered",
+            "record_deleted"
+          ],
+          "not_checked": [],
+          "first_problem": "entry_index_altered",
+          "first_position": 8,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 64,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-22",
+      "title": "appended entry for a table that is not covered",
+      "citation": "docs/12 9.2 step 8.2 illegal_entry",
+      "tampering": "entry 64 appended: kind event, table 'exports' (not a covered table; docs/12 9.2 step 8.2)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 65,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "65 of 65",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-23",
+      "title": "appended entry whose kind is not listed for its table",
+      "citation": "docs/12 9.2 step 8.2 illegal_entry",
+      "tampering": "entry 64 appended: kind run_started for table segments (8.2), data = the segment's snapshot unchanged",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 65,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "65 of 65",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-24",
+      "title": "appended protection_gap with data null",
+      "citation": "docs/12 9.2 step 8.4 illegal_entry",
+      "tampering": "entry 64 appended: kind protection_gap with data null (docs/12 9.2 step 8.4)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 65,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "65 of 65",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-25",
+      "title": "open gap attempts 1 -> true -> 1",
+      "citation": "docs/12 7 count-up-while-open (true/false are not integers) illegal_change",
+      "tampering": "entries 64, 65 appended for the open gap 2: attempts 1 -> true -> 1 (docs/12 7: count-up-while-open needs integers, not true/false); the row is unchanged",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "illegal_change",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "first_problem": "illegal_change",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 66,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "66 of 66",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-26",
+      "title": "open gap detail member 0 -> false with a note",
+      "citation": "docs/12 7 notes-while-open (equal by canonical JSON) illegal_change",
+      "tampering": "entry 64 appended for the open gap 2 and the row changed to match: detail member exit_code 0 -> false and an ended_by note added (docs/12 7 notes-while-open: earlier members keep an EQUAL value, canonical JSON)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "illegal_change",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_change"
+          ],
+          "not_checked": [],
+          "first_problem": "illegal_change",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 65,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "65 of 65",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-27",
+      "title": "entry data with an extra member, then the true snapshot",
+      "citation": "docs/12 9.2 step 8.10 illegal_entry",
+      "tampering": "entries 64, 65 appended for 46f9450d-e85a-4190-b658-bbbfcef0b258: the first holds an extra member (null), the second the true snapshot (docs/12 9.2 step 8.10: data must be exactly the covered columns)",
+      "heads": "none",
+      "check_files": false,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64
+        },
+        "verifier": {
+          "result": "ALTERED",
+          "exit": 1,
+          "problems": [
+            "illegal_entry"
+          ],
+          "not_checked": [],
+          "first_problem": "illegal_entry",
+          "first_position": 64,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "INTACT",
+          "entries_confirmed": 66,
+          "first_problem": null,
+          "not_confirmed": [],
+          "getfilehash_agrees": "66 of 66",
+          "files_checked": 0
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": true
+    },
+    {
+      "id": "TC-LOG-28",
+      "title": "sealed file on the recording computer changed (one bit), --check-files",
+      "citation": "docs/12 9.7 file_altered; docs/13 4: the verifier does not check spool files",
+      "tampering": "one bit changed in the sealed file spool/CAM01/20261212T150944Z-84fd7e76/seg_000000.ts",
+      "heads": "none",
+      "check_files": true,
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "ALTERED"
+      },
+      "actual": {
+        "sentinel": {
+          "result": "ALTERED",
+          "exit": 1,
+          "findings": [
+            "file_altered"
+          ],
+          "not_checked": [],
+          "protection_gaps": [],
+          "first_problem": "file_altered",
+          "first_position": 10
+        },
+        "verifier": {
+          "result": "CONSISTENT",
+          "exit": 0,
+          "problems": [],
+          "not_checked": [],
+          "first_problem": null,
+          "first_position": null,
+          "problem_paths": []
+        },
+        "std": {
+          "verdict": "ALTERED",
+          "entries_confirmed": 64,
+          "first_problem": {
+            "segment": "27b94dfc-c334-4bcd-b207-e64e6b5e1b72",
+            "code": "file_differs_from_chain",
+            "position": 10
+          },
+          "not_confirmed": [],
+          "getfilehash_agrees": "64 of 64",
+          "files_checked": 8
+        }
+      },
+      "verdict_per_checker": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "same_first_position_sentinel_verifier": null
+    }
+  ]
+}

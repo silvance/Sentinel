@@ -1,0 +1,318 @@
+[
+ {
+  "run": "clean10_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "clean4_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "freeze_r1",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T14:58:38.052737Z",
+    "send_utc": "2026-12-12T14:58:37.950513Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T14:58:38.119404Z",
+    "send_utc": "2026-12-12T14:58:38.016847Z"
+   }
+  ],
+  "named_ranges": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "why": "break",
+    "pictures": 2,
+    "lines": [
+     43,
+     44
+    ],
+    "from_utc": "2026-12-12T14:58:38.052738Z",
+    "to_utc": "2026-12-12T14:58:38.186071Z",
+    "approximate": false
+   }
+  ],
+  "files_with_warning": [
+   "seg_000003.ts"
+  ],
+  "log_entries": [
+   {
+    "message": "2 picture(s) in CAM01/20261212T145814Z-5ef5c48f/seg_000003.ts follow a break in the camera's data and come before the next key picture. They are stored as received, but the pictures they are built on were never received, so no player can show them as the camera made them; their per-picture fingerprints are of what the decoder filled in",
+    "detail": {
+     "pictures_without_reference": 2,
+     "ranges": [
+      {
+       "from_utc": "2026-12-12T14:58:38.052738Z",
+       "pictures": 2,
+       "positions": [
+        43,
+        44
+       ],
+       "to_utc": "2026-12-12T14:58:38.186071Z",
+       "why": "break"
+      }
+     ],
+     "run_id": "20261212T145814Z-5ef5c48f",
+     "segment_id": "51193d7e-8862-45a5-a323-c13188bb02bb"
+    }
+   }
+  ],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": true,
+  "verdict": "PASS"
+ },
+ {
+  "run": "freeze_r2",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T15:02:54.564371Z",
+    "send_utc": "2026-12-12T15:02:54.453414Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T15:02:54.631037Z",
+    "send_utc": "2026-12-12T15:02:54.520069Z"
+   }
+  ],
+  "named_ranges": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "why": "break",
+    "pictures": 2,
+    "lines": [
+     43,
+     44
+    ],
+    "from_utc": "2026-12-12T15:02:54.564371Z",
+    "to_utc": "2026-12-12T15:02:54.697704Z",
+    "approximate": false
+   }
+  ],
+  "files_with_warning": [
+   "seg_000003.ts"
+  ],
+  "log_entries": [
+   {
+    "message": "2 picture(s) in CAM01/20261212T150230Z-bd8e8d91/seg_000003.ts follow a break in the camera's data and come before the next key picture. They are stored as received, but the pictures they are built on were never received, so no player can show them as the camera made them; their per-picture fingerprints are of what the decoder filled in",
+    "detail": {
+     "pictures_without_reference": 2,
+     "ranges": [
+      {
+       "from_utc": "2026-12-12T15:02:54.564371Z",
+       "pictures": 2,
+       "positions": [
+        43,
+        44
+       ],
+       "to_utc": "2026-12-12T15:02:54.697704Z",
+       "why": "break"
+      }
+     ],
+     "run_id": "20261212T150230Z-bd8e8d91",
+     "segment_id": "6ec84421-a415-4050-8574-44fc5b4f0436"
+    }
+   }
+  ],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": true,
+  "verdict": "PASS"
+ },
+ {
+  "run": "freeze_r3",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T15:07:11.535357Z",
+    "send_utc": "2026-12-12T15:07:11.451156Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T15:07:11.602024Z",
+    "send_utc": "2026-12-12T15:07:11.517695Z"
+   }
+  ],
+  "named_ranges": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "why": "break",
+    "pictures": 2,
+    "lines": [
+     43,
+     44
+    ],
+    "from_utc": "2026-12-12T15:07:11.535358Z",
+    "to_utc": "2026-12-12T15:07:11.668691Z",
+    "approximate": false
+   }
+  ],
+  "files_with_warning": [
+   "seg_000003.ts"
+  ],
+  "log_entries": [
+   {
+    "message": "2 picture(s) in CAM01/20261212T150647Z-c7702f3b/seg_000003.ts follow a break in the camera's data and come before the next key picture. They are stored as received, but the pictures they are built on were never received, so no player can show them as the camera made them; their per-picture fingerprints are of what the decoder filled in",
+    "detail": {
+     "pictures_without_reference": 2,
+     "ranges": [
+      {
+       "from_utc": "2026-12-12T15:07:11.535358Z",
+       "pictures": 2,
+       "positions": [
+        43,
+        44
+       ],
+       "to_utc": "2026-12-12T15:07:11.668691Z",
+       "why": "break"
+      }
+     ],
+     "run_id": "20261212T150647Z-c7702f3b",
+     "segment_id": "5fc53b4e-6f4b-4aab-8821-c93fd35f04e5"
+    }
+   }
+  ],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": true,
+  "verdict": "PASS"
+ },
+ {
+  "run": "outage_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "outage_r2",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "outage_r3",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "stall_defaults_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "stall_defaults_r2",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "stall_defaults_r3",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "stall_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "stall_r2",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "stall_r3",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ }
+]
