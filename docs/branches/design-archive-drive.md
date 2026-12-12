@@ -590,5 +590,5 @@ about 30 days, around Sunday 14 February 2027."
   minute), and the recorder passes them to the window. The page refreshes every 30 seconds while it is shown.
 * **It is an estimate,** and the page says so. It is not a reason to delay a swap: A-009 still warns when the drive
   holds less than `capacity_warning_days` of footage.
-* **When native camera audio is merged,** its files fill the drive too. `fill_rate` must then add their bytes
-  (noted for the merge).
+* **Native camera sound (0.3.34)** fills the drive too: `fill_rate` and the backlog (`Backlog.audio_bytes`) count
+  the `.mka` files, as `recording_rate` already does for A-009.

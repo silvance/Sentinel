@@ -2089,7 +2089,7 @@ class ArchiveWorker:
         fill = self.al.fill_rate()
         try:
             queue = self.al.backlog(self.att.drive_id)
-            pending = int(queue.bytes) if queue is not None else 0
+            pending = int(queue.bytes) + int(queue.audio_bytes) if queue is not None else 0
         except Exception:  # noqa: BLE001 - an estimate; never stops copying
             pending = 0
         rate = fill[0] if fill and fill[0] > 0 else footage

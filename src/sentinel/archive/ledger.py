@@ -53,6 +53,7 @@ class Backlog:
     oldest_start_utc: str | None
     sidecars: int               # per-frame lists available locally but not yet archived
     audio_files: int = 0        # native sound files (2026-12-11) available locally but not yet archived
+    audio_bytes: int = 0        # their size (0.3.34: the archive-drive estimate counts them)
 
 
 def ledger_instance(ledger: Ledger) -> str:
@@ -180,11 +181,11 @@ class ArchiveLedger:
             f"AND s.framehash_sha256 IS NOT NULL AND s.local_deleted_utc IS NULL AND NOT EXISTS (SELECT 1 FROM archive_copies a "
             f"WHERE a.segment_id=s.segment_id AND a.kind='{KIND_FRAMEHASH}'{dc})", (self.camera_id, *dp))[0]
         sound = self.ledger.query(
-            f"SELECT COUNT(*) n FROM audio_files au WHERE au.camera_id=? AND au.segment_id IS NOT NULL AND au.sha256 IS "
+            f"SELECT COUNT(*) n, COALESCE(SUM(au.size_bytes),0) b FROM audio_files au WHERE au.camera_id=? AND au.segment_id IS NOT NULL AND au.sha256 IS "
             f"NOT NULL AND au.local_deleted_utc IS NULL AND NOT EXISTS (SELECT 1 FROM archive_copies a WHERE "
             f"a.segment_id=au.segment_id AND a.kind='{KIND_AUDIO}' AND a.sha256=au.sha256{dc})", (self.camera_id, *dp))[0]
         return Backlog(int(media["n"]), float(media["d"] or 0.0), int(media["b"] or 0), oldest, int(side["n"]),
-                       int(sound["n"]))
+                       int(sound["n"]), int(sound["b"] or 0))
 
     @retry_locked
     def other_drives_holding(self, segment_ids: list[str], drive_id: str) -> dict[str, list[str]]:
@@ -485,10 +486,13 @@ class ArchiveLedger:
         span = min(window_s, now - parse_iso_utc(first[0]["t"]))
         if span < min_span_s:
             return None
+        since = iso_utc(now - span)
         r = self.ledger.query("SELECT COALESCE(SUM(size_bytes),0) b FROM segments WHERE camera_id=? AND "
-                              "state IN ('FINALIZED','INTERRUPTED') AND end_utc >= ?",
-                              (self.camera_id, iso_utc(now - span)))[0]
-        return float(r["b"]) / span, span
+                              "state IN ('FINALIZED','INTERRUPTED') AND end_utc >= ?", (self.camera_id, since))[0]
+        # the camera's own sound files (native sound, 0.3.34) fill the drive too: they are archived with their video
+        a = self.ledger.query("SELECT COALESCE(SUM(size_bytes),0) b FROM audio_files WHERE camera_id=? AND "
+                              "end_utc >= ?", (self.camera_id, since))[0]
+        return (float(r["b"]) + float(a["b"])) / span, span
 
     @retry_locked
     def record_index(self, drive_id: str, generation: int, generated_utc: str, reason: str, copies: int,

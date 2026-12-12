@@ -82,3 +82,25 @@ def test_the_storage_page_text() -> None:
     assert "5.0 GB will be taken by recordings still to be copied" in text and "if it records all the time" in text
     assert "swap it now" in tf.archive_capacity({**base, "seconds_until_full": 0.0, "basis": "footage",
                                                  "footage_rate_bytes_per_s": 1e5}, tz, now)
+
+
+def test_the_camera_sound_files_count_in_the_fill_rate_and_the_backlog(tmp_path: Path) -> None:
+    """Native sound (0.3.34): its .mka files are archived with their video, so they fill the drive too."""
+    from sentinel.clock import iso_utc
+
+    cfg = _cfg(tmp_path)
+    led = Ledger(cfg.data_path / "sentinel.db")
+    now = time.time()
+    add_synthetic_run(led, cfg, 6, 100 * KIB, seconds_each=600.0, start_epoch=now - 7200)
+    al = ArchiveLedger(led, cfg.camera.id)
+    video_only, _ = al.fill_rate()
+    seg = led.query("SELECT segment_id, run_id, end_utc FROM segments ORDER BY start_utc LIMIT 1")[0]
+    led.seal_audio({"camera_id": cfg.camera.id, "run_id": seg["run_id"], "seq": 0, "segment_id": seg["segment_id"],
+                    "rel_path": f"{cfg.camera.id}/x/aud_000000.mka", "state": "FINALIZED", "codec": "pcm_s16be",
+                    "sample_rate": 16000, "channels": 1, "start_utc": iso_utc(now - 7200), "end_utc": seg["end_utc"],
+                    "size_bytes": 300 * KIB, "sha256": "b" * 64, "sealed_utc": iso_utc(now)}, [])
+    with_sound, span = al.fill_rate()
+    assert abs((with_sound - video_only) * span - 300 * KIB) < 1.0
+    q = al.backlog(None)
+    assert q.audio_files == 1 and q.audio_bytes == 300 * KIB
+    led.close()
