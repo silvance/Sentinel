@@ -1169,6 +1169,12 @@ class _Verifier:
                 return
             row = c.execute("SELECT MAX(seq) FROM ledger_chain").fetchone()
             self.end = int(row[0]) if row[0] is not None else -1
+            # Fix 2026-12-12 (found by the independent verifier's parity tests): an entry numbered below 0 is
+            # outside the chain (the recorder numbers from 0). Pass 1 never visits it, but passes 2 and 3 count it
+            # as a row's entry, so with a row added by hand it made a forged row pass as INTACT. docs/12 9.2.
+            for (neg,) in c.execute("SELECT seq FROM ledger_chain WHERE seq < 0 ORDER BY seq").fetchall():
+                self.find(None, "illegal_entry", f"Log entry {neg} is numbered below 0: it is outside the chain, "
+                                                 "and the recording software never writes such an entry.")
             if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND "
                          "name='ledger_chain_pending'").fetchone() is not None:
                 self.pending = {(str(r[0]), str(r[1])): (str(r[2]), str(r[3])) for r in c.execute(

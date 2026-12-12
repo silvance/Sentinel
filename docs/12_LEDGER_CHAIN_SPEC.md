@@ -423,6 +423,10 @@ implementation checking a copy of the database can read it in one go.
 
 ### 9.2 Pass 1: the chain, entry by entry
 
+First (step 0, added 2026-12-12): every entry with `seq` below 0 is `illegal_entry`, with no position. The
+recorder numbers from 0, so such an entry is outside the chain; without this step it would still count as a row's
+latest entry in 9.5 and 9.6, and could make a row added outside the recorder look logged.
+
 For `n` = 0, 1, ... up to `end`, with `prev` starting as 64 zeros, take the entry with `seq = n`:
 
 1. No such entry: `entry_missing` at `n`; stop the pass.

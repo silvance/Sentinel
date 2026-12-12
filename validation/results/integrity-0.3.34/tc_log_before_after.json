@@ -1,0 +1,1379 @@
+{
+  "what": "TC-LOG re-run for fix F-LOG-1; criteria of validation/tests/integrity/tc_log.py unchanged",
+  "before_commit": "0cb3d917b7dc01f9f5009f81acb020f06437dd9b",
+  "after_commit": "e824919517b2871d4d534ca65817326aed9a9152",
+  "cases": [
+    {
+      "id": "TC-LOG-01",
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          null,
+          null
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    },
+    {
+      "id": "TC-LOG-02",
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          null,
+          null
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    },
+    {
+      "id": "TC-LOG-03",
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          null,
+          null
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    },
+    {
+      "id": "TC-LOG-04",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "record_altered",
+          17
+        ],
+        "verifier": [
+          "record_altered",
+          17
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-05",
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          null,
+          null
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    },
+    {
+      "id": "TC-LOG-06",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "entry_altered",
+          8
+        ],
+        "verifier": [
+          "entry_altered",
+          8
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-07",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "link_broken",
+          8
+        ],
+        "verifier": [
+          "link_broken",
+          8
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-08",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "entry_missing",
+          30
+        ],
+        "verifier": [
+          "entry_missing",
+          30
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-09",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "entry_out_of_place",
+          20
+        ],
+        "verifier": [
+          "entry_out_of_place",
+          20
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-10",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "record_unlogged",
+          60
+        ],
+        "verifier": [
+          "record_unlogged",
+          60
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-11",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "log_truncated",
+          60
+        ],
+        "verifier": [
+          "log_truncated",
+          60
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-12",
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          null,
+          null
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    },
+    {
+      "id": "TC-LOG-13",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "log_truncated",
+          62
+        ],
+        "verifier": [
+          "log_truncated",
+          62
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-14",
+      "expected": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "INTACT",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          null,
+          null
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    },
+    {
+      "id": "TC-LOG-15",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "anchor_mismatch",
+          40
+        ],
+        "verifier": [
+          "head_mismatch",
+          40
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-16",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "anchor_mismatch",
+          43
+        ],
+        "verifier": [
+          "head_mismatch",
+          43
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-17",
+      "expected": {
+        "sentinel": "NOT CONFIRMED",
+        "verifier": "NOT CONFIRMED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "NOT CONFIRMED",
+        "verifier": "NOT CONFIRMED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "NOT CONFIRMED",
+        "verifier": "NOT CONFIRMED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "NOT CONFIRMED",
+        "verifier": "NOT CONFIRMED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          null,
+          null
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    },
+    {
+      "id": "TC-LOG-18",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "illegal_change",
+          64
+        ],
+        "verifier": [
+          "illegal_change",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-19",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "record_unlogged",
+          64
+        ],
+        "verifier": [
+          "record_unlogged",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-20",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "record_deleted",
+          16
+        ],
+        "verifier": [
+          "record_deleted",
+          16
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-21",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "entry_index_altered",
+          8
+        ],
+        "verifier": [
+          "entry_index_altered",
+          8
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-22",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "FAIL",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "illegal_entry",
+          64
+        ],
+        "verifier": [
+          "illegal_entry",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-23",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "FAIL",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "illegal_entry",
+          64
+        ],
+        "verifier": [
+          "illegal_entry",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-24",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "FAIL",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "illegal_entry",
+          64
+        ],
+        "verifier": [
+          "illegal_entry",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-25",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "FAIL",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "illegal_change",
+          64
+        ],
+        "verifier": [
+          "illegal_change",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-26",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "FAIL",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "illegal_change",
+          64
+        ],
+        "verifier": [
+          "illegal_change",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-27",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "INTACT"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "ALTERED",
+        "std": "INTACT"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "FAIL",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "illegal_entry",
+          64
+        ],
+        "verifier": [
+          "illegal_entry",
+          64
+        ]
+      },
+      "same_first_position_after_run1": true
+    },
+    {
+      "id": "TC-LOG-28",
+      "expected": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "ALTERED"
+      },
+      "before": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "ALTERED"
+      },
+      "after_run1": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "ALTERED"
+      },
+      "after_run2": {
+        "sentinel": "ALTERED",
+        "verifier": "CONSISTENT",
+        "std": "ALTERED"
+      },
+      "verdict_before": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run1": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "verdict_after_run2": {
+        "sentinel": "PASS",
+        "verifier": "PASS",
+        "std": "PASS"
+      },
+      "first_problem_after_run1": {
+        "sentinel": [
+          "file_altered",
+          10
+        ],
+        "verifier": [
+          null,
+          null
+        ]
+      },
+      "same_first_position_after_run1": null
+    }
+  ]
+}

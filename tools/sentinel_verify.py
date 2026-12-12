@@ -4,7 +4,8 @@ per-picture fingerprint lists and recording logs.
 
 It is ONE file that needs only Python 3.8 or later and its standard library. It does not use any
 part of Sentinel. It was written from Sentinel's published formats (docs/03, docs/04, docs/07,
-docs/13 and the format notes at the top of the files that write them), so an examiner can read it,
+docs/13 and the format notes at the top of the files that write them; the recording log's rules from
+docs/12, the normative specification), so an examiner can read it,
 run it on a copy of the evidence, and compare its answer with Sentinel's own.
 
     python sentinel_verify.py drive  <top folder of the drive, or of a copy of it>
@@ -123,6 +124,26 @@ def parse_utc(text):
         return None
 
 
+SPEC_UTC = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{1,6}Z\Z")
+
+
+def spec_utc(text):
+    """docs/12 s3.3: a time compared by verification is read as a UTC instant of the form
+    YYYY-MM-DDTHH:MM:SS.fZ with one to six fraction digits; None (no comparison holds) otherwise."""
+    if not isinstance(text, str) or not SPEC_UTC.match(text):
+        return None
+    return parse_utc(text)
+
+
+def _not_json(name):
+    raise ValueError("%s is not JSON" % name)
+
+
+def parse_json(text):
+    """JSON text as RFC 8259 defines it: NaN and Infinity are not JSON (Python's json module accepts them)."""
+    return json.loads(text, parse_constant=_not_json)
+
+
 # =====================================================================================================
 # Saved copies of the recording log's head ("fingerprints"), as Sentinel writes them on drives
 # =====================================================================================================
@@ -140,7 +161,7 @@ def read_head_log(path, drive=None, camera=None, label=None):
     expected now and then and is reported, not fatal."""
     heads, bad = [], []
     text = Path(path).read_bytes().decode("ascii", "replace")
-    for i, raw in enumerate(text.splitlines(), 1):
+    for i, raw in enumerate(text.split("\n"), 1):          # LF line ends (docs/12 s8.1); a CR is white space
         if not raw.strip():
             continue
         m = HEAD_LINE.match(raw.strip())
@@ -205,6 +226,8 @@ def heads_on_drive(path):
         h = head_from_manifest(doc, m, str(path))
         if h is not None:
             heads.append(h)
+    if not logs and not manifests:          # docs/12 s8.2: a note; s9.4 makes the result NOT CONFIRMED
+        notes.append("%s: no saved recording-log heads were found there (not an archive or review drive?)" % path)
     return heads, notes
 
 
@@ -783,12 +806,15 @@ def render_frames(rep):
 # =====================================================================================================
 # Command "ledger": the recording log's hash chain (chain format 1)
 # =====================================================================================================
-# Specification: docs/07 "Chain format 1" and the top of src/sentinel/ledgerchain.py (docs/12 when it
-# exists). In short: table ledger_chain(seq, kind, ref_table, ref_key, record, prev_hash, entry_hash);
+# Specification: docs/12_LEDGER_CHAIN_SPEC.md ("Chain format 1"), which is normative. Comments below cite
+# its sections ("12 s9.2 step 8.2" = section 9.2, step 8, rule 2). In short: table ledger_chain(seq, kind,
+# ref_table, ref_key, record, prev_hash, entry_hash);
 #   entry_hash(n) = SHA-256( prev_hash(n) as 64 ASCII hex characters  ||  record(n) as UTF-8 )
 #   prev_hash(0) = 64 zeros, prev_hash(n) = entry_hash(n-1)
 #   record(n) = canonical JSON (RFC 8785) of {"v":1,"seq":n,"utc":..,"kind":..,"table":..,"key":..,"data":..}
 # and every protected row must equal "data" of the latest entry naming it.
+# (Fix F-LOG-1, 2026-12-12: the rules of 12 s7 and s9.2 step 8 were re-implemented from docs/12's text, not
+# from Sentinel's code; tests/unit/test_verifier_spec_conformance.py compares these tables with docs/12.)
 
 def jcs_string(s):
     """RFC 8785 string: escape '"', '\\' and U+0000..U+001F (\\b \\f \\n \\r \\t, else \\u00xx), all else
@@ -889,13 +915,30 @@ COVERED = {
                                             "free_after", "decided_utc", "deleted_utc")),
 }
 LATER_TABLES = {"clock_observations", "archive_copies", "archive_problems", "archive_drive_sessions",
-                "retention_deletions"}          # absent from ledgers made before these features
-SEALED = {"FINALIZED", "INTERRUPTED", "CORRUPT"}   # a segment is protected once it is in one of these states
-LOG_KINDS = {"genesis", "discrepancy", "protection_gap"}   # entries about the log itself (table and key null)
-ROW_KINDS = {"adopted", "run_started", "run_updated", "run_ended", "segment_sealed", "segment_updated", "gap_opened",
-             "gap_recorded", "gap_updated", "gap_closed", "event", "clock_observation", "chain_repair",
-             "archive_copy_recorded", "archive_copy_updated", "archive_problem_recorded", "archive_problem_updated",
-             "drive_session_opened", "drive_session_closed", "retention_decided", "retention_updated"}
+                "retention_deletions"}          # absent from ledgers made before these features (12 s5.1, s9.6)
+SEALED = {"FINALIZED", "INTERRUPTED", "CORRUPT"}   # 12 s5.1 spec:sealed-states
+RUN_END_FIELDS = ("last_stream_time_s",)           # 12 s5.1 spec:run-end-columns: covered once ended_utc is set
+ANY_TABLE = "any covered table"
+# 12 s6.1 spec:kinds: kind -> the tables an entry of that kind may name. None: the kind describes the log
+# itself (Table "—"), so its table and key are null.
+KIND_TABLES = {
+    "genesis": None,
+    "adopted": ANY_TABLE,
+    "run_started": ("recording_runs",), "run_updated": ("recording_runs",), "run_ended": ("recording_runs",),
+    "segment_sealed": ("segments",), "segment_updated": ("segments",),
+    "gap_opened": ("recording_gaps",), "gap_recorded": ("recording_gaps",), "gap_updated": ("recording_gaps",),
+    "gap_closed": ("recording_gaps",),
+    "event": ("events",),
+    "clock_observation": ("clock_observations",),
+    "archive_copy_recorded": ("archive_copies",), "archive_copy_updated": ("archive_copies",),
+    "archive_problem_recorded": ("archive_problems",), "archive_problem_updated": ("archive_problems",),
+    "drive_session_opened": ("archive_drive_sessions",), "drive_session_closed": ("archive_drive_sessions",),
+    "retention_decided": ("retention_deletions",), "retention_updated": ("retention_deletions",),
+    "chain_repair": ANY_TABLE,
+    "discrepancy": None,
+    "protection_gap": None,
+}
+LOG_KINDS = {k for k, t in KIND_TABLES.items() if t is None}     # genesis, discrepancy, protection_gap
 NOUN = {"recording_runs": "recording run", "segments": "recording segment", "recording_gaps": "recording gap",
         "events": "log event", "clock_observations": "clock observation", "archive_copies": "archive copy record",
         "archive_problems": "archive problem record", "archive_drive_sessions": "archive drive presence record",
@@ -910,73 +953,147 @@ def protected_values(table, row):
         return None
     d = {c: row[c] for c in COVERED[table][1]}
     if table == "recording_runs" and row["ended_utc"] is not None:
-        d["last_stream_time_s"] = row["last_stream_time_s"]
+        for c in RUN_END_FIELDS:
+            d[c] = row[c]
     return d
 
 
-# --- the recorder's own transitions (optional part of the format; see illegal_changes in the spec) ----------
+def data_problem(table, data):
+    """12 s9.2 step 8.10: why ``data`` is not exactly a snapshot of ``table`` (12 s5.2), or None. Its members
+    must be exactly the covered columns (for a run, with the run-end columns exactly when ended_utc is not
+    null), and a segment's state must be a sealed state."""
+    want = set(COVERED[table][1])
+    if table == "recording_runs" and data.get("ended_utc") is not None:
+        want |= set(RUN_END_FIELDS)
+    if set(data) != want:
+        extra, missing = sorted(set(data) - want), sorted(want - set(data))
+        return "; ".join(x for x in ("members that are not covered columns: " + ", ".join(extra) if extra else "",
+                                     "covered columns missing: " + ", ".join(missing) if missing else "") if x)
+    state = data.get("state")
+    if table == "segments" and not (isinstance(state, str) and state in SEALED):
+        return "a segment that is not in a sealed state (state %s)" % _short(state)
+    return None
+
+
+# --- 12 s7: the changes the recorder makes between two entries of one row ------------------------------------
 # Between two consecutive entries for the same row, only these changes are ones the recorder makes. A
 # well-formed entry APPENDED by someone else that changes what the recorder treats as final is caught here.
-SEG_WRITE_ONCE = {"sha256", "size_bytes", "rel_path", "start_utc", "end_utc", "duration_s", "content_sha256",
-                  "content_hash_method", "decoded_frame_count", "framehash_rel_path", "framehash_sha256",
-                  "time_correction_start_s", "time_correction_end_s", "time_correction_stream_s"}
-RUN_WHILE_RUNNING = {"ended_utc", "end_reason", "exit_code", "end_detail", "last_stream_time_s", "time_correction_s",
-                     "camera_drift_ppm", "host_clock_drift_ppm", "drift_measured_over_s",
-                     "time_correction_limited_count"}
-RUN_WRITE_ONCE = {"anchor_utc", "anchor_method", "timeline_break_stream_s", "timeline_shift_s", "time_method"}
-GAP_WHILE_OPEN = {"ended_run_id", "end_utc", "duration_s", "next_segment_id", "closed_utc"}
-SET_ONCE = {   # table -> (columns that may go from empty to a value once, allowed (from, to) per column)
-    "archive_copies": ({"lost_utc", "lost_reason"}, {"state": {("VERIFIED", "LOST"), ("VERIFIED", "TRANSFERRED")}}),
-    "archive_problems": ({"acknowledged_utc", "acknowledged_by"}, {}),
-    "archive_drive_sessions": ({"gone_utc", "gone_how"}, {}),
-    "retention_deletions": ({"deleted_utc", "free_after"}, {"state": {("DELETING", "DONE")}}),
-}
+# The rows of 12 s7's table spec:transitions, in its order: (table, rule, columns, values). "values" holds
+# the listed note names, the placeholder reason, or the allowed (from, to) pairs.
+TRANSITIONS = (
+    ("events", "insert-only", (), ()),
+    ("clock_observations", "insert-only", (), ()),
+    ("any", "raise-only", ("clock_anomaly",), ()),
+    ("segments", "free", ("audit_status",), ()),
+    ("segments", "write-once", ("sha256", "size_bytes", "rel_path", "start_utc", "end_utc", "duration_s",
+                                "content_sha256", "content_hash_method", "decoded_frame_count", "framehash_rel_path",
+                                "framehash_sha256", "time_correction_start_s", "time_correction_end_s",
+                                "time_correction_stream_s"), ()),
+    ("segments", "set-once", ("local_deleted_utc",), ()),
+    ("recording_runs", "while-running", ("ended_utc", "end_reason", "exit_code", "end_detail", "last_stream_time_s",
+                                         "time_correction_s", "camera_drift_ppm", "host_clock_drift_ppm",
+                                         "drift_measured_over_s", "time_correction_limited_count"), ()),
+    ("recording_runs", "write-once-while-running", ("anchor_utc", "anchor_method", "timeline_break_stream_s",
+                                                    "timeline_shift_s", "time_method"), ()),
+    ("recording_gaps", "while-open", ("ended_run_id", "end_utc", "duration_s", "next_segment_id", "closed_utc"), ()),
+    ("recording_gaps", "count-up-while-open", ("attempts",), ()),
+    ("recording_gaps", "notes-while-open", ("detail",), ("ended_by", "planned_period_ended_by")),
+    ("recording_gaps", "placeholder-reason-while-open", ("reason",), ("resuming",)),
+    ("archive_copies", "set-once", ("lost_utc", "lost_reason"), ()),
+    ("archive_copies", "transition", ("state",), (("VERIFIED", "LOST"), ("VERIFIED", "TRANSFERRED"))),
+    ("archive_problems", "set-once", ("acknowledged_utc", "acknowledged_by"), ()),
+    ("archive_drive_sessions", "set-once", ("gone_utc", "gone_how"), ()),
+    ("retention_deletions", "set-once", ("deleted_utc", "free_after"), ()),
+    ("retention_deletions", "transition", ("state",), (("DELETING", "DONE"),)),
+)
+NOTE_MAX_CHARS = 64          # 12 s7 notes-while-open: "at most 64 characters each"
+INSERT_ONLY = {t for t, rule, _c, _v in TRANSITIONS if rule == "insert-only"}
+# Views of the two docs/12 tables above, under the names the 0.3.33 validation's independence check
+# (validation/tests/integrity/ind_checks.py, IND-02) reads. Nothing below uses them.
+TABLE_KINDS = {t: {k for k, ts in KIND_TABLES.items() if ts == ANY_TABLE or (ts is not None and t in ts)}
+               for t in COVERED}                                                      # 12 s9.2 step 8.2
+ROW_KINDS = set(KIND_TABLES) - LOG_KINDS
+SEG_WRITE_ONCE = {c for t, r, cols, _v in TRANSITIONS if (t, r) == ("segments", "write-once") for c in cols}
+SET_ONCE = {t: ({c for t2, r, cols, _v in TRANSITIONS if t2 == t and r == "set-once" for c in cols},
+                {cols[0]: set(v) for t2, r, cols, v in TRANSITIONS if t2 == t and r == "transition"})
+            for t in ("archive_copies", "archive_problems", "archive_drive_sessions", "retention_deletions")}
 
 
-def _gap_detail_only_gains_notes(a, b):
-    """A gap's detail (JSON text) may gain one ending note ("ended_by" / "planned_period_ended_by",
-    a short text) while the gap is open; nothing else in it may change."""
+def _is_number(x, n):
+    """x is the JSON number n. 12 s7: JSON true and false are not numbers."""
+    return type(x) in (int, float) and x == n
+
+
+def _is_integer(x):
+    return type(x) is int        # a bool is not an integer (12 s7 count-up-while-open, s9.2 step 2)
+
+
+def json_object_text(text):
+    """12 s7 notes-while-open and s9.4 links: TEXT holding a JSON object; null or empty text is {}. None if it
+    is not one (not text, not JSON, or JSON that is not an object)."""
+    if text is None or text == "":
+        return {}
+    if not isinstance(text, str):
+        return None
     try:
-        old = json.loads(a) if a else {}
-        new = json.loads(b) if b else {}
-    except (TypeError, ValueError):
-        return False
-    if not isinstance(old, dict) or not isinstance(new, dict):
+        v = parse_json(text)
+    except ValueError:
+        return None
+    return v if isinstance(v, dict) else None
+
+
+def _notes_added(a, b, names):
+    """12 s7 notes-while-open: the later object has every member of the earlier one with an equal value
+    (canonical JSON; a removed member is a change), and adds at least one member; each added member is a
+    listed note name whose value is a string of at most 64 characters (code points)."""
+    old, new = json_object_text(a), json_object_text(b)
+    if old is None or new is None:
         return False
     added = set(new) - set(old)
-    return (bool(added) and added <= {"ended_by", "planned_period_ended_by"} and all(new[k] == old[k] for k in old)
-            and all(isinstance(new[k], str) and len(new[k]) <= 64 for k in added))
+    return (bool(added) and all(k in new and canonical(new[k]) == canonical(old[k]) for k in old)
+            and all(k in names and isinstance(new[k], str) and len(new[k]) <= NOTE_MAX_CHARS for k in added))
+
+
+def _rule_allows(rule, values, a, b, prev):
+    """One rule of 12 s7, as its text words it. ``prev`` is the earlier snapshot."""
+    if rule == "raise-only":
+        return (a is None or _is_number(a, 0)) and _is_number(b, 1)
+    if rule == "free":
+        return True
+    if rule in ("write-once", "set-once"):
+        return a is None
+    if rule == "while-running":
+        return prev.get("ended_utc") is None
+    if rule == "write-once-while-running":
+        return prev.get("ended_utc") is None and a is None
+    if prev.get("closed_utc") is not None:            # the four gap rules: only while the gap was open
+        return False
+    if rule == "while-open":
+        return True
+    if rule == "count-up-while-open":
+        return _is_integer(a) and _is_integer(b) and b >= a
+    if rule == "notes-while-open":
+        return _notes_added(a, b, values)
+    if rule == "placeholder-reason-while-open":
+        return isinstance(a, str) and a == values[0] and isinstance(b, str) and b != ""
+    if rule == "transition":
+        return isinstance(a, str) and isinstance(b, str) and (a, b) in values
+    return False
 
 
 def not_a_recorder_change(table, prev, cur):
-    """Why prev -> cur (two consecutive entries of one row) is not a change the recorder makes;
+    """12 s7: why prev -> cur (two consecutive entries of one row) is not a change the recorder makes;
     an empty list if it is one."""
-    if table in ("events", "clock_observations"):
-        return ["these are never changed once written"]
+    if table in INSERT_ONLY:            # a second entry is a finding even when its data is identical
+        return ["these are never changed once written (an entry was added for one already written)"]
     why = []
     for f in sorted(set(prev) | set(cur)):
-        a, b = prev.get(f), cur.get(f)
+        a, b = prev.get(f), cur.get(f)          # a missing member counts as null
         if canonical(a) == canonical(b):
             continue
-        if f == "clock_anomaly" and a in (0, None) and b == 1:
-            continue                                            # may be raised, never lowered
-        if table == "segments":
-            if f == "audit_status" or ((f in SEG_WRITE_ONCE or f == "local_deleted_utc") and a is None):
-                continue
-        elif table in SET_ONCE:
-            once, moves = SET_ONCE[table]
-            if (f in once and a is None) or (a, b) in moves.get(f, set()):
-                continue
-        elif table == "recording_gaps":
-            if prev.get("closed_utc") is None and (
-                    f in GAP_WHILE_OPEN
-                    or (f == "attempts" and isinstance(a, int) and isinstance(b, int) and b >= a)
-                    or (f == "detail" and _gap_detail_only_gains_notes(a, b))
-                    or (f == "reason" and a == "resuming" and isinstance(b, str) and b)):
-                continue
-        elif table == "recording_runs":
-            if prev.get("ended_utc") is None and (f in RUN_WHILE_RUNNING or (f in RUN_WRITE_ONCE and a is None)):
-                continue
+        if any(_rule_allows(rule, values, a, b, prev) for t, rule, cols, values in TRANSITIONS
+               if f in cols and (t == table or (t == "any" and f in COVERED[table][1]))):
+            continue
         why.append("%s changed from %s to %s" % (f, _short(a), _short(b)))
     return why
 
@@ -1038,6 +1155,7 @@ class LedgerCheck:
         self.set_aside = {}             # (drive, why) -> count of drive heads of another log, not compared
         self.protection_gaps = []
         self.rows_checked = 0
+        self.stopped = False            # pass 1 stopped at a broken entry (12 s9.2)
 
     def find(self, pos, code, msg):
         self.rep.problem(code, msg, position=pos)
@@ -1057,7 +1175,7 @@ class LedgerCheck:
                 if h["chain"] == link["chain"]:
                     return True
                 continue
-            saved, when = parse_utc(h.get("saved_utc")), parse_utc(link["utc"])
+            saved, when = spec_utc(h.get("saved_utc")), spec_utc(link["utc"])
             if link["seq"] is not None and h["seq"] <= link["seq"] and saved and when and saved <= when:
                 return True
         return False
@@ -1084,15 +1202,21 @@ class LedgerCheck:
         for h in self.heads:
             by_seq.setdefault(h["seq"], []).append(h)
         prev, expected, prev_kind, head = "0" * 64, 0, None, None
+        # 12 s9.2 step 0: an entry numbered below 0 is outside the chain (the recorder numbers from 0) and is
+        # illegal_entry, with no position. It would otherwise count as a row's entry in passes 2 and 3.
+        for (seq,) in self.c.execute("SELECT seq FROM ledger_chain WHERE seq < 0 ORDER BY seq"):
+            self.find(None, "illegal_entry", "Log entry %s is numbered below 0: it is outside the chain, and the "
+                      "recorder never writes such an entry." % seq)
         for row in self.c.execute("SELECT seq, kind, ref_table, ref_key, record, prev_hash, entry_hash "
-                                  "FROM ledger_chain ORDER BY seq"):
+                                  "FROM ledger_chain WHERE seq >= 0 ORDER BY seq"):
             seq, record = row["seq"], row["record"]
             if seq != expected:
                 self.find(expected, "entry_missing", "Log entry %d is missing (the next one present is %s)."
                           % (expected, seq))
+                self.stopped = True
                 break
             try:
-                rec = json.loads(record)
+                rec = parse_json(record) if isinstance(record, str) else None
                 ok = (isinstance(rec, dict) and set(rec) == {"v", "seq", "utc", "kind", "table", "key", "data"}
                       and type(rec["v"]) is int and rec["v"] == 1 and type(rec["seq"]) is int
                       and isinstance(rec["utc"], str) and isinstance(rec["kind"], str)
@@ -1105,19 +1229,23 @@ class LedgerCheck:
             if not ok:
                 self.find(seq, "entry_unreadable", "Log entry %d is not in the canonical record format: it was "
                           "altered." % seq)
+                self.stopped = True
                 break
             if rec["seq"] != seq:
                 self.find(seq, "entry_out_of_place", "Log entry %d holds the record written as entry %d."
                           % (seq, rec["seq"]))
+                self.stopped = True
                 break
             if row["prev_hash"] != prev:
                 pos = max(seq - 1, 0)
                 self.find(pos, "link_broken", "Entry %d does not link to entry %d as it is now: entry %d was altered "
                           "or replaced." % (seq, pos, pos))
+                self.stopped = True
                 break
             h = hashlib.sha256(prev.encode("ascii") + record.encode("utf-8")).hexdigest()
             if h != row["entry_hash"]:
                 self.find(seq, "entry_altered", "Log entry %d does not match its own hash: it was altered." % seq)
+                self.stopped = True
                 break
             kind, table, key, data = rec["kind"], rec["table"], rec["key"], rec["data"]
             if seq == 0:
@@ -1126,7 +1254,7 @@ class LedgerCheck:
                 self.find(seq, "entry_index_altered", "The look-up columns of log entry %d differ from its record."
                           % seq)
             try:
-                self.kind_rules(seq, kind, table, data, prev_kind, rec["utc"])
+                self.kind_rules(seq, kind, table, key, data, prev_kind, rec["utc"])
             except (TypeError, ValueError, AttributeError, KeyError) as exc:
                 self.find(seq, "illegal_entry", "Log entry %d holds values of a type the recorder never writes (%s)."
                           % (seq, type(exc).__name__))
@@ -1149,41 +1277,61 @@ class LedgerCheck:
         self.rep.extra["head"] = dict(head, chain=self.genesis[0] if self.genesis else None) if head else None
         return expected
 
-    def kind_rules(self, seq, kind, table, data, prev_kind, utc):
-        if (kind not in LOG_KINDS and kind not in ROW_KINDS) or ((kind in LOG_KINDS) != (table is None)):
-            self.find(seq, "illegal_entry", "Log entry %d is of a kind the recorder never writes (%s)." % (seq, kind))
+    def kind_rules(self, seq, kind, table, key, data, prev_kind, utc):
+        """12 s9.2 step 8: the first of these rules that applies. Each finding is illegal_entry unless said
+        otherwise."""
+        def illegal(why):
+            self.find(seq, "illegal_entry", "Log entry %d (%s) %s: the recorder never writes such an entry."
+                      % (seq, kind, why))
+        tables = KIND_TABLES.get(kind)
+        if kind not in KIND_TABLES:                                                         # 8.1
+            illegal("is of a kind that does not exist")
+        elif (tables is None) != (table is None) or (table is None) != (key is None):     # 8.1
+            illegal("has a table %s and a key %s that do not fit its kind" % (_short(table), _short(key)))
+        elif table is not None and (table not in COVERED or (tables != ANY_TABLE and table not in tables)):   # 8.2
+            illegal("names the table %s, for which there are no entries of this kind" % _short(table))
         elif (kind == "genesis") != (seq == 0) or (kind == "adopted" and prev_kind not in ("genesis", "adopted")):
-            self.find(seq, "illegal_entry", "Log entry %d (%s) is out of place: such entries are written only when "
-                      "the log is started." % (seq, kind))
-        elif kind == "genesis" and isinstance(data, dict):
-            if data.get("previous_chain_missing"):
+            illegal("is out of place: such entries are written only when the log is started")              # 8.3
+        elif tables is None and not isinstance(data, dict):                                 # 8.4
+            illegal("holds no details (its data is not an object)")
+        elif kind == "genesis" and not self._counts(data.get("pre_existing_rows")):        # 8.5
+            illegal("does not hold its row counts as an object of integers")
+        elif kind == "genesis":                                                             # 8.6
+            missing = data.get("previous_chain_missing")
+            if missing is not None and missing is not False:
                 self.find(seq, "chain_restarted", "When the recorder started at %s, the chain of an earlier log was "
                           "missing and a new one was begun; what happened before cannot be checked." % utc)
             pre = data.get("pre_existing_rows") or {}
-            if any(pre.values()):
+            if any(v > 0 for v in pre.values()):
                 self.rep.notes.append("%d records made before %s were adopted into the log then; changes made to them "
                                       "before that time cannot be detected." % (sum(pre.values()), utc))
-        elif kind == "discrepancy" and isinstance(data, dict):
+        elif kind == "discrepancy":                                                         # 8.7
             self.find(seq, "discrepancy_recorded", "At %s the recorder itself found that the %s %s had been changed "
                       "outside it (recorded in log entry %d)." % (utc, NOUN.get(str(data.get("table")), "record"),
                                                                   data.get("key"), seq))
             self.disc.setdefault((str(data.get("table")), str(data.get("key"))), []).append(seq)
-        elif kind == "protection_gap" and isinstance(data, dict):
+        elif kind == "protection_gap":                                                      # 8.8
             self.protection_gaps.append(seq)
             self.rep.unchecked("protection_gap", "Log entry %d: the entry for %s #%s could not be written at %s; it "
                                "was recorded again later. Changes in between are not covered by the chain."
                                % (seq, NOUN.get(str(data.get("table")), "a record"), data.get("key"),
                                   data.get("failed_utc")), position=seq)
-        elif table in COVERED and data is None:
-            self.find(seq, "illegal_entry", "Log entry %d removes a record from protection, which the recorder never "
-                      "does." % seq)
+        elif data is None:                                                                  # 8.9
+            illegal("removes a record from protection (its data is null)")
+        else:                                                                               # 8.10
+            why = data_problem(table, data)
+            if why is not None:
+                illegal("does not hold exactly the covered values of the %s #%s: %s" % (NOUN[table], key, why))
+
+    @staticmethod
+    def _counts(pre):
+        """12 s9.2 step 8.5: pre_existing_rows absent, null, or an object whose values are all integers."""
+        return pre is None or (isinstance(pre, dict) and all(_is_integer(v) for v in pre.values()))
 
     def note_link(self, data, utc):
-        try:
-            detail = json.loads(data.get("detail") or "{}")
-        except (TypeError, ValueError):
-            return
-        if not isinstance(detail, dict):
+        """12 s9.4 Links: data.detail is TEXT holding a JSON object (anything else: no link)."""
+        detail = json_object_text(data.get("detail"))
+        if not detail:
             return
         earlier = detail.get("earlier_logs")
         for p in [detail.get("previous_log")] + (earlier if isinstance(earlier, list) else []):
@@ -1227,8 +1375,8 @@ class LedgerCheck:
                                    "of this log was found there." % d)
 
     def _saved_before_this_log(self, h):
-        saved = parse_utc(h.get("saved_utc"))
-        started = parse_utc(self.genesis[1]) if self.genesis else None
+        saved = spec_utc(h.get("saved_utc"))
+        started = spec_utc(self.genesis[1]) if self.genesis else None
         return bool(saved and started and saved < started)
 
     # ---- pass 3: every protected row against its entries -----------------------------------------------
@@ -1239,20 +1387,23 @@ class LedgerCheck:
             pending = {(str(r[0]), str(r[1])) for r in self.c.execute(
                 "SELECT ref_table, ref_key FROM ledger_chain_pending")}
         for table, (pk, _cols) in COVERED.items():
+            # 12 s9.5: every key with entries is checked, also when its table no longer exists (that row cannot
+            # be read: table_altered). Only a table with no entries may be absent from a log made by an older
+            # version (12 s9.6).
+            self.entries_of(table, pk, pending)
             if table not in tables:
                 if table in LATER_TABLES:
                     self.rep.notes.append("This log has no %s table (made by an older version)." % table)
                 else:
                     self.find(None, "table_missing", "The %s table is missing." % table)
                 continue
-            self.entries_of(table, pk, pending)
             self.unlogged(table, pk, entries, pending)
 
     def entries_of(self, table, pk, pending):
         noun = NOUN[table]
         key, prev_seq, prev, last_seq, last = None, None, None, None, None
-        rows = self.c.execute("SELECT seq, ref_key, record FROM ledger_chain WHERE ref_table=? ORDER BY ref_key, seq",
-                              (table,))
+        rows = self.c.execute("SELECT seq, ref_key, record FROM ledger_chain WHERE ref_table=? AND ref_key IS NOT NULL "
+                              "ORDER BY ref_key, seq", (table,))
         for seq, k, record in itertools.chain(rows, [(None, None, None)]):
             if k != key or seq is None:
                 if key is not None and last is not None:
@@ -1260,10 +1411,11 @@ class LedgerCheck:
                 key, prev_seq, prev, last_seq, last = k, None, None, None, None
                 if seq is None:
                     break
-            try:
-                data = json.loads(record)["data"]
-            except (TypeError, ValueError, KeyError):
-                continue                                    # reported by the chain pass
+            try:                                            # 12 s9.5 step 1 (pass 1 reports these entries)
+                rec = parse_json(record) if isinstance(record, str) else None
+            except ValueError:
+                continue
+            data = rec.get("data") if isinstance(rec, dict) else None
             if not isinstance(data, dict):
                 continue
             if prev is not None and not any(prev_seq < d < seq for d in self.disc.get((table, str(k)), ())):
@@ -1339,7 +1491,7 @@ def local_heads(db):
         try:
             doc = json.loads(st.read_text("utf-8"))
             h = (doc.get("integrity") or {}).get("ledger_chain") or {}
-            if isinstance(h.get("seq"), int) and isinstance(h.get("hash"), str):     # as Sentinel reads it
+            if type(h.get("seq")) is int and isinstance(h.get("hash"), str):         # docs/12 s8.3
                 heads.append({"seq": h["seq"], "hash": h["hash"], "source": "in %s" % st, "drive": None, "chain": None,
                               "camera": None, "saved_utc": doc.get("generated_utc")})
         except (OSError, ValueError, AttributeError):
@@ -1382,7 +1534,7 @@ def check_ledger(db, rep, anchors_from=(), expect=(), camera=None, use_local=Tru
             camera = cams[0] if len(cams) == 1 else None
         chk = LedgerCheck(conn, rep, heads, drives, camera)
         entries = chk.chain_pass()
-        if rep.problems:
+        if chk.stopped:
             rep.notes.append("Checks after the first broken entry are reported but cannot be fully trusted.")
         chk.heads_pass(entries)
         chk.rows_pass(entries)

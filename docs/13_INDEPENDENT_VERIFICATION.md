@@ -12,13 +12,19 @@ run it without Sentinel. It checks:
 * a recording log (`sentinel.db`).
 
 It is one Python file. It uses only the Python standard library (3.8 or later) and imports nothing from
-Sentinel. It was written from the published formats, and it is short enough to read in about an hour. Where
-the written specification and Sentinel's code differ, it follows the code; section 7 lists each difference.
+Sentinel. It is short enough to read in about an hour. Its recording-log rules follow docs/12, the normative
+specification of the chain (since fix F-LOG-1 of 2026-12-12; before, they had been written alongside Sentinel's
+code and six rules of docs/12 were missing). The drive formats have no separate specification; there it follows
+Sentinel's code (end of section 7). Section 7 lists where docs/12 needed reading, where the verifier is stricter
+than docs/12, and where Sentinel's code differs from docs/12.
+
+It was written by the same developer as Sentinel, and it uses the same Python, SQLite, OpenSSL and FFmpeg
+(validation/results/independence/REPORT.md). It is a second implementation, not an independent evaluation.
 
 It is **not a validation**. When the two programs agree, two implementations read the same formats the same
 way. That does not prove either of them right, and it says nothing about whether what Sentinel recorded was
 true. A validator who wants independence should also read the file, or write a third implementation from
-docs/07 (and docs/12 once written) and section 7 below.
+docs/12 and section 7 below.
 
 Where it is:
 
@@ -145,17 +151,25 @@ values in Sentinel's log:
 2. Links and hashes: `prev_hash` is the previous entry's hash (64 zeros for entry 0), and
    `entry_hash = SHA-256(prev_hash as ASCII || record as UTF-8)`. The check stops at the first break, as
    Sentinel's does.
-3. Kinds:
-   * every kind is a known one;
-   * `genesis` only at 0, and `adopted` only directly after it;
+3. Entries the recorder never writes (docs/12 9.2 step 8):
+   * every kind is a known one; its `table` and `key` are null exactly for the kinds that describe the log
+     itself; any other kind names a covered table that docs/12 lists the kind for;
+   * `genesis` only at 0, and `adopted` only directly after `genesis` or `adopted`;
+   * `genesis`, `discrepancy` and `protection_gap` entries hold an object; the genesis row counts are integers
+     (true and false are not);
+   * a row entry holds exactly the covered columns of its table: a run's `last_stream_time_s` exactly when
+     the run has ended, a segment only in a sealed state;
    * `discrepancy` entries (the recorder found a change made outside it) are reported as problems;
-   * a `genesis` marked `previous_chain_missing` is a problem;
-   * `protection_gap` entries make the result NOT CONFIRMED.
-4. The recorder's own transitions. Between two entries for the same record, only changes the recorder makes
-   are allowed. For example, a sealed recording's SHA-256 never changes, and an event never changes. This
-   catches an edit "laundered" by a well-formed entry appended after it.
+   * a `genesis` whose `previous_chain_missing` is anything but absent, null or false is a problem;
+   * `protection_gap` entries make the result NOT CONFIRMED;
+   * an entry numbered below 0 is a problem (docs/12 9.2 step 0, added 2026-12-12; section 7.3).
+4. The recorder's own transitions (docs/12 section 7, its table row by row). Between two entries for the same
+   record, only changes the recorder makes are allowed. For example, a sealed recording's SHA-256 never
+   changes, and an event never changes. JSON `true` and `false` are not the numbers 1 and 0, and a gap's notes
+   are compared as canonical JSON. This catches an edit "laundered" by a well-formed entry appended after it.
 5. Each protected database row equals the `data` of its latest entry. A row is reported if it was changed,
-   deleted or un-sealed, or if it is in no entry at all. A row the recorder itself marked as pending
+   deleted or un-sealed, or if it is in no entry at all. A covered table that has entries but cannot be read,
+   also one that was removed, is a problem. A row the recorder itself marked as pending
    (`ledger_chain_pending`) is NOT CONFIRMED rather than ALTERED, but only when its change is one the
    recorder makes.
 6. Saved heads, from drives, `--expect-head`, `chain_heads.log` and `status.json`:
@@ -203,7 +217,10 @@ the same with codes. Drive codes: `file_missing`, `file_altered`, `file_unlisted
 
 ## 6. How it is tested
 
-`tests/unit/test_independent_verifier.py` and `tests/integration/test_independent_verifier_media.py`.
+`tests/unit/test_independent_verifier.py` and `tests/integration/test_independent_verifier_media.py`, and for
+the recording-log rules also `tests/unit/test_verifier_rule_parity.py`,
+`tests/unit/test_ledgerchain_hardening_1211.py` and `tests/unit/test_verifier_spec_conformance.py` (fix
+F-LOG-1, 2026-12-12).
 
 * The real Sentinel code makes the data: ledgers with sealed recordings, archive drives written by the
   archive worker, and review exports written by the exporter. The integration test also records with the
@@ -224,19 +241,88 @@ the same with codes. Drive codes: `file_missing`, `file_altered`, `file_unlisted
       is the documented limit; and both are NOT CONFIRMED if it was rebuilt from a new entry 0;
     * a forged entry appended that breaks the recorder's rules;
     * protection gaps, and a change made across one.
+* Every rule test of Sentinel's log check also runs against the verifier (`test_verifier_rule_parity.py`,
+  `test_ledgerchain_hardening_1211.py`). A rule that one program enforces and the other does not fails a test.
+  The cases cover each rule of docs/12 9.2 step 8 and section 7, forged appended entries, malformed entries, the
+  genesis entry, removed tables, and the rules for saved heads of 9.4. The attack entries are written as text
+  and hashed with `hashlib`, not with either program's encoder.
+* In every one of these cases both programs give the same result. When it is ALTERED, both give the same first
+  entry and report the same codes at it. (An entry numbered below 0 was the one exception until 2026-12-12;
+  see section 7.3.)
+* `test_verifier_spec_conformance.py` reads the tables marked `<!-- spec:... -->` in docs/12 and fails if the
+  verifier's tables differ from them, as `test_ledgerchain_spec_conformance.py` does for Sentinel.
+* The validation cases TC-LOG-01..28 (`validation/tests/integrity/tc_log.py`): both programs give the expected
+  result in all 28, and the same first entry in every case where both say ALTERED
+  (`validation/results/integrity-0.3.34`).
 * Canonical JSON is compared with Sentinel's on fixed values and on 5 000 random doubles.
 * The per-picture lists and content SHA-256 are compared with Sentinel's own, for originals and for MP4s made
   from them.
 
-## 7. Where the specification and the code differ (found 2026-12-11)
+## 7. The verifier and docs/12
 
-The specification is the docstring of `src/sentinel/ledgerchain.py` and docs/07 "Chain format 1". The verifier
-follows the code. Differences:
+Since fix F-LOG-1 (2026-12-12) the verifier's recording-log rules are written from docs/12. The list of every
+rule of docs/12, section by section, with the verifier's coverage before and after the fix, is in
+`validation/results/integrity-0.3.34/RESULT.md`.
+
+### 7.1 What it leaves out
+
+* The file check of docs/12 9.7 (`--check-files`): this tool does not check the recordings on the recording
+  computer (section 4).
+* A database that does not exist is NOT CONFIRMED (exit 2), as Sentinel's command line does; docs/12 9.1 calls
+  it ALTERED (`ledger_missing`) only for a check run in other ways.
+* Sentinel's exit status 3 is reported as 2, and two codes have other names (section 5).
+
+### 7.2 Where docs/12 needed reading
+
+The verifier follows docs/12 as written. Where the text allows more than one reading:
+
+1. **9.2 step 8.10.** "Not exactly a snapshot" is read as its two listed conditions: the member names differ
+   from the covered columns (missing members too, since it says "exactly"), or a segment is not in a sealed
+   state. A value of a type SQLite never holds (true, false, an object, a list) is not, by itself, a finding
+   here; section 7 finds it when it changes.
+2. **Section 7, notes-while-open, and 9.4 links.** "TEXT holding a JSON object" is read as JSON of RFC 8259,
+   so `NaN` and `Infinity` are not JSON. Sentinel's code accepts them. The recorder never writes them in these
+   columns.
+3. **Section 7, raise-only, "the number 0", "the number 1".** A REAL 0.0 or 1.0 counts (they are equal as
+   canonical JSON, 5.2); `true` and `false` do not.
+4. **Section 7, raise-only, "every table that has the column".** Applied only to tables whose covered
+   columns include `clock_anomaly`. Sentinel's code applies it to every table; an entry of another table with
+   that member is already `illegal_entry` (8.10), so the results do not differ.
+5. **9.2 step 8.7, "both taken as text".** A value that is not a string is turned into text as Python's
+   `str()` does, as Sentinel does. The recorder always writes strings there.
+6. **3.3 times.** A time is compared only if it has the written form `YYYY-MM-DDTHH:MM:SS.fZ` with one to six
+   fraction digits. Sentinel's code also reads looser forms (for example a one-digit month).
+7. **9.5, "each key that has entries".** Entries whose `ref_key` is null belong to no key and are not compared
+   with a row (9.2 step 8.1 or step 6 already reports them). Sentinel does the same.
+
+### 7.3 An entry numbered below 0 (fixed in docs/12 and Sentinel, 2026-12-12)
+
+**An entry numbered below 0.** docs/12 9.2 checks the entries numbered 0 to the highest number. It has no rule
+for an entry with a negative `seq`, and Sentinel's check ignores such an entry in pass 1. But passes 2 and 3
+(9.5, 9.6) still count it as an entry of its row. So a row added to the database outside the recorder, together
+with an entry numbered -1 that holds its values, passes Sentinel's check as INTACT. The recorder never writes
+such an entry. The verifier reports every entry numbered below 0 as `illegal_entry`, with no position. This is
+was a gap in docs/12 and in Sentinel's check, found by the parity tests of fix F-LOG-1. It is closed: docs/12
+9.2 now has step 0, and Sentinel's check reports the same `illegal_entry`, with no position. Logs written by the
+recorder are unaffected (it numbers from 0).
+
+### 7.4 Where Sentinel's code differs from docs/12 (found 2026-12-12)
+
+* `status.json`: docs/12 8.3 asks for an integer `seq`. Sentinel's code also accepts `true` and `false`.
+* Items 2 and 6 of section 7.2, and section 7.3.
+
+None of these makes a log the recorder wrote give a different result.
+
+### 7.5 Earlier: where the old descriptions and the code differed (found 2026-12-11)
+
+Before docs/12 existed, the specification was the docstring of `src/sentinel/ledgerchain.py` and docs/07
+"Chain format 1", and the verifier followed the code. These were the differences. docs/12 now states all of
+them.
 
 1. **Covered tables.** The docs/07 table lists 4 tables. The code covers 9: it adds `clock_observations`,
    `archive_copies`, `archive_problems`, `archive_drive_sessions` and `retention_deletions`. No document
-   lists the covered columns of each table; they are only in `ledgerchain.COVERED`, and the verifier copies
-   them from there.
+   lists the covered columns of each table; they are only in `ledgerchain.COVERED`, and the verifier copied
+   them from there. (docs/12 5.1 now lists them, and a test compares the verifier's list with it.)
 2. **Kinds.** The docs/07 list leaves out `clock_observation`, `archive_copy_recorded/_updated`,
    `archive_problem_recorded/_updated`, `drive_session_opened/_closed` and `retention_decided/_updated`.
 3. **When rows are covered.**
@@ -279,6 +365,8 @@ follows the code. Differences:
     does not cover them, and the spec does not mention it.
 12. **Missing tables.** A missing table of the first four is a problem. A missing table of the five later ones
     is a note (a log made by an older version). Not in the spec.
+
+### 7.6 Drive formats
 
 Drive formats (docs/04, `export/manifest.py`, `archive/index.py`) have no separate written specification. The
 verifier follows the code:
