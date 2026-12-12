@@ -265,6 +265,10 @@ def _build(cls: type, section: str, raw: dict[str, Any] | None, base_dir: Path) 
                 if key == "status_dir":
                     continue
                 raise ConfigError(f"[storage] {key} is required")
+            if not str(kwargs[key]).strip():
+                # Hardening 2026-12-11: Path("") is relative and became the configuration folder, so recordings
+                # or status.json went where Users may read (review 2026-12-10).
+                raise ConfigError(f"[storage] {key} must not be empty: give a folder")
             p = Path(kwargs[key])
             kwargs[key] = str(p if p.is_absolute() else (base_dir / p).resolve())
     if cls is ArchiveConfig and kwargs.get("drive_path"):
@@ -345,6 +349,7 @@ def _validate_rest(cfg: AppConfig) -> None:
         raise ConfigError(f"[recording] unknown display_timezone {rec.display_timezone!r}") from None
     if sto.critical_free_gb < 0 or sto.warning_free_gb < sto.critical_free_gb:
         raise ConfigError("[storage] require 0 <= critical_free_gb <= warning_free_gb")
+    _validate_spool_dir(sto)
     if sto.status_dir:
         _validate_status_dir(sto)
     if any(v <= 0 for v in (cfg.service.poll_interval_s, cfg.service.status_interval_s,
@@ -398,6 +403,17 @@ def _norm_dir(p: str) -> str:
 def _same_or_inside(child: str, parent: str) -> bool:
     c, par = _norm_dir(child), _norm_dir(parent)
     return c == par or c.startswith(par.rstrip(os.sep) + os.sep)
+
+
+def _validate_spool_dir(sto: StorageConfig) -> None:
+    """Hardening 2026-12-11 (review 2026-12-10): the data and log folders may not be the recordings folder or lie
+    inside it. *Start a new recording log* deletes everything in the recordings folder, and with spool_dir =
+    data_dir it deleted the log it had just set aside. (The recordings folder inside the data folder is harmless:
+    nothing removes the data folder's contents wholesale.)"""
+    for key in ("data_dir", "log_dir"):
+        if _same_or_inside(getattr(sto, key), sto.spool_dir):
+            raise ConfigError(f"[storage] {key} may not be spool_dir or lie inside it: everything in the recordings "
+                              f"folder can be deleted (e.g. use 'data' and 'spool' folders side by side)")
 
 
 def _validate_status_dir(sto: StorageConfig) -> None:

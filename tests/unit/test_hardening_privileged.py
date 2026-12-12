@@ -1,0 +1,306 @@
+"""Hardening 2026-12-11, work package B: privileged and destructive operations (findings of the 2026-12-10 review).
+
+* storage settings: an empty folder, and the data or log folder inside the recordings folder, are refused;
+* "Start a new recording log": cut off at any moment it never leaves a log reported ALTERED, and the next run
+  finishes it; with the data folder in the recordings folder it refuses;
+* set-camera: a failed camera sign-in write leaves the configuration as it was;
+* service install: the owner of every existing file and folder of the protected trees is set, not only the top's;
+* updates: work and staging folders are created private to administrators, a program folder that others may change
+  is refused, unlisted program files are refused, and a swap cut off by a power loss can be undone.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from conftest import base_config_dict, make_config
+from tools.archive_bench import add_synthetic_run
+
+from sentinel import ledgerchain as lc
+from sentinel import newlog
+from sentinel.config import ConfigError, load_config_dict
+from sentinel.db import Ledger
+
+MIB = 1024 * 1024
+ON_WINDOWS = pytest.mark.skipif(sys.platform != "win32", reason="Windows")
+
+
+# ---------------------------------------------------------------------- storage settings
+@pytest.mark.parametrize("key", ["spool_dir", "data_dir", "log_dir", "status_dir"])
+def test_an_empty_storage_folder_is_refused(tmp_path: Path, key: str) -> None:
+    """Review 2026-12-10: Path("") became the configuration folder (Users may read it in the installed layout)."""
+    d = base_config_dict(tmp_path)
+    d["storage"][key] = ""
+    with pytest.raises(ConfigError, match=key):
+        load_config_dict(d, base_dir=tmp_path)
+    d["storage"][key] = "   "
+    with pytest.raises(ConfigError, match=key):
+        load_config_dict(d, base_dir=tmp_path)
+
+
+@pytest.mark.parametrize("key,value", [("data_dir", "spool"), ("data_dir", "spool/data"), ("log_dir", "spool"),
+                                       ("log_dir", "spool/logs")])
+def test_the_data_or_log_folder_may_not_be_in_the_recordings_folder(tmp_path: Path, key: str, value: str) -> None:
+    d = base_config_dict(tmp_path)
+    d["storage"][key] = str(tmp_path / value)
+    with pytest.raises(ConfigError, match=key):
+        load_config_dict(d, base_dir=tmp_path)
+
+
+def test_the_recordings_folder_inside_the_data_folder_is_still_accepted(tmp_path: Path) -> None:
+    d = base_config_dict(tmp_path)
+    d["storage"]["spool_dir"] = str(tmp_path / "data" / "spool")
+    assert load_config_dict(d, base_dir=tmp_path).spool_path == tmp_path / "data" / "spool"
+
+
+# ---------------------------------------------------------------------- new recording log
+class Control:
+    name = "test"
+
+    def __init__(self) -> None:
+        self.running = True
+
+    def is_running(self) -> bool:
+        return self.running
+
+    def stop(self, timeout_s: float = 90.0) -> bool:
+        self.running = False
+        return True
+
+    def start(self) -> Any:
+        self.running = True
+        return SimpleNamespace(ok=True, code=None, detail="ok")
+
+
+def _site(tmp: Path) -> tuple[Any, Path, lc.ChainHead]:
+    cfg = make_config(tmp)
+    db = cfg.data_path / "sentinel.db"
+    led = Ledger(db)
+    add_synthetic_run(led, cfg, 2, MIB)
+    head = led.chain_head()
+    lc.append_anchor(db.parent / lc.ANCHOR_LOG_NAME, head, "periodic")
+    led.close()
+    return cfg, db, head
+
+
+def _run(tmp: Path, cfg: Any, **kw: Any) -> newlog.Result:
+    return newlog.run(tmp / "sentinel.toml", cfg, who="tech", reason="testing over", control=Control(),
+                      empty_drives=False, sleep=lambda s: None, **{"say": lambda s: None, **kw})
+
+
+def _recorder_starts(db: Path) -> None:
+    led = Ledger(db)                        # what "Open Sentinel" does first
+    led.add_event("info", "recorder", "service_start", "started")
+    led.close()
+
+
+def _started_entry(db: Path) -> dict[str, Any]:
+    led = Ledger(db, readonly=True)
+    try:
+        rows = led.query("SELECT detail FROM events WHERE code='recording_log_started'")
+    finally:
+        led.close()
+    assert len(rows) == 1
+    return json.loads(rows[0][0])
+
+
+def _aside_head(folder: Path) -> lc.ChainHead:
+    led = Ledger(folder / "sentinel.db", readonly=True)
+    try:
+        h = led.chain_head()
+    finally:
+        led.close()
+    assert h is not None
+    return h
+
+
+def test_a_run_cut_off_while_setting_the_log_aside_leaves_it_whole(tmp_path: Path, monkeypatch) -> None:
+    """The reviewer's experiment (cr_ledger/exp3_newlog.py, part 1): killed when chain_heads.log was to be moved.
+    The log had already been emptied, and the recorder's next start made it ALTERED for good."""
+    cfg, db, _ = _site(tmp_path)
+    size = db.stat().st_size
+
+    def killed(*_a: Any, **_k: Any) -> None:
+        raise KeyboardInterrupt("process killed here (simulated)")
+
+    with monkeypatch.context() as m:
+        m.setattr(newlog.os, "replace", killed)
+        with pytest.raises(KeyboardInterrupt):
+            _run(tmp_path, cfg)
+    assert db.stat().st_size >= size                      # not emptied
+    _recorder_starts(db)
+    rep = lc.verify_ledger(db)
+    assert rep.ok, rep.render_text()
+
+    res = _run(tmp_path, cfg)                             # the next run puts things back and does the step
+    aside = cfg.data_path / newlog.SET_ASIDE_DIR
+    assert [p.name for p in aside.iterdir()] == [Path(res.set_aside).name]
+    assert (Path(res.set_aside) / lc.ANCHOR_LOG_NAME).is_file()
+    _recorder_starts(db)
+    assert lc.verify_ledger(db).ok
+
+
+def test_a_fingerprint_file_that_cannot_be_moved_stops_the_step_before_the_log_is_emptied(
+        tmp_path: Path, monkeypatch) -> None:
+    """Review 2026-12-10, second path: chain_heads.log could be neither moved nor removed; the step went on."""
+    cfg, db, _ = _site(tmp_path)
+    real = newlog.os.replace
+
+    def locked(src: Any, dst: Any) -> None:
+        if Path(src).name == lc.ANCHOR_LOG_NAME and Path(src).parent == cfg.data_path:
+            raise PermissionError(13, "in use")
+        real(src, dst)
+
+    monkeypatch.setattr(newlog.os, "replace", locked)
+    monkeypatch.setattr(newlog, "_remove", lambda p: [str(p)])
+    size = db.stat().st_size
+    with pytest.raises(newlog.NewLogRefused, match="could not be set aside"):
+        _run(tmp_path, cfg)
+    assert db.stat().st_size >= size and (cfg.data_path / lc.ANCHOR_LOG_NAME).is_file()
+    assert not (cfg.data_path / newlog.SET_ASIDE_DIR).exists()
+    _recorder_starts(db)
+    assert lc.verify_ledger(db).ok
+
+
+def _cut_off_after_emptying(tmp: Path) -> tuple[Any, Path, lc.ChainHead]:
+    cfg, db, head = _site(tmp)
+
+    def say(text: str) -> None:
+        if text.startswith("Deleting the recordings"):
+            raise KeyboardInterrupt("power lost here (simulated)")
+
+    with pytest.raises(KeyboardInterrupt):
+        _run(tmp, cfg, say=say)
+    assert db.stat().st_size == 0
+    return cfg, db, head
+
+
+def test_a_run_cut_off_after_emptying_the_log_is_finished_by_the_next(tmp_path: Path) -> None:
+    cfg, db, head = _cut_off_after_emptying(tmp_path)
+    plan = newlog.survey(cfg, empty_drives=False)
+    assert plan.interrupted_utc and newlog.confirm_words(plan) == newlog.CONFIRM_WORDS
+    assert any("cut off" in line for line in newlog.describe(plan, cfg))
+    res = _run(tmp_path, cfg)
+    first = _started_entry(db)
+    closed = _aside_head(Path(res.set_aside))            # the head after "recording_log_closed"
+    assert (first["previous_log"]["chain"], first["previous_log"]["chain_hash"]) == (head.chain, closed.hash)
+    assert first["previous_log"]["set_aside_to"] == res.set_aside
+    assert first["finishes_run_cut_off_at"]
+    assert not (cfg.data_path / newlog.PENDING_NAME).exists()
+    assert not [p for p in cfg.spool_path.rglob("*") if p.is_file()]
+    _recorder_starts(db)
+    assert lc.verify_ledger(db).ok
+
+
+def test_after_a_cut_off_run_a_log_the_recorder_started_still_names_the_one_set_aside(tmp_path: Path) -> None:
+    cfg, db, head = _cut_off_after_emptying(tmp_path)
+    _recorder_starts(db)                                  # someone opened Sentinel before running it again
+    rep = lc.verify_ledger(db)
+    assert rep.ok, rep.render_text()                      # never ALTERED
+    res = _run(tmp_path, cfg)
+    first = _started_entry(db)
+    earlier = sorted(Path(res.set_aside).parent.iterdir())[0]     # the one the cut-off run set aside
+    closed = _aside_head(earlier)
+    assert {"chain": head.chain, "chain_seq": closed.seq, "chain_hash": closed.hash} in first["earlier_logs"]
+
+
+def test_the_new_log_step_refuses_when_the_data_folder_is_the_recordings_folder(tmp_path: Path) -> None:
+    """The reviewer's experiment, part 2: spool_dir = data_dir deleted the log just set aside. The settings refuse
+    it now; the step refuses it too, for settings that were never checked."""
+    cfg, db, _ = _site(tmp_path)
+    same = dataclasses.replace(cfg, storage=dataclasses.replace(cfg.storage, spool_dir=cfg.storage.data_dir))
+    with pytest.raises(newlog.NewLogRefused, match="data folder"):
+        _run(tmp_path, same)
+    assert db.stat().st_size > 0 and not (cfg.data_path / newlog.SET_ASIDE_DIR).exists()
+
+
+# ---------------------------------------------------------------------- set-camera
+def _camera_set_up(tmp: Path, monkeypatch) -> Path:
+    from test_camera_later import FakeControl, _answers, _pending_config
+
+    from sentinel.launcher import setcamera
+
+    path = _pending_config(tmp)
+    rc = setcamera.set_camera(path, ask=_answers("192.0.2.44", "s", "", "olduser", ""), ask_secret=lambda _p: "oldpw",
+                              out=lambda _s: None, tester=lambda *_a: (True, "ok"),
+                              control_for=lambda *_a: FakeControl(False), restart=False)
+    assert rc == 0
+    return path
+
+
+def _sign_in(path: Path) -> str:
+    from sentinel.config import load_config
+    from sentinel.credentials import load_credentials
+
+    return load_credentials(Path(load_config(path).camera.credentials_file)).username
+
+
+def test_set_camera_leaves_the_sign_in_alone_when_the_configuration_cannot_be_written(tmp_path: Path,
+                                                                                      monkeypatch) -> None:
+    """Review 2026-12-10 (window review, 9): the new sign-in was written first; a configuration that could not be
+    written then left it with the old address, while the command said "The configuration was not changed"."""
+    from test_camera_later import FakeControl, _answers
+
+    from sentinel.launcher import setcamera
+
+    path = _camera_set_up(tmp_path, monkeypatch)
+    before = path.read_text(encoding="utf-8")
+    real = Path.write_text
+
+    def full_disk(self: Path, *a: Any, **k: Any) -> int:
+        if self.name.endswith(".partial"):
+            raise OSError(28, "No space left on device")
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(Path, "write_text", full_disk)
+    rc = setcamera.set_camera(path, ask=_answers("192.0.2.45", "s", "", "newuser", ""), ask_secret=lambda _p: "newpw",
+                              out=lambda _s: None, tester=lambda *_a: (True, "ok"),
+                              control_for=lambda *_a: FakeControl(False), restart=False)
+    monkeypatch.undo()
+    assert rc != 0
+    assert path.read_text(encoding="utf-8") == before and _sign_in(path) == "olduser"
+
+
+def test_set_camera_puts_the_configuration_back_when_the_sign_in_cannot_be_written(tmp_path: Path,
+                                                                                    monkeypatch) -> None:
+    from test_camera_later import FakeControl, _answers
+
+    from sentinel.launcher import setcamera
+
+    path = _camera_set_up(tmp_path, monkeypatch)
+    before = path.read_text(encoding="utf-8")
+
+    def refused(*_a: Any, **_k: Any) -> None:
+        raise setcamera.SetCameraError("Could not save the camera credentials: access denied")
+
+    monkeypatch.setattr(setcamera, "write_credentials", refused)
+    out: list[str] = []
+    rc = setcamera.set_camera(path, ask=_answers("192.0.2.45", "s", "", "newuser", ""), ask_secret=lambda _p: "newpw",
+                              out=out.append, tester=lambda *_a: (True, "ok"),
+                              control_for=lambda *_a: FakeControl(False), restart=False)
+    assert rc != 0 and any("not changed" in o for o in out)
+    assert path.read_text(encoding="utf-8") == before and _sign_in(path) == "olduser"
+
+
+def test_set_camera_keeps_an_encrypted_camera_connection(tmp_path: Path, monkeypatch) -> None:
+    from test_camera_later import FakeControl, _answers
+
+    from sentinel.config import load_config
+    from sentinel.launcher import setcamera
+
+    path = _camera_set_up(tmp_path, monkeypatch)
+    path.write_text(path.read_text(encoding="utf-8").replace("rtsp://192.0.2.44:554/", "rtsps://192.0.2.44/"),
+                    encoding="utf-8")
+    assert load_config(path).camera.url == "rtsps://192.0.2.44/s"
+    seen: list[str] = []
+    rc = setcamera.set_camera(path, ask=_answers("", "", "", "", ""), ask_secret=lambda _p: "",
+                              out=lambda _s: None, tester=lambda _f, url, *_a: seen.append(url) or (True, "ok"),
+                              control_for=lambda *_a: FakeControl(False), restart=False)
+    assert rc == 0 and seen == ["rtsps://192.0.2.44:322/s"]
+    assert load_config(path).camera.url == "rtsps://192.0.2.44:322/s"
