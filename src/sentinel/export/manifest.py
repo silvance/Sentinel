@@ -62,7 +62,7 @@ FLAG_TEXT = {
     "interrupted": "ends abruptly (recording was interrupted)",
     "clock_anomaly": "system clock was changed while recording; times may be inaccurate",
     "internal_gap": "contains a pause in the video (see gaps)",
-    "time_from_file_mtime": "times estimated from the file date",
+    "time_from_file_mtime": "times estimated from the file date, not measured from the video; may be inaccurate",
     "damaged_frames": "contains damaged picture(s) where the recording was cut off",
 }
 
@@ -486,7 +486,9 @@ class ManifestBuilder:
         rows = []
         with_sound = [d for d in derivs if d["audio"]["included"]]
         for d in derivs:
-            flags = [FLAG_TEXT.get(f, f) for f in d["flags"]]
+            # A file timed from its date also carries clock_anomaly (F-VID-1); its own text says why.
+            flags = [FLAG_TEXT.get(f, f) for f in d["flags"]
+                     if not (f == "clock_anomaly" and "time_from_file_mtime" in d["flags"])]
             if d["audio"]["included"]:
                 flags.append("with sound" if d["audio"]["in_every_source"] else "sound for part of it")
             elif d["audio"]["in_originals"]:

@@ -57,6 +57,9 @@ Nothing in this document claims forensic validation.
   * refuses to launch when storage is below the critical threshold;
   * creates a *run* record (one per FFmpeg process lifetime);
   * parses progress; derives a time anchor (§4 of the storage model);
+  * declares a **connection failure** (`connect_timeout`) only if nothing has been written by
+    `connect_timeout_s` plus 10 s for FFmpeg's stream analysis (media FFmpeg received meanwhile is
+    written in one burst before its first progress report; validation F-VID-1);
   * declares a **stall** if stream time stops advancing for `stall_timeout_s`, even if
     the process is alive; stops FFmpeg (graceful `q`, then kill);
   * records the run's end reason, opens a gap, and retries with exponential backoff.
