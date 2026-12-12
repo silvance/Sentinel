@@ -377,3 +377,177 @@ def test_the_install_stops_when_an_owner_could_not_be_set(tmp_path: Path) -> Non
     with pytest.raises(RuntimeError, match="still owned by another account"):
         _ACTIONS["check_owners"](**check.params)                    # this account owns the folders it made
     _ACTIONS["check_owners"](**{**check.params, "allowed": [*check.params["allowed"], winacl.current_user_sid()]})
+
+
+# ---------------------------------------------------------------------- updates
+def _users_may_change(folder: Path) -> None:
+    """What a folder directly under C:\\ allows (Authenticated Users may create and change), on a test folder."""
+    import subprocess
+
+    cp = subprocess.run(["icacls", str(folder), "/grant", "*S-1-5-32-545:(OI)(CI)M"], capture_output=True, text=True)
+    assert cp.returncode == 0, cp.stdout + cp.stderr
+
+
+def _others_may_write(path: Path) -> list[str]:
+    from sentinel.platform import winacl
+    from sentinel.winsvc.codeacl import WRITE_RIGHTS
+
+    dacl = winacl.read_dacl(path)
+    return winacl.disallowed_grants(dacl, {winacl.SID_SYSTEM, winacl.SID_ADMINISTRATORS, winacl.current_user_sid()},
+                                    WRITE_RIGHTS)
+
+
+def _package(tmp: Path, app: Path, new: dict[str, bytes]) -> Any:
+    import hashlib
+    import zipfile
+
+    from sentinel.update.apply import installed_manifest
+    from sentinel.update.package import PAYLOAD_PREFIX, Package
+
+    files = {rel: {"sha256": sha, "size": (app / rel).stat().st_size}
+             for rel, sha in installed_manifest(app)["files"].items()}
+    path = tmp / "u.sntu"
+    with zipfile.ZipFile(path, "w") as zf:
+        for rel, data in new.items():
+            zf.writestr(PAYLOAD_PREFIX + rel, data)
+            files[rel] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+    return Package(path, {"version": "9.9.9", "min_version": "0.0.0", "files": files}, b"", "test", "ab" * 32,
+                   set(new))
+
+
+@ON_WINDOWS
+def test_the_staging_folder_does_not_take_the_permissions_of_the_folder_above(tmp_path: Path) -> None:
+    """Review 2026-12-10: installed as C:\\Sentinel, the staged Sentinel.exe (run as administrator by the swap) could be
+    replaced by any signed-in user."""
+    from test_update_apply import _installed
+
+    from sentinel.update import apply as ap
+
+    root = tmp_path / "root"
+    root.mkdir()
+    _users_may_change(root)
+    app = _installed(root / "Sentinel")
+    staging = ap.Folders(app).staging("9.9.9")
+    ap.stage(app, _package(tmp_path, app, {"_internal/new.pyd": b"new"}), staging)
+    for p in (staging, staging / "Sentinel.exe", staging / "_internal" / "new.pyd"):
+        assert _others_may_write(p) == [], p
+    from sentinel.platform import winacl
+
+    assert winacl.read_dacl(staging).protected                  # nothing inherited from the folder above
+
+
+@ON_WINDOWS
+def test_the_work_folder_is_made_again_when_others_may_change_it(tmp_path: Path) -> None:
+    from sentinel.update import apply as ap
+
+    folders = ap.Folders(tmp_path / "root" / "Sentinel")
+    folders.work.mkdir(parents=True)
+    _users_may_change(folders.work)
+    (folders.work / "pending.json").write_text("{}", "utf-8")
+    assert _others_may_write(folders.work)
+    ap.prepare_work(folders)
+    assert _others_may_write(folders.work) == [] and not (folders.work / "pending.json").exists()
+    ap.prepare_work(folders)                                     # now private: left as it is
+    assert folders.work.is_dir()
+
+
+@ON_WINDOWS
+def test_an_update_is_refused_when_others_may_change_the_folder_above_the_program(tmp_path: Path, monkeypatch,
+                                                                                  capsys) -> None:
+    import argparse
+
+    from test_update_apply import _installed
+
+    from sentinel.update import apply as ap
+    from sentinel.update import cli as ucli
+
+    root = tmp_path / "root"
+    root.mkdir()
+    _users_may_change(root)
+    app = _installed(root / "Sentinel")
+    assert any(str(root) in p and "S-1-5-32-545" in p for p in ap.location_problems(ap.Folders(app)))
+    read: list[str] = []
+    monkeypatch.setattr(ucli, "_app", lambda: app)
+    monkeypatch.setattr(ucli, "_is_admin", lambda: True)
+    monkeypatch.setattr(ucli, "_pause", lambda: None)
+    monkeypatch.setattr(ucli, "read_package", lambda *a, **k: read.append("read") or (_ for _ in ()).throw(
+        ucli.UpdateRefused("stop", "stopped here (test)")))
+    args = argparse.Namespace(file=str(tmp_path / "u.sntu"), config=None, yes=True, window_pid=None)
+    assert ucli.cmd_apply(args) == ucli.EXIT_REFUSED and read == []
+    assert "nothing was changed" in capsys.readouterr().out
+    args.unprotected_folder_ok = True                            # an administrator's test bench
+    ucli.cmd_apply(args)
+    assert read == ["read"] and "WARNING" in capsys.readouterr().out
+    assert ucli.build_parser().parse_args(["rollback", "--unprotected-folder-ok"]).unprotected_folder_ok
+
+
+def test_the_check_after_the_swap_refuses_planted_program_files(tmp_path: Path) -> None:
+    """The reviewer's experiment (cr_privileged/extra_file_check.py): a planted version.dll and _internal/planted.pth
+    passed 'update finish' (outcome "updated")."""
+    import argparse
+
+    from test_update_apply import _installed, _pending
+
+    from sentinel.update import apply as ap
+    from sentinel.update import cli as ucli
+
+    app = _installed(tmp_path / "Sentinel")
+    (app / "sentinel.toml").write_text("# a technician's settings\n", "utf-8")    # carried over as before
+    assert ucli.cmd_finish(argparse.Namespace(state=str(_pending(app, None)))) == 0
+    (app / "version.dll").write_bytes(b"planted DLL next to Sentinel.exe")
+    (app / "_internal" / "planted.pth").write_text("import os\n", "utf-8")
+    assert ap.unlisted_code(app, ap.installed_manifest(app)["files"]) == ["_internal/planted.pth", "version.dll"]
+    assert ucli.cmd_finish(argparse.Namespace(state=str(_pending(app, None)))) != 0
+    with pytest.raises(ap.UpdateRefused, match="could run as program code"):
+        ap.stage(app, _package(tmp_path, app, {}), ap.Folders(app).staging("9.9.9"))
+
+
+def test_recover_finds_the_program_folder_and_does_nothing_when_it_is_there(tmp_path: Path, monkeypatch,
+                                                                           capsys) -> None:
+    import argparse
+
+    from sentinel.update import cli as ucli
+
+    assert ucli.recover_target(Path(r"C:\X\Sentinel.previous")) == Path(r"C:\X\Sentinel")
+    assert ucli.recover_target(Path(r"C:\X\Sentinel.swap-hold")) == Path(r"C:\X\Sentinel")
+    assert ucli.recover_target(Path(r"C:\X\Sentinel")) is None
+    app = tmp_path / "Sentinel"
+    app.mkdir()
+    monkeypatch.setattr(ucli.sys, "platform", "win32")
+    monkeypatch.setattr(ucli, "_app", lambda: tmp_path / "Sentinel.previous")
+    monkeypatch.setattr(ucli, "launch_finisher", lambda *_a: pytest.fail("nothing to recover"))
+    assert ucli.main(["recover", "--yes"]) == ucli.EXIT_REFUSED
+    assert "nothing to recover" in capsys.readouterr().out
+
+
+@ON_WINDOWS
+def test_recovery_puts_the_earlier_version_back_after_a_power_loss_mid_swap(tmp_path: Path) -> None:
+    """Review 2026-12-10: a power loss between 'Sentinel' -> 'Sentinel.previous' and 'Sentinel.swap-hold' ->
+    'Sentinel' left no program folder, and nothing recovered it. The state the finisher leaves there, run for real
+    in Windows PowerShell (the stand-in Sentinel.exe cannot start, so no service is asked to start)."""
+    import os
+    import subprocess
+    from dataclasses import asdict
+
+    from test_update_apply import _installed
+
+    from sentinel.update import apply as ap
+
+    ps = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    if not ps.is_file():
+        pytest.skip("no Windows PowerShell")
+    folders = ap.Folders(tmp_path / "Sentinel")
+    _installed(folders.previous, version="0.3.0")                   # the version that was installed
+    _installed(tmp_path / "Sentinel.previous-old", version="0.2.9")  # the one kept before it
+    _installed(tmp_path / "Sentinel.swap-hold", version="9.9.9")     # the new one, never checked
+    pending = ap.Pending("update", "0.3.0", "9.9.9", str(folders.app), str(folders.staging("9.9.9")),
+                         str(folders.previous), None, asdict(ap.RecordingState()))
+    pending.write(folders.state)
+    script = folders.work / "recover.ps1"
+    script.write_text(ap.recovery_script(folders, pending, None), encoding="utf-8-sig")
+    r = subprocess.run([str(ps), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert ap.folder_version(folders.app) == "0.3.0" and ap.folder_version(folders.previous) == "0.2.9"
+    assert ap.folder_version(tmp_path / "Sentinel.swap-hold") == "9.9.9"
+    assert not folders.state.exists() and not script.exists()

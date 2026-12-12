@@ -507,6 +507,26 @@ def create_private_dir(path: Path, user_sid: str | None = None) -> None:
             raise _fail(f"CreateDirectory({path})")
 
 
+def admin_dir_sddl(extra_full_sids: tuple[str, ...] = ()) -> str:
+    """Protected, inheritable: SYSTEM and Administrators full control, Users read and execute (the permissions a
+    folder gets under ``C:\\Program Files``). ``extra_full_sids``: only for tests run without elevation, which must
+    keep access to what they create."""
+    for s in extra_full_sids:
+        if not re.fullmatch(r"S-1-[0-9-]+", s):
+            raise AclError(f"not a SID: {s!r}")
+    extra = "".join(f"(A;OICI;FA;;;{s})" for s in extra_full_sids)
+    return f"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA){extra}(A;OICI;0x1200a9;;;BU)"
+
+
+def create_dir_with_sddl(path: Path, sddl: str) -> None:
+    """Create ``path`` (its parent must exist) with this security descriptor from the start: nobody can open it
+    with the parent's permissions in between (hardening 2026-12-11, update folders)."""
+    _ctypes, _wt, _adv, k32 = _api()
+    with _SecurityAttributes(sddl) as sa:
+        if not k32.CreateDirectoryW(str(path), _ctypes.byref(sa.sa)):
+            raise _fail(f"CreateDirectory({path})")
+
+
 def protect_existing(path: Path, user_sid: str | None = None) -> None:
     """Replace the DACL of an existing file/folder with the private one (children re-inherit)."""
     set_dacl(path, private_sddl(user_sid or current_user_sid(), inheritable=path.is_dir()))

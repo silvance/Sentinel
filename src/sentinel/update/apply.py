@@ -26,7 +26,11 @@ way. ``Sentinel update install`` is that same swap under its own name, for a com
 administrator has placed there with INSTALL-FULL-FOLDER.cmd (a build with no update file): the
 progress window, the message afterwards and the recording log say "installing", not "going back"
 (``is_install``). Work files (state, finisher script, log, result) are in ``<app>.updates``, next to the program
-folder, so they have the program folder's permissions (only administrators may change them).
+folder. Hardening 2026-12-11 (review 2026-12-10): that folder and the staging folder are made private to
+administrators (:func:`make_admin_dir`), whatever the folder above allows; an update, rollback or install is refused
+when others may change the program folder or the folder that holds it (:func:`location_problems`); program files that
+are not in the build manifest and could run as code are refused (:func:`unlisted_code`); and ``update recover``
+undoes a swap cut off by a power loss (:func:`recovery_script`).
 """
 
 from __future__ import annotations
@@ -89,6 +93,84 @@ class Folders:
     @property
     def log(self) -> Path:
         return self.work / LOG_NAME
+
+
+# ---------------------------------------------------------------------- where the program is (hardening 2026-12-11)
+# Review 2026-12-10: the update folders sit next to the program folder and took the permissions of the folder above
+# it. Installed outside C:\Program Files (C:\Sentinel), any signed-in user could change the staged Sentinel.exe, the
+# state file or the swap script, which then ran as administrator.
+def _elevated() -> bool:
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def make_admin_dir(path: Path) -> None:
+    """Create ``path`` (parent must exist) private to administrators from the start: SYSTEM and Administrators full
+    control, Users read and execute, nothing inherited from the folder above. Outside Windows: a plain folder."""
+    if sys.platform != "win32":
+        path.mkdir()
+        return
+    from ..platform import winacl
+
+    # Without elevation (tests only: every update command needs an administrator) the account keeps access to what
+    # it makes.
+    extra = () if _elevated() else (winacl.current_user_sid(),)
+    winacl.create_dir_with_sddl(path, winacl.admin_dir_sddl(extra))
+
+
+def location_problems(folders: Folders) -> list[str]:
+    """Why programs run as administrator from here could be changed by others (empty = fine): someone other than
+    SYSTEM, Administrators and TrustedInstaller may change the folder that holds the program folder (and so create
+    or replace the update folders beside it), the program folder or a file in it, or the version kept as
+    ``.previous``. Windows only (same rule as the service's code check, :mod:`sentinel.winsvc.codeacl`)."""
+    if sys.platform != "win32":
+        return []
+    from ..winsvc.codeacl import scan
+
+    roots = [folders.app] + ([folders.previous] if folders.previous.is_dir() else [])
+    return scan([folders.app.parent], roots, limit=10)
+
+
+def prepare_work(folders: Folders) -> None:
+    """The work folder (state, swap script, result) private to administrators. One left by an earlier version with
+    other permissions is removed and made again (its last result and log go with it)."""
+    work = folders.work
+    if work.exists():
+        if sys.platform != "win32":
+            return
+        from ..winsvc.codeacl import scan
+
+        if not scan([], [work], limit=1):
+            return
+        log.warning("update work folder %s could be changed by others; it is made again", work)
+        shutil.rmtree(work)
+    make_admin_dir(work)
+
+
+# Files that can make a program run code: what is in the program folder must be in the build manifest. Other files
+# someone added (a portable sentinel.toml, camera.secret) are carried over as before.
+CODE_SUFFIXES = frozenset({
+    ".exe", ".dll", ".pyd", ".py", ".pyc", ".pyo", ".pyw", ".pth", ".so", ".zip", ".egg", ".whl", ".com", ".scr",
+    ".cpl", ".ocx", ".sys", ".drv", ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf",
+    ".wsh", ".hta", ".msi", ".msc", ".lnk", ".manifest", ".local", ".config", ".conf", ".jar", ".reg", ".inf"})
+
+
+def unlisted_code(folder: Path, listed: Any) -> list[str]:
+    """Files (and ``*.local`` redirection folders) in ``folder`` that are not in ``listed`` (build manifest paths)
+    and could run as program code: a ``version.dll`` next to Sentinel.exe, a ``.pth`` file in ``_internal``."""
+    known = {str(r).lower() for r in listed} | {b.lower() for b in BUILD_FILES}
+    out = []
+    for p in sorted(folder.rglob("*")):
+        rel = p.relative_to(folder).as_posix()
+        if rel.lower() in known or not (p.is_file() or p.name.lower().endswith(".local")):
+            continue
+        if p.suffix.lower() in CODE_SUFFIXES or p.name.lower() == "qt.conf":
+            out.append(rel)
+    return out
 
 
 def installed_manifest(app: Path) -> dict[str, Any]:
@@ -165,6 +247,12 @@ def stage(app: Path, pkg: Package, staging: Path,
         raise UpdateRefused("needs_files", f"This update cannot be applied to the installed program: "
                             f"{len(plan.missing)} file(s) are not in it or were changed ({shown}). "
                             "Install the full program folder instead. Nothing was changed.")
+    planted = unlisted_code(app, installed_manifest(app).get("files") or {})
+    if planted:
+        shown = ", ".join(planted[:5]) + (" ..." if len(planted) > 5 else "")
+        raise UpdateRefused("unlisted_code", f"The program folder holds {len(planted)} file(s) that are not part of "
+                            f"Sentinel and could run as program code ({shown}). An administrator should find out "
+                            "how they got there and remove them. Nothing was changed.")
     if staging.exists():
         shutil.rmtree(staging)
     done = 0
@@ -176,7 +264,7 @@ def stage(app: Path, pkg: Package, staging: Path,
             progress(done, plan.total, rel)
 
     try:
-        staging.mkdir(parents=True)
+        make_admin_dir(staging)             # hardening 2026-12-11: not the permissions of the folder above
         for rel in plan.from_installed:
             with (app / rel).open("rb") as src:
                 digest, _ = _copy_hashed(src, staging / rel)
@@ -768,10 +856,76 @@ exit $rc
 """
 
 
+RECOVERED_REASON = ("the update was cut off while the program folders were being swapped (power loss or crash); "
+                    "the version installed before was put back")
+
+
+def recovery_script(folders: Folders, pending: Pending | None, window_pid: int | None) -> str:
+    """PowerShell for ``update recover`` (hardening 2026-12-11): the program folder is missing because the swap was
+    cut off between ``<app>`` -> ``<app>.previous`` and ``<app>.swap-hold`` -> ``<app>``. Once the Sentinel.exe that
+    started it (in ``<app>.previous``) has ended, rename ``<app>.previous`` back to ``<app>`` (and
+    ``<app>.previous-old`` to ``<app>.previous``), then let that version start recording again and record why. The
+    new version stays in ``<app>.swap-hold``; the next update removes it."""
+    app = folders.app
+    prev, hold = folders.previous, app.parent / f"{app.name}.swap-hold"
+    prev_old = app.parent / f"{app.name}.previous-old"
+    rec = pending.recording if pending is not None and isinstance(pending.recording, dict) else {}
+    services = [s for s in rec.get("services") or [] if s in SERVICES] if rec.get("service_managed") else []
+    if pending is None:
+        services = list(SERVICES)               # not known: start what is installed (sc start fails harmlessly)
+    svc_list = ", ".join(_ps(s) for s in services)
+    restart = ("$rc = Run-Sentinel update restart --state $state --outcome aborted --reason " + _ps(RECOVERED_REASON)
+               if pending is not None else "$rc = 1        # no state file: start the services below")
+    return f"""# Written by Sentinel {__version__} (update recover); runs once, then is deleted.
+$ErrorActionPreference = 'Stop'
+$Host.UI.RawUI.WindowTitle = 'Sentinel recovery - do not close'
+$app = {_ps(app)}; $prev = {_ps(prev)}; $prevOld = {_ps(prev_old)}; $hold = {_ps(hold)}
+$exe = {_ps(app / "Sentinel.exe")}; $state = {_ps(folders.state)}; $logf = {_ps(folders.log)}
+$pidf = {_ps(folders.work / FINISHER_PID_NAME)}
+$services = @({svc_list})
+function Say($m) {{ $line = (Get-Date).ToString('s') + '  ' + $m; Write-Host $m; try {{ Add-Content -LiteralPath $logf -Value $line -Encoding UTF8 }} catch {{}} }}
+function Run-Sentinel {{
+  try {{
+    & $exe @args | Out-Host
+    if ($null -eq $LASTEXITCODE) {{ return 1 }}
+    return $LASTEXITCODE
+  }} catch {{
+    Say ('Sentinel.exe could not be started: ' + $_.Exception.Message)
+    return 9009
+  }}
+}}
+Say 'Putting back the version of Sentinel that was installed before the update that was cut off.'
+{f"try {{ Wait-Process -Id {int(window_pid)} -Timeout 60 -ErrorAction SilentlyContinue }} catch {{}}" if window_pid else ""}
+try {{
+  if (Test-Path -LiteralPath $app) {{
+    Say ('The program folder ' + $app + ' is there already; nothing was moved.')
+  }} else {{
+    Move-Item -LiteralPath $prev -Destination $app
+    if (Test-Path -LiteralPath $prevOld) {{ Move-Item -LiteralPath $prevOld -Destination $prev }}
+    Say ('Put back: ' + $app + '. The new version that was not checked is left in ' + $hold + '.')
+  }}
+}} catch {{
+  Say ('FAILED: the program folder could not be put back: ' + $_.Exception.Message + '. Rename ' + $prev + ' to ' + $app + ' by hand.')
+  Start-Sleep -Seconds 30; exit 1
+}}
+{restart}
+if ($rc -ne 0) {{
+  foreach ($s in $services) {{ try {{ $null = & sc.exe start $s }} catch {{}} }}
+}}
+Remove-Item -LiteralPath $state -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $pidf -Force -ErrorAction SilentlyContinue
+Say 'Done.'
+Start-Sleep -Seconds 3
+Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+exit 0
+"""
+
+
 def launch_finisher(script: str, folders: Folders, popen: Callable[..., Any] = subprocess.Popen) -> Path:
     """Write the finisher next to the program folder and start it in its own visible console,
     outside the program folder, so it outlives this process."""
-    folders.work.mkdir(parents=True, exist_ok=True)
+    if not folders.work.exists():
+        make_admin_dir(folders.work)                      # hardening 2026-12-11: the script runs as administrator
     path = folders.work / f"finish-{int(time.time())}.ps1"
     path.write_text(script, encoding="utf-8-sig")
     system = Path(os.environ.get("SystemRoot", r"C:\Windows"))
@@ -806,6 +960,9 @@ def check_installed(app: Path, cfg_path: str | None, *, run: Callable[..., Any] 
     if str(manifest.get("version")) != __version__:
         problems.append(f"the build manifest says {manifest.get('version')}, the program is {__version__}")
     problems += verify_manifest(app, manifest)[:10]
+    # Hardening 2026-12-11 (review 2026-12-10): a planted version.dll or .pth file passed the check.
+    problems += [f"{rel}: not part of this version's build, and could run as program code"
+                 for rel in unlisted_code(app, manifest["files"])][:10]
     if cfg_path and Path(cfg_path).is_file():
         from ..config import ConfigError, load_config
 

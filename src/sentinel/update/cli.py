@@ -6,6 +6,8 @@
 * ``install``        - the same swap, for a complete program folder that INSTALL-FULL-FOLDER.cmd has placed
   there (a build with no update file); everything it shows and records says "install"
 * ``status``         - installed and previous version, last update result
+* ``recover``        - after a power loss in the middle of the swap left no program folder: run from
+  ``<program folder>.previous``, puts that version back and starts recording again (hardening 2026-12-11)
 * ``finish`` / ``restart`` - used by the update itself (see ``apply``); not for people
 """
 
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import os
 import sys
 import time
 from dataclasses import asdict
@@ -22,9 +25,9 @@ from .. import __version__
 from ..clock import iso_utc
 from ..paths import app_dir, find_config
 from .apply import (SERVICES, Folders, Pending, RecordingState, abandoned, check_installed, end_state,
-                    finisher_script, folder_version, in_progress, is_install, launch_finisher, read_result,
-                    record_event, restart_after_refusal, stage, start_recording, stop_recording, stop_services,
-                    write_result)
+                    finisher_script, folder_version, in_progress, is_install, launch_finisher, location_problems,
+                    prepare_work, read_result, record_event, recovery_script, restart_after_refusal, stage,
+                    start_recording, stop_recording, stop_services, write_result)
 from .package import UpdateRefused, read_package
 
 EXIT_OK, EXIT_REFUSED, EXIT_FAILED = 0, 2, 1
@@ -101,6 +104,23 @@ def _busy(folders: Folders) -> str | None:
             f"({folders.state}). Wait for it, or delete that file if it was interrupted.")
 
 
+def _location_refusal(folders: Folders, args: argparse.Namespace) -> str | None:
+    """Hardening 2026-12-11 (review 2026-12-10): the update runs programs as administrator from the program folder and
+    from folders it makes beside it. If others may change those, it is refused; ``--unprotected-folder-ok`` (an
+    administrator's test bench, docs/08) lets it go on with a warning."""
+    problems = location_problems(folders)
+    if not problems:
+        return None
+    text = ("Accounts other than SYSTEM and Administrators may change the program folder, the version kept "
+            f"beside it, or the folder that holds them ({folders.app.parent}):\n  " + "\n  ".join(problems[:5]))
+    if getattr(args, "unprotected_folder_ok", False):
+        print(f"WARNING: {text}\nGoing on because --unprotected-folder-ok was given.\n")
+        return None
+    return (f"{text}\nThe update folders are made beside the program folder, and what is in them runs as "
+            "administrator, so nothing was changed. Install Sentinel under C:\\Program Files, or let only "
+            "administrators change that folder (see docs/08_PACKAGING.md, section 10).")
+
+
 def _take_over(st: RecordingState, folders: Folders) -> RecordingState:
     """Add to ``st`` what an abandoned update or rollback had stopped, so it is started again too."""
     old = abandoned(folders)
@@ -174,12 +194,16 @@ def cmd_apply(args: argparse.Namespace) -> int:
     if not _is_admin():
         print("Updating needs an administrator. Windows will ask for permission.")
         argv = ["update", "apply", str(Path(args.file).resolve())] + (["--config", args.config] if args.config else [])
+        argv += ["--unprotected-folder-ok"] if getattr(args, "unprotected_folder_ok", False) else []
         return EXIT_OK if _relaunch_elevated(argv) else EXIT_REFUSED
     folders = Folders(app)
     try:
         busy = _busy(folders)
         if busy:
             raise UpdateRefused("busy", busy)
+        where = _location_refusal(folders, args)
+        if where:
+            raise UpdateRefused("unprotected_folder", where)
         pkg = read_package(Path(args.file), installed_version=__version__)
         print(f"Installed: Sentinel {__version__}\nUpdate:    {pkg.summary()}\n")
         if not args.yes and not _confirm("Recording stops for about a minute while Sentinel updates, then "
@@ -213,6 +237,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
         pending = None
         try:
             st = _take_over(st, folders)
+            prepare_work(folders)
             pending = Pending("update", __version__, pkg.version, str(app), str(staging), str(folders.previous),
                               str(cfg_path) if cfg_path else None, asdict(st), str(pkg.path), pkg.sha256, pkg.key_id,
                               who=_who(), started_utc=iso_utc(time.time()))
@@ -248,6 +273,7 @@ def _switch(args: argparse.Namespace, install: bool) -> int:
         argv = ["update", "install" if install else "rollback"] + (["--config", args.config] if args.config else [])
         if args.reason:
             argv += ["--reason", args.reason]
+        argv += ["--unprotected-folder-ok"] if getattr(args, "unprotected_folder_ok", False) else []
         return EXIT_OK if _relaunch_elevated(argv) else EXIT_REFUSED
     folders = Folders(app)
     prev_version = folder_version(folders.previous)
@@ -261,6 +287,11 @@ def _switch(args: argparse.Namespace, install: bool) -> int:
     busy = _busy(folders)
     if busy:
         print(busy)
+        return EXIT_REFUSED
+    where = _location_refusal(folders, args)
+    if where:
+        print(where)
+        _pause()
         return EXIT_REFUSED
     if install:
         ask = (f"Install Sentinel {prev_version} over {__version__}, from the program folder placed beside the "
@@ -288,6 +319,7 @@ def _switch(args: argparse.Namespace, install: bool) -> int:
         st = _take_over(st, folders)
         reason = args.reason or ("a full program folder placed beside the installed one" if install
                                  else "requested by an administrator")
+        prepare_work(folders)
         pending = Pending("install" if install else "rollback", __version__, prev_version, str(app),
                           str(folders.previous), str(folders.previous), str(cfg_path) if cfg_path else None,
                           asdict(st), who=_who(), started_utc=iso_utc(time.time()), reason=reason)
@@ -326,6 +358,60 @@ def cmd_status(_args: argparse.Namespace) -> int:
         print(f"Last update: {res.get('outcome')} at {res.get('finished_utc')}: {res.get('message')}")
     if folders.state.is_file():
         print(f"An update or rollback is in progress or was interrupted: {folders.state}")
+    return EXIT_OK
+
+
+HELD_SUFFIXES = (".previous", ".swap-hold")
+
+
+def recover_target(me: Path) -> Path | None:
+    """The program folder a copy kept beside it belongs to: ``C:\\X\\Sentinel.previous`` -> ``C:\\X\\Sentinel``."""
+    for end in HELD_SUFFIXES:
+        if me.name.lower().endswith(end) and len(me.name) > len(end):
+            return me.with_name(me.name[:-len(end)])
+    return None
+
+
+def cmd_recover(args: argparse.Namespace) -> int:
+    """Hardening 2026-12-11 (review 2026-12-10): a power loss between the two renames of the swap leaves no program
+    folder, so neither the services nor the window can start. Run from the version kept as ``<app>.previous``, this
+    puts that version back as the program folder and starts recording again (``update restart``)."""
+    me = _app()
+    if me is None or sys.platform != "win32":
+        print("Recovering a program folder is available for the installed Windows program only.")
+        return EXIT_REFUSED
+    app = Path(args.program_folder) if args.program_folder else recover_target(me)
+    if app is None:
+        print(f"Run this with the Sentinel.exe in the folder kept beside the program folder, for example "
+              f"\"<program folder>.previous\\Sentinel.exe\" update recover (this one runs from {me}).")
+        return EXIT_REFUSED
+    folders = Folders(app)
+    if app.exists():
+        print(f"The program folder {app} is there: there is nothing to recover. 'update status' says how the last "
+              "update ended; 'update rollback' goes back to the previous version.")
+        return EXIT_REFUSED
+    version = folder_version(folders.previous)
+    if version is None:
+        print(f"No complete earlier version was found in {folders.previous}. Nothing was changed. Rename the folder "
+              "kept beside it by hand (docs/08_PACKAGING.md, section 10).")
+        return EXIT_REFUSED
+    if not _is_admin():
+        print("Recovering needs an administrator. Windows will ask for permission.")
+        argv = ["update", "recover", "--program-folder", str(app)] + (["--yes"] if args.yes else [])
+        return EXIT_OK if _relaunch_elevated(argv) else EXIT_REFUSED
+    if not args.yes and not _confirm(f"The program folder {app} is missing (an update was cut off while the folders "
+                                     f"were being swapped). Put Sentinel {version} back from {folders.previous} and "
+                                     "start recording again?", "RECOVER"):
+        print("Not confirmed. Nothing was changed.")
+        return EXIT_REFUSED
+    pending = None
+    try:
+        pending = Pending.read(folders.state)
+    except (OSError, ValueError, TypeError):
+        pass
+    launch_finisher(recovery_script(folders, pending, os.getpid()), folders)
+    print("Recovery continues in a new window; this one closes now.")
+    time.sleep(2)
     return EXIT_OK
 
 
@@ -401,6 +487,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("apply", help="apply an update file (administrator)")
     p.add_argument("file")
     p.add_argument("--config")
+    p.add_argument("--unprotected-folder-ok", action="store_true",
+                   help="go on although others may change the program folder (test benches only; docs/08)")
     p.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     p.add_argument("--window-pid", type=int, default=None, help=argparse.SUPPRESS)
     for name, text in (("rollback", "go back to the previous version (administrator)"),
@@ -411,6 +499,12 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--yes", action="store_true", help="do not ask for confirmation")
         p.add_argument("--reason", default="")
         p.add_argument("--window-pid", type=int, default=None, help=argparse.SUPPRESS)
+        p.add_argument("--unprotected-folder-ok", action="store_true",
+                       help="go on although others may change the program folder (test benches only; docs/08)")
+    p = sub.add_parser("recover", help="after a power loss during an update left no program folder: put the version "
+                                       "installed before back (run the Sentinel.exe in <program folder>.previous)")
+    p.add_argument("--program-folder", default=None, help="the program folder that is missing")
+    p.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     sub.add_parser("status", help="installed and previous version, last update")
     p = sub.add_parser("finish")
     p.add_argument("--state", required=True)
@@ -424,4 +518,4 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
     return {"info": cmd_info, "apply": cmd_apply, "rollback": cmd_rollback, "install": cmd_install,
-            "status": cmd_status, "finish": cmd_finish, "restart": cmd_restart}[args.cmd](args)
+            "status": cmd_status, "finish": cmd_finish, "restart": cmd_restart, "recover": cmd_recover}[args.cmd](args)
