@@ -239,6 +239,27 @@ versions.</p>
 
 <h2 style="page-break-before: always">8. What changed</h2>
 <p>Changes that matter to the people who use the recorder, newest first.</p>
+<h3>0.3.33</h3>
+<ul>
+<li>Nothing changes in how the recorder is used day to day. A review drive now also holds a
+    <b>chain-of-custody form</b> (<code>Chain_of_Custody_….txt</code>) to print if the drive changes hands. It is
+    filled in with what the drive holds and has blank lines for each hand-over. Your organisation may use its
+    own form instead.</li>
+<li>The computer reads its disk much less. The recordings are still all checked, at least once a day.</li>
+<li>For the person who looks after the system: unlocked settings lock again by themselves after 15 minutes
+    without use, and when Windows is locked. There is also a new <b class="ui">Lock settings</b> button. Changes
+    not yet saved are asked about first.</li>
+<li>For the person who looks after the system: saving settings while the camera is already offline, or the
+    storage already full, no longer undoes the change three minutes later.</li>
+<li>For the person who looks after the system: <code>Sentinel.exe self-test</code> records a test picture and
+    checks the program's own work. Run it after setting up and after each update. The recorder also tests its
+    own fingerprint arithmetic every time it starts, and does not record if that test fails (C-001).</li>
+<li>For the person who looks after the system: updates are refused when the program is in a folder that
+    ordinary users can change; install it under <code>C:\Program Files\Sentinel</code>. After a power cut in
+    the middle of an update, <code>update recover</code> puts the earlier version back.</li>
+<li>For the office: <code>tools\sentinel_verify.py</code> in the program folder checks a drive or a recording
+    log without Sentinel. The recording log's format is written down in full in docs/12.</li>
+</ul>
 <h3>0.3.32</h3>
 <ul>
 <li>For the person who looks after the system: an update whose new program cannot be started at all now goes
