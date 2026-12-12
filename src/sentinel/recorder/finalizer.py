@@ -239,6 +239,8 @@ class Finalizer:
         if prev and prev[0]["stream_end_s"] is not None and start_s is not None:
             step = start_s - float(prev[0]["stream_end_s"])
             detail["after_previous_file_s"] = round(step, 3)
+            if ins.sample_rate:
+                detail["after_previous_file_samples"] = round(step * ins.sample_rate)
             if step * 1000.0 > native_audio.HOLE_TOLERANCE_MS:
                 warnings.append("audio_missing_before_start")
                 events.append(EventSpec("warning", "recorder", "audio_missing_between_files",
@@ -261,6 +263,8 @@ class Finalizer:
                     interrupted=int(interrupted), warnings=json.dumps(sorted(set(warnings))),
                     validation_detail=json.dumps(detail, sort_keys=True), sealed_utc=iso_utc(time.time()))
         audio_id = self.ledger.seal_audio(cols, events)
+        if self.storage is not None:
+            self.storage.record_companion(size)          # the time left counts the native sound too
         log.info("sealed native sound %s state=%s %d blocks size=%d sha256=%s", rel, state, ins.block_count, size,
                  sha[:16])
         return audio_id

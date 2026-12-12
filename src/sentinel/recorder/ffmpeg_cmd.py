@@ -33,10 +33,10 @@ def build_record_argv(cfg: AppConfig, input_url: str, run_dir: Path, audio: str 
                       native: bool | None = None) -> list[str]:
     """``audio``: "off", "aac" or "copy" for this run (recorder.audio); None = what the settings say.
     ``native``: also keep the camera's own sound in Matroska files (``aud_NNNNNN.mka``); None = whenever sound is
-    recorded. Only for a camera that sends sound: FFmpeg refuses to start an output with nothing in it."""
+    recorded and ``[camera] native_audio`` is on (the default). Only for a camera that sends sound: FFmpeg refuses to start an output with nothing in it."""
     cam, rec = cfg.camera, cfg.recording
     action = wanted_action(cfg) if audio is None else audio
-    keep_native = (action != "off") if native is None else (native and action != "off")
+    keep_native = (action != "off" and cam.native_audio) if native is None else (native and action != "off")
     scheme = urlsplit(input_url).scheme
     io_us = str(int(rec.io_timeout_s * 1_000_000))
     argv: list[str] = [cfg.tools.ffmpeg, "-hide_banner", "-nostats", "-loglevel", "warning"]

@@ -1,8 +1,9 @@
 """A small Matroska (EBML) reader for the native sound files (``aud_NNNNNN.mka``; native sound 2026-12-11).
 
 It reads what the recorder needs to know about a native sound file without FFmpeg: the track's codec (Matroska
-CodecID, and for G.711 the WAVE format tag in CodecPrivate), sample rate and channels, and every block of sound
-with its time stamp. The bytes of a block are the camera's sound exactly as it was sent (``-c:a copy``).
+CodecID, and for G.711 the WAVE format tag in CodecPrivate), sample rate, channels and bit depth, and every block
+of sound with its time stamp. Linear PCM (``A_PCM/INT/BIG``, ``A_PCM/INT/LIT``; 2026-12-12, the L16 a camera sends
+as RTP ``L16``) is read as it is stored: the block bytes are the samples, in the byte order the CodecID names. The bytes of a block are the camera's sound exactly as it was sent (``-c:a copy``).
 
 Written from the Matroska / EBML specifications (RFC 8794, the Matroska element table), not from FFmpeg, so that
 the self-test and the tests can check FFmpeg's output against a reader that does not share its code. It reads
@@ -34,11 +35,18 @@ TRACK_TYPE = 0x83
 AUDIO = 0xE1
 SAMPLING_FREQUENCY = 0xB5
 CHANNELS = 0x9F
+BIT_DEPTH = 0x6264
 TOP_LEVEL = (SEGMENT, CLUSTER, TRACKS, INFO, 0x1C53BB6B, 0x1254C367, 0x114D9B74, 0x1941A469, 0x1043A770)
 
 # WAVE format tags carried in CodecPrivate of A_MS/ACM (Matroska's way of holding G.711)
 WAVE_TAGS = {0x0001: "pcm_s16le", 0x0006: "pcm_alaw", 0x0007: "pcm_mulaw"}
 CODEC_IDS = {"A_AAC": "aac", "A_OPUS": "opus", "A_MPEG/L2": "mp2", "A_MPEG/L3": "mp3", "A_AC3": "ac3"}
+# Linear PCM in Matroska: integer samples, big- or little-endian, of BitDepth bits (FFmpeg's names). 8-bit
+# little-endian PCM is unsigned (Matroska codec table).
+PCM_CODECS = {("A_PCM/INT/BIG", 16): "pcm_s16be", ("A_PCM/INT/BIG", 24): "pcm_s24be", ("A_PCM/INT/BIG", 32): "pcm_s32be",
+              ("A_PCM/INT/LIT", 8): "pcm_u8", ("A_PCM/INT/LIT", 16): "pcm_s16le", ("A_PCM/INT/LIT", 24): "pcm_s24le",
+              ("A_PCM/INT/LIT", 32): "pcm_s32le"}
+G711 = ("pcm_mulaw", "pcm_alaw")
 
 
 class MkaError(ValueError):
@@ -58,6 +66,7 @@ class MkaInfo:
     codec_private: bytes = b""
     sample_rate: float | None = None
     channels: int | None = None
+    bit_depth: int | None = None
     timestamp_scale_ns: int = 1_000_000
     blocks: list[Block] = field(default_factory=list)
     truncated: bool = False          # the file ends inside an element (cut off while being written)
@@ -65,22 +74,36 @@ class MkaInfo:
 
     @property
     def codec(self) -> str | None:
-        """FFmpeg-style codec name: pcm_mulaw / pcm_alaw for G.711 in A_MS/ACM, else from the CodecID."""
+        """FFmpeg-style codec name: pcm_mulaw / pcm_alaw for G.711 in A_MS/ACM; pcm_s16be etc. for linear PCM
+        (A_PCM/INT/BIG or LIT with its BitDepth; without a BitDepth the CodecID itself); else from the CodecID."""
         if self.codec_id == "A_MS/ACM" and len(self.codec_private) >= 2:
             tag = struct.unpack("<H", self.codec_private[:2])[0]
             return WAVE_TAGS.get(tag, f"wave_0x{tag:04x}")
         if self.codec_id and self.codec_id.startswith("A_PCM/"):
-            return "pcm"
+            return PCM_CODECS.get((self.codec_id, self.bit_depth or 0), self.codec_id)
         return CODEC_IDS.get(self.codec_id or "", self.codec_id)
 
     @property
     def payload(self) -> bytes:
         return b"".join(b.data for b in self.blocks)
 
+    def frame_bytes(self) -> int | None:
+        """Bytes per sample frame (one sample of every channel) for codecs whose bytes are samples: G.711 one byte
+        per sample, linear PCM BitDepth / 8. None for any other codec (its bytes do not map to time)."""
+        codec = self.codec
+        if codec in G711:
+            per_sample = 1
+        elif codec in PCM_CODECS.values() and self.bit_depth:
+            per_sample = self.bit_depth // 8
+        else:
+            return None
+        return per_sample * int(self.channels or 1)
+
     def bytes_per_second(self) -> float | None:
-        """For constant-rate codecs whose bytes map to time (G.711: one byte per sample per channel)."""
-        if self.codec in ("pcm_mulaw", "pcm_alaw") and self.sample_rate:
-            return float(self.sample_rate) * float(self.channels or 1)
+        """For constant-rate codecs whose bytes map to time (G.711, linear PCM)."""
+        fb = self.frame_bytes()
+        if fb and self.sample_rate:
+            return float(self.sample_rate) * fb
         return None
 
 
@@ -195,6 +218,8 @@ def _tracks(data: bytes, pos: int, end: int, info: MkaInfo) -> None:
                     info.sample_rate = struct.unpack(">d" if n == 8 else ">f", data[ab:ae])[0] if n in (4, 8) else None
                 elif aid == CHANNELS:
                     info.channels = _uint(data[ab:ae])
+                elif aid == BIT_DEPTH:
+                    info.bit_depth = _uint(data[ab:ae])
 
 
 def _children(data: bytes, pos: int, end: int):  # noqa: ANN202

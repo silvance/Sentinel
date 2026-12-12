@@ -132,6 +132,7 @@ class LiveState:
     audio_stored: dict | None = None           # the run's first file read back (None: not read yet)
     audio_suspended: bool = False              # sound given up for this service lifetime (N-002)
     audio_native: bool = False                 # the current (or last) run also keeps the camera's own sound
+    audio_camera: dict | None = None           # the sound the camera sends, as asked before the first run
 
 
 @dataclass
@@ -234,6 +235,10 @@ class RecordingSupervisor:
         except Exception:
             log.exception("could not ask the camera whether it sends sound")
             return
+        live = getattr(self, "live", None)              # (supervisors partly built in tests have none)
+        if info is not None and live is not None:
+            with live.lock:
+                live.audio_camera = {k: info.get(k) for k in ("codec", "sample_rate", "channels")}
         if info is not None and not info.get("codec"):
             self._native_ok = False
             log.info("the camera sends no sound stream: its own sound cannot be kept (the recordings show N-001)")
@@ -564,13 +569,14 @@ class RecordingSupervisor:
     # ------------------------------------------------------------------ one FFmpeg lifetime
     def run_once(self) -> RunOutcome:
         rec = self.cfg.recording
-        if self.audio_guard.next_action() != "off" and not self._native_probed:
+        if self.audio_guard.next_action() != "off" and not self._native_probed and self.cfg.camera.native_audio:
             self._probe_native()                            # before the run's launch time is taken
         wall0, mono0, _ = read_clock_pair(self.clock)       # tight pair: reference for host drift
         run_id =f"{compact_utc(wall0)}-{secrets.token_hex(4)}"
         run_dir = self.cam_dir / run_id
         audio = self._run_audio = self.audio_guard.next_action()
-        native = self._run_native = audio != "off" and self._native_ok
+        # [camera] native_audio off: the AAC copy only, exactly as 0.3.33 (no .mka files, no audio_files rows)
+        native = self._run_native = audio != "off" and self._native_ok and self.cfg.camera.native_audio
         argv = build_record_argv(self.cfg, self._input_url, run_dir, audio, native=native)
         run_dir.mkdir(parents=True, exist_ok=False)
         rel_dir = str(run_dir.relative_to(self.cfg.spool_path)).replace("\\", "/")

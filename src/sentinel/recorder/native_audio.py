@@ -11,9 +11,15 @@ chain format 2). It is archived, listed, removed by the retention rule and expor
 with (``segment_id``).
 
 What is checked at sealing (``validation_detail``): the codec and its parameters, the number of blocks and sound
-bytes, the time stamps of the first and last block, and, for G.711 (whose bytes are samples), every place where
-the time stamps say sound is missing or doubled inside the file (``holes``). Nothing is repaired: the file is
-kept as it was written.
+bytes, the time stamps of the first and last block, and, for G.711 and linear PCM such as L16 (whose bytes are
+samples), every place where the time stamps say sound is missing or doubled inside the file (``holes``). That
+check counts samples: each block holds (its bytes / bytes per sample frame) samples, so the next block should
+start that many samples later; Matroska time stamps are whole milliseconds, so a step of up to
+``HOLE_TOLERANCE_MS`` is rounding. Nothing is repaired: the file is kept as it was written.
+
+The sound bytes are hashed as stored (``payload_sha256``): for L16 the big-endian samples exactly as the camera
+sent them in its RTP packets (2026-12-12). Nothing here or in the recorder converts, resamples, filters or
+changes the level of the native sound.
 """
 
 from __future__ import annotations
@@ -53,11 +59,15 @@ class Inspection:
     payload_bytes: int = 0
     payload_sha256: str | None = None
     first_ts_s: float | None = None
-    end_ts_s: float | None = None          # end of the last block (G.711) or its start (other codecs)
+    end_ts_s: float | None = None          # end of the last block (G.711, PCM) or its start (other codecs)
     holes: list[dict[str, float]] | None = None
     hole_count: int = 0
     missing_s: float = 0.0
     overlap_s: float = 0.0
+    samples: int | None = None             # sample frames in the file (codecs whose bytes are samples)
+    missing_samples: int = 0
+    overlap_samples: int = 0
+    partial_blocks: int = 0                # blocks whose bytes are not a whole number of sample frames
     truncated: bool = False
     finalized: bool = False
     laced: bool = False
@@ -83,6 +93,8 @@ class Inspection:
             w.append("audio_time_overlap")
         if self.laced:
             w.append("audio_laced_blocks")
+        if self.partial_blocks:
+            w.append("audio_partial_sample")
         return w
 
     def detail(self) -> dict[str, Any]:
@@ -97,7 +109,11 @@ class Inspection:
                       "durations_known": self.durations_known})
             if self.durations_known:
                 d.update({"holes": self.holes or [], "hole_count": self.hole_count,
-                          "missing_s": round(self.missing_s, 3), "overlap_s": round(self.overlap_s, 3)})
+                          "missing_s": round(self.missing_s, 3), "overlap_s": round(self.overlap_s, 3),
+                          "samples": self.samples, "missing_samples": self.missing_samples,
+                          "overlap_samples": self.overlap_samples})
+                if self.partial_blocks:
+                    d["partial_sample_blocks"] = self.partial_blocks
         return d
 
 
@@ -116,28 +132,55 @@ def inspect(path: Path) -> Inspection:
                      finalized=info.finalized, laced=any(b.laced for b in blocks))
     if not blocks:
         return ins
-    bps = info.bytes_per_second()
-    ins.durations_known = bps is not None and not ins.laced
+    fb = info.frame_bytes()
+    ins.durations_known = bool(fb and rate) and not ins.laced
     ins.first_ts_s = blocks[0].ts_ms / 1000.0
-    if ins.durations_known and bps:
-        ms_per_byte = 1000.0 / bps
+    if ins.durations_known and fb and rate:
+        # In samples (2026-12-12): where each block starts, from its time stamp, and how many samples it holds.
+        tol = max(1, round(HOLE_TOLERANCE_MS * rate / 1000.0))
+        starts = [round(b.ts_ms * rate / 1000.0) for b in blocks]
+        counts = [len(b.data) // fb for b in blocks]
+        ins.partial_blocks = sum(1 for b in blocks if len(b.data) % fb)
+        ins.samples = sum(counts)
         holes: list[dict[str, float]] = []
-        for a, b in zip(blocks, blocks[1:]):
-            expected = a.ts_ms + len(a.data) * ms_per_byte
-            step = b.ts_ms - expected
-            if step > HOLE_TOLERANCE_MS:
+        for k in range(len(blocks) - 1):
+            expected = starts[k] + counts[k]
+            step = starts[k + 1] - expected
+            if step > tol:
                 ins.hole_count += 1
-                ins.missing_s += step / 1000.0
+                ins.missing_samples += step
                 if len(holes) < MAX_HOLES_LISTED:
-                    holes.append({"after_s": round(expected / 1000.0, 3), "missing_s": round(step / 1000.0, 3)})
-            elif step < -HOLE_TOLERANCE_MS:
-                ins.overlap_s += -step / 1000.0
+                    holes.append({"after_s": round(expected / rate, 3), "missing_s": round(step / rate, 3),
+                                  "missing_samples": step})
+            elif step < -tol:
+                ins.overlap_samples += -step
+        ins.missing_s = ins.missing_samples / rate
+        ins.overlap_s = ins.overlap_samples / rate
         ins.holes = holes
-        last = blocks[-1]
-        ins.end_ts_s = round((last.ts_ms + len(last.data) * ms_per_byte) / 1000.0, 6)
+        ins.end_ts_s = round((starts[-1] + counts[-1]) / rate, 6)
     else:
         ins.end_ts_s = blocks[-1].ts_ms / 1000.0
     return ins
+
+
+# Bytes per sample of the codecs whose bytes are samples (FFmpeg's names), for the storage the native sound needs.
+SAMPLE_BYTES = {"pcm_mulaw": 1, "pcm_alaw": 1, "pcm_u8": 1, "pcm_s16be": 2, "pcm_s16le": 2, "pcm_s24be": 3,
+                "pcm_s24le": 3, "pcm_s32be": 4, "pcm_s32le": 4}
+
+
+def sound_bytes_per_second(info: dict[str, Any] | None) -> float | None:
+    """The camera's sound in bytes a second, from what it sends (``{"codec", "sample_rate", "channels"}``, as
+    ``recorder.audio.camera_streams`` gives it); None when that is not known or the codec's size varies. L16 at
+    16000 Hz, mono: 32000 bytes a second (about 115 MB an hour). The Matroska file adds a little (measured: about
+    44 bytes per 20 ms block)."""
+    if not info:
+        return None
+    per = SAMPLE_BYTES.get(str(info.get("codec") or ""))
+    try:
+        rate, ch = int(info.get("sample_rate") or 0), int(info.get("channels") or 1)
+    except (TypeError, ValueError):
+        return None
+    return float(per * rate * ch) if per and rate > 0 and ch > 0 else None
 
 
 def associated_segment(ledger: Any, run_id: str, seq: int) -> str | None:
@@ -160,4 +203,5 @@ def files_in(run_dir: Path) -> list[Path]:
         return []
 
 
-__all__ = ["AUDIO_RE", "AudioJob", "Inspection", "associated_segment", "files_in", "inspect"]
+__all__ = ["AUDIO_RE", "AudioJob", "Inspection", "SAMPLE_BYTES", "associated_segment", "files_in", "inspect",
+           "sound_bytes_per_second"]

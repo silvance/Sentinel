@@ -12,6 +12,9 @@ url = "rtsp://192.0.2.10:554/REPLACE-WITH-VERIFIED-PATH"
 transport = "tcp"                  # RTSP interleaved over TCP (avoids silent UDP loss)
 credentials_file = "/etc/sentinel/camera.secret"   # 0600, owned by the sentinel service user
 include_audio = false              # change only after a documented collection-scope decision
+# native_audio = true              # with include_audio: also keep the camera's own sound unchanged beside the
+                                   # video (default true; false = the AAC copy in the video files only;
+                                   # about 115 MB an hour for 16 kHz 16-bit mono sound)
 
 [recording]
 segment_seconds = 3600             # one file per clock hour; cuts occur at the next keyframe

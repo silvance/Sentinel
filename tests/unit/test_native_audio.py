@@ -1,6 +1,7 @@
 """Native camera sound kept unchanged (2026-12-11): the parts that need no camera.
 
-* the G.711 ground truth the test cameras send (encoders against the reference points of ITU-T G.711);
+* the G.711 ground truth the test cameras send (encoders against the reference points of ITU-T G.711), and the L16
+  ground truth (16-bit big-endian, 16000 Hz, mono: what the deployed camera sends; 2026-12-12);
 * Sentinel's own Matroska reader, on files built here byte by byte (finished, written live, cut off mid-block);
 * what the finaliser checks and records when it seals a native sound file, and startup recovery after a crash;
 * the FFmpeg command, and the fall-back when FFmpeg cannot start the native sound output;
@@ -30,7 +31,7 @@ from sentinel.recorder.ffmpeg_cmd import AUDIO_MUX_OPTIONS, build_record_argv
 from sentinel.recorder.finalizer import Finalizer
 from sentinel.recorder.native_audio import AudioJob
 from sentinel.recorder.supervisor import _native_output_failed
-from sentinel.sim import g711
+from sentinel.sim import g711, pcm
 
 
 # ---------------------------------------------------------------------- a Matroska writer for the tests
@@ -45,14 +46,21 @@ def _uint(eid: int, v: int) -> bytes:
 
 
 def make_mka(blocks: list[tuple[int, bytes]], tag: int = 7, rate: int = 8000, unknown: bool = False,
-             laced: bool = False, tracks: int = 1) -> bytes:
+             laced: bool = False, tracks: int = 1, pcm_id: str | None = None, bits: int | None = 16) -> bytes:
     """A Matroska sound file as FFmpeg writes G.711 (A_MS/ACM, WAVE format tag 7 µ-law / 6 A-law), one block per
-    cluster. ``unknown``: Segment and Clusters of unknown size, as in a file still being written."""
+    cluster. ``unknown``: Segment and Clusters of unknown size, as in a file still being written. ``pcm_id``
+    ("A_PCM/INT/BIG" or "A_PCM/INT/LIT"): linear PCM of ``bits`` bits instead, as FFmpeg writes L16."""
     ebml = _el(0x1A45DFA3, _el(0x4282, b"matroska"))
     info = _el(0x1549A966, _uint(0x2AD7B1, 1_000_000))
-    private = struct.pack("<HHIIHH", tag, 1, rate, rate, 1, 8) + b"\x00\x00"
-    audio = _el(0xE1, _el(0xB5, struct.pack(">d", float(rate))) + _uint(0x9F, 1))
-    entry = _el(0xAE, _uint(0xD7, 1) + _uint(0x83, 2) + _el(0x86, b"A_MS/ACM") + _el(0x63A2, private) + audio)
+    if pcm_id:
+        audio = _el(0xE1, _el(0xB5, struct.pack(">d", float(rate))) + _uint(0x9F, 1)
+                    + (_uint(0x6264, bits) if bits else b""))
+        codec = _el(0x86, pcm_id.encode())
+    else:
+        private = struct.pack("<HHIIHH", tag, 1, rate, rate, 1, 8) + b"\x00\x00"
+        audio = _el(0xE1, _el(0xB5, struct.pack(">d", float(rate))) + _uint(0x9F, 1))
+        codec = _el(0x86, b"A_MS/ACM") + _el(0x63A2, private)
+    entry = _el(0xAE, _uint(0xD7, 1) + _uint(0x83, 2) + codec + audio)
     clusters = b"".join(_el(0x1F43B675, _uint(0xE7, ts) + _el(0xA3, b"\x81" + struct.pack(">hB", 0, 0x80 | (
         0x02 if laced else 0)) + data), unknown=unknown) for ts, data in blocks)
     return ebml + _el(0x18538067, info + _el(0x1654AE6B, entry * tracks) + clusters, unknown=unknown)
@@ -73,6 +81,20 @@ def packets(first_byte: int, n: int, law: str = "mulaw", gap_after: int | None =
     return out
 
 
+def l16_packets(first_byte: int, n: int, gap_after: int | None = None, gap_packets: int = 0,
+                size: int = 640) -> list[tuple[int, bytes]]:
+    """``n`` 20 ms L16 packets (320 samples, 640 bytes) of the test signal from byte ``first_byte``, with time
+    stamps (ms), as the deployed camera sends them; optionally ``gap_packets`` left out after packet ``gap_after``."""
+    sound = pcm.generate(30)
+    out = []
+    for i in range(n + gap_packets):
+        if gap_after is not None and gap_after < i <= gap_after + gap_packets:
+            continue
+        off = first_byte + size * i
+        out.append((i * 20, sound[off:off + size]))
+    return out
+
+
 # ---------------------------------------------------------------------- ground truth
 def test_g711_encoders_give_the_reference_codes() -> None:
     # ITU-T G.711: µ-law 0 -> FF, full scale -> 80 / 00, -1 -> 7F; A-law 0 -> D5, -1 -> 55, full scale -> AA / 2A
@@ -90,6 +112,18 @@ def test_the_test_signal_can_be_placed_from_any_stretch_of_it() -> None:
     for start in (0, 1, 7999, 12345):
         assert g711.locate(s[start:start + 9000]) == start
     assert g711.locate(s[100:7000]) is None                 # no whole marker in it
+
+
+def test_the_l16_test_signal_is_big_endian_16_bit_and_can_be_placed() -> None:
+    s = pcm.generate(12)
+    assert len(s) == 12 * 32000 and s[32000:32008] == g711.marker(1) and s[11 * 32000:11 * 32000 + 8] == g711.marker(11)
+    ref = g711.linear(1, 16000)                                # the sweep, sample by sample, big-endian
+    assert s[8:200] == struct.pack(">96h", *ref[4:100])
+    assert pcm.samples(s[8:12]) == ref[4:6]
+    for start in (0, 2, 31998, 64000 + 640 * 7):
+        assert pcm.locate(s[start:start + 40000]) == start
+    assert pcm.locate(s[100:30000]) is None
+    assert len({s[k * 32000:(k + 1) * 32000] for k in range(12)}) == 12   # no second repeats another
 
 
 # ---------------------------------------------------------------------- the Matroska reader
@@ -119,12 +153,54 @@ def test_reader_reads_a_file_cut_off_while_being_written(tmp_path: Path) -> None
     assert all(b.laced for b in mka.read(make_mka(pk[:2], laced=True)).blocks)
 
 
+def test_reader_gives_l16_as_stored_big_endian_samples(tmp_path: Path) -> None:
+    pk = l16_packets(32000, 50)
+    p = tmp_path / "l16.mka"
+    p.write_bytes(make_mka(pk, rate=16000, pcm_id="A_PCM/INT/BIG"))
+    info = mka.read_file(p)
+    assert (info.codec_id, info.codec, info.sample_rate, info.channels, info.bit_depth) == \
+        ("A_PCM/INT/BIG", "pcm_s16be", 16000.0, 1, 16)
+    assert info.payload == pcm.generate(3)[32000:32000 + 50 * 640]         # the bytes, not converted
+    assert (info.frame_bytes(), info.bytes_per_second()) == (2, 32000.0)
+    assert mka.read(make_mka(pk, rate=16000, pcm_id="A_PCM/INT/LIT")).codec == "pcm_s16le"
+    assert mka.read(make_mka(pk, rate=16000, pcm_id="A_PCM/INT/LIT", bits=8)).codec == "pcm_u8"
+    assert mka.read(make_mka(pk, rate=16000, pcm_id="A_PCM/INT/BIG", bits=24)).frame_bytes() == 3
+    nobits = mka.read(make_mka(pk, rate=16000, pcm_id="A_PCM/INT/BIG", bits=None))
+    assert nobits.codec == "A_PCM/INT/BIG" and nobits.frame_bytes() is None     # no bit depth: not guessed
+
+
+def test_l16_inspection_counts_samples(tmp_path: Path) -> None:
+    p = tmp_path / "l16.mka"
+    p.write_bytes(make_mka(l16_packets(0, 30, gap_after=9, gap_packets=25), rate=16000, pcm_id="A_PCM/INT/BIG"))
+    ins = native_audio.inspect(p)
+    assert ins.readable and ins.durations_known and ins.codec == "pcm_s16be" and ins.sample_rate == 16000
+    assert ins.samples == 30 * 320 and ins.hole_count == 1 and ins.missing_samples == 25 * 320
+    assert ins.holes == [{"after_s": 0.2, "missing_s": 0.5, "missing_samples": 8000}]
+    assert ins.duration_s == pytest.approx(30 * 0.02 + 0.5)
+    d = ins.detail()
+    assert (d["samples"], d["missing_samples"], d["overlap_samples"]) == (9600, 8000, 0)
+    assert ins.payload_sha256 == __import__("hashlib").sha256(
+        b"".join(x for _, x in l16_packets(0, 30, gap_after=9, gap_packets=25))).hexdigest()
+    pk = l16_packets(0, 10)
+    pk[5] = (pk[4][0], pk[5][1])                               # a packet repeating the time of the one before
+    p.write_bytes(make_mka(pk, rate=16000, pcm_id="A_PCM/INT/BIG"))
+    ins = native_audio.inspect(p)
+    assert ins.overlap_samples == 320 and ins.overlap_s == pytest.approx(0.02) and "audio_time_overlap" in ins.warnings()
+    p.write_bytes(make_mka(l16_packets(0, 10), rate=16000, pcm_id="A_PCM/INT/BIG"))
+    clean = native_audio.inspect(p)
+    assert clean.hole_count == 0 and clean.overlap_samples == 0 and clean.warnings() == []
+    assert clean.end_ts_s == pytest.approx(0.2) and clean.samples == 3200
+    p.write_bytes(make_mka(l16_packets(0, 3, size=641), rate=16000, pcm_id="A_PCM/INT/BIG"))   # half a sample
+    assert "audio_partial_sample" in native_audio.inspect(p).warnings()
+
+
 def test_inspection_finds_missing_and_doubled_sound(tmp_path: Path) -> None:
     p = tmp_path / "gap.mka"
     p.write_bytes(make_mka(packets(0, 30, gap_after=9, gap_packets=25)))      # 0.5 s not sent
     ins = native_audio.inspect(p)
     assert ins.readable and ins.durations_known and ins.hole_count == 1 and abs(ins.missing_s - 0.5) < 0.001
-    assert ins.holes == [{"after_s": 0.2, "missing_s": 0.5}] and "audio_missing_in_file" in ins.warnings()
+    assert ins.holes == [{"after_s": 0.2, "missing_s": 0.5, "missing_samples": 4000}]
+    assert "audio_missing_in_file" in ins.warnings()
     assert ins.duration_s == pytest.approx(30 * 0.02 + 0.5)
     pk = packets(0, 10)
     pk[5] = (pk[4][0], pk[5][1])                               # a block that repeats the time of the one before
@@ -155,6 +231,31 @@ def test_the_native_output_is_added_only_with_sound_and_writes_live(tmp_path: Pa
     off = make_config(tmp_path)
     assert "aud_%06d.mka" not in " ".join(build_record_argv(off, "rtsp://192.0.2.5/s", tmp_path, native=True))
     assert "aud_%06d.mka" not in " ".join(build_record_argv(on, "rtsp://192.0.2.5/s", tmp_path, "off"))
+
+
+def test_the_native_output_changes_nothing_in_the_sound(tmp_path: Path) -> None:
+    """The camera's sound is stored exactly as received (owner, 2026-12-12): on the native output only
+    ``-c:a copy``; no filter, resampling, channel or sample-format conversion, level change or encoder option, and
+    nothing global that would apply to it."""
+    changing = {"-af", "-filter:a", "-filter", "-filter_complex", "-lavfi", "-ar", "-ar:a", "-ac", "-ac:a",
+                "-sample_fmt", "-sample_fmt:a", "-channel_layout", "-ch_layout", "-vol", "-b:a", "-q:a", "-aq",
+                "-acodec", "-codec:a", "-c", "-codec", "-audio_service_type", "-bsf:a", "-absf"}
+    for over in ({"include_audio": True}, {"include_audio": True, "audio_format": "copy"}):
+        for rec in ({"segment_seconds": 600}, {"segment_seconds": 10, "align_to_clock": True}):
+            cfg = make_config(tmp_path, camera=over, recording=rec)
+            argv = build_record_argv(cfg, "rtsp://192.0.2.5/s", tmp_path / "run")
+            i = argv.index(str(tmp_path / "run" / "seg_%06d.ts"))
+            native = argv[i + 1:]
+            assert native[:4] == ["-map", "0:a:0?", "-c:a", "copy"]
+            opts = [a for a in native if a.startswith("-")]
+            assert not set(opts) & changing, opts
+            assert [a for a in opts if a.startswith(("-c:", "-codec:", "-acodec"))] == ["-c:a"]
+            assert all(not a.startswith(("-af", "-filter", "-ar", "-ac", "-sample_fmt")) for a in opts), opts
+            # nothing before the first output that would apply to every output
+            first_output = argv.index("-map")
+            assert not set(argv[:first_output]) & {"-af", "-filter_complex", "-lavfi", "-ar", "-ac", "-sample_fmt"}
+            # the Matroska options only make the writer write through at once; they do not touch the samples
+            assert native[native.index("-segment_format_options") + 1] == "flush_packets=1:cluster_time_limit=0"
 
 
 def test_ffmpeg_refusing_the_native_output_is_recognised() -> None:
@@ -219,6 +320,59 @@ def test_sealing_records_the_file_read_only_with_both_hashes_and_its_place(tmp_p
     assert [k["kind"] for k in kinds] == ["audio_sealed"] * 3 and all(json.loads(k["record"])["v"] == 2 for k in kinds)
     rep = lc.verify_ledger(cfg.data_path / "sentinel.db", spool_path=cfg.spool_path, check_files=True)
     assert rep.ok and rep.files_checked == 3, rep.render_text()
+
+
+def test_l16_is_sealed_with_the_hash_of_its_raw_samples(tmp_path: Path) -> None:
+    """L16 as the deployed camera sends it: codec pcm_s16be, 16000 Hz; payload_sha256 is the SHA-256 of the
+    big-endian samples exactly as received; sound missing between two files is given in samples too."""
+    import hashlib
+
+    cfg = make_config(tmp_path)
+    led = Ledger(cfg.data_path / "sentinel.db")
+    fin = Finalizer(cfg, led, get_platform(), None, None)      # type: ignore[arg-type]
+    rid = _run(led)
+    led.insert_segment(camera_id="CAM01", run_id=rid, seq=0, rel_path=f"CAM01/{rid}/seg_000000.ts")
+    pk0 = l16_packets(0, 50)
+    pk1 = [(t + 1250, d) for t, d in l16_packets(50 * 640 + 250 * 32, 50)]      # 0.25 s (4000 samples) not sent
+    _write(cfg, rid, "aud_000000.mka", make_mka(pk0, rate=16000, pcm_id="A_PCM/INT/BIG"))
+    _write(cfg, rid, "aud_000001.mka", make_mka(pk1, rate=16000, pcm_id="A_PCM/INT/BIG"))
+    fin.process_audio(AudioJob(rid, "aud_000000.mka", "closed", 0.0, 1.0))
+    fin.process_audio(AudioJob(rid, "aud_000001.mka", "closed", 1.25, 2.25))
+    r0, r1 = [dict(r) for r in led.run_audio_files(rid)]
+    assert (r0["codec"], r0["sample_rate"], r0["channels"], r0["block_count"], r0["payload_bytes"]) == \
+        ("pcm_s16be", 16000, 1, 50, 32000)
+    assert r0["payload_sha256"] == hashlib.sha256(pcm.generate(2)[:32000]).hexdigest()
+    assert r0["duration_s"] == 1.0 and json.loads(r0["warnings"]) == []
+    d1 = json.loads(r1["validation_detail"])
+    assert (d1["after_previous_file_s"], d1["after_previous_file_samples"], d1["samples"]) == (0.25, 4000, 16000)
+    assert json.loads(r1["warnings"]) == ["audio_missing_before_start"]
+    rep = lc.verify_ledger(cfg.data_path / "sentinel.db", spool_path=cfg.spool_path, check_files=True)
+    assert rep.ok and rep.files_checked == 2, rep.render_text()
+
+
+@pytest.mark.skipif(__import__("shutil").which("ffmpeg") is None, reason="FFmpeg not on PATH")
+def test_ffmpeg_keeps_l16_byte_for_byte_with_the_recorders_options(tmp_path: Path) -> None:
+    """The FFmpeg in use copies 16-bit big-endian PCM into the recorder's segmented Matroska unchanged: the
+    Matroska reader gives back exactly the generated bytes, as A_PCM/INT/BIG, 16 bits, 16000 Hz, mono."""
+    import shutil
+    import subprocess
+
+    from conftest import tools_for_tests
+
+    ffmpeg = tools_for_tests().get("ffmpeg") or shutil.which("ffmpeg")
+    raw = tmp_path / "in.raw"
+    raw.write_bytes(pcm.generate(5))
+    cp = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "s16be", "-ar", "16000", "-ac", "1",
+                         "-i", str(raw), "-map", "0:a:0?", "-c:a", "copy", "-f", "segment", "-segment_format",
+                         "matroska", "-segment_format_options", AUDIO_MUX_OPTIONS, "-segment_time", "2",
+                         "-reset_timestamps", "0", str(tmp_path / "aud_%06d.mka")], capture_output=True, timeout=60)
+    assert cp.returncode == 0, cp.stderr[-500:]
+    infos = [mka.read_file(f) for f in sorted(tmp_path.glob("aud_*.mka"))]
+    assert len(infos) >= 2
+    assert {(i.codec_id, i.codec, i.bit_depth, i.sample_rate, i.channels) for i in infos} == \
+        {("A_PCM/INT/BIG", "pcm_s16be", 16, 16000.0, 1)}
+    assert b"".join(i.payload for i in infos) == raw.read_bytes()
+    assert all(native_audio.inspect(f).warnings() == [] for f in sorted(tmp_path.glob("aud_*.mka")))
 
 
 def test_an_unreadable_file_is_kept_as_corrupt_and_said(tmp_path: Path) -> None:
@@ -550,3 +704,59 @@ def test_the_native_output_is_left_out_for_a_camera_without_sound(tmp_path: Path
     sup._native_ok, answers[0] = True, {"video": True, "codec": "pcm_alaw"}
     sup._probe_native()
     assert sup._native_ok is True
+
+
+# ---------------------------------------------------------------------- the setting [camera] native_audio (2026-12-12)
+def test_native_audio_setting_defaults_on_and_off_gives_the_0333_command(tmp_path: Path) -> None:
+    from sentinel.config import ConfigError
+
+    on = make_config(tmp_path, camera={"include_audio": True})
+    off = make_config(tmp_path, camera={"include_audio": True, "native_audio": False})
+    assert on.camera.native_audio is True and off.camera.native_audio is False
+    assert make_config(tmp_path).camera.native_audio is True              # sound off: nothing is kept anyway
+    with pytest.raises(ConfigError):
+        make_config(tmp_path, camera={"include_audio": True, "native_audio": "yes"})
+    run = tmp_path / "run"
+    argv_off = build_record_argv(off, "rtsp://192.0.2.5/s", run)
+    assert argv_off == build_record_argv(on, "rtsp://192.0.2.5/s", run, native=False)
+    assert argv_off[-1] == str(run / "seg_%06d.ts") and "matroska" not in argv_off and "-c:a" in argv_off
+    assert "-c:a aac -b:a 96k" in " ".join(argv_off)
+    assert build_record_argv(on, "rtsp://192.0.2.5/s", run)[-1] == str(run / "aud_%06d.mka")
+
+
+def test_storage_rate_counts_the_native_sound(tmp_path: Path) -> None:
+    from sentinel.archive.ledger import ArchiveLedger
+    from sentinel.storage.monitor import DiskUsage, StorageMonitor
+
+    mon = StorageMonitor(tmp_path, 0.0, 0.0, disk_usage=lambda _p: DiskUsage(10**12, 0, 10**12))
+    mon.record_segment(3_600_000, 3600.0)                     # 1000 bytes a second of video
+    mon.record_companion(32000 * 3600)                        # and its hour of L16 sound
+    assert mon.rate() == pytest.approx(1000 + 32000)
+    cfg = make_config(tmp_path)
+    led = Ledger(cfg.data_path / "sentinel.db")
+    fin = Finalizer(cfg, led, get_platform(), mon, None)      # type: ignore[arg-type]
+    rid = _run(led)
+    sid = led.insert_segment(camera_id="CAM01", run_id=rid, seq=0, rel_path=f"CAM01/{rid}/seg_000000.ts")
+    with led.tx() as c:
+        c.execute("UPDATE segments SET state='FINALIZED', size_bytes=1000, duration_s=1.0, sealed_utc=? WHERE "
+                  "segment_id=?", (__import__("sentinel.clock", fromlist=["iso_utc"]).iso_utc(
+                      __import__("time").time()), sid))
+    _write(cfg, rid, "aud_000000.mka", make_mka(l16_packets(0, 50), rate=16000, pcm_id="A_PCM/INT/BIG"))
+    before = mon.rate()
+    fin.process_audio(AudioJob(rid, "aud_000000.mka", "closed", 0.0, 1.0))
+    assert mon.rate() > before                                 # the sealed sound file counts in the time left
+    size = led.run_audio_files(rid)[0]["size_bytes"]
+    assert ArchiveLedger(led, "CAM01").recording_rate() == pytest.approx(1000 + size)
+
+
+def test_native_sound_label_gives_the_storage_from_the_cameras_format() -> None:
+    pytest.importorskip("PySide6")
+    from sentinel.gui.app.settings_pages import native_sound_label
+
+    assert native_sound_label(None).endswith("uses about 115 MB per hour for 16 kHz sound)")
+    assert "about 115 MB per hour for this camera's 16 kHz sound" in native_sound_label(
+        {"codec": "pcm_s16be", "sample_rate": 16000, "channels": 1})
+    assert "about 29 MB per hour for this camera's 8 kHz sound" in native_sound_label(
+        {"codec": "pcm_mulaw", "sample_rate": 8000, "channels": 1})
+    assert "16 kHz sound)" in native_sound_label({"codec": "aac", "sample_rate": 48000, "channels": 2})
+    assert native_audio.sound_bytes_per_second({"codec": "pcm_s16be", "sample_rate": "16000", "channels": 1}) == 32000

@@ -22,6 +22,9 @@ transport = "tcp"
 # (Windows DPAPI, machine scope; the format is detected by content). One layout for both (integration).
 credentials_file = 'C:\ProgramData\Sentinel\config\camera.secret'
 include_audio = false
+# With include_audio = true the camera's own sound is also kept unchanged beside the video (native_audio,
+# default true; about 115 MB an hour for 16 kHz 16-bit mono sound). false: the AAC copy in the video files only.
+# native_audio = true
 
 [recording]
 segment_seconds = 3600

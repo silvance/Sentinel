@@ -457,12 +457,17 @@ class ArchiveLedger:
     @retry_locked
     def recording_rate(self, window_s: float = 86400.0) -> float | None:
         """Measured recording rate (bytes per second of footage) over the segments sealed in the last
-        ``window_s``; None if there are none."""
+        ``window_s``; None if there are none. The camera's own sound files sealed in that time (native sound,
+        2026-12-12; archived with their video) count in the bytes."""
         since = iso_utc(time.time() - window_s)
         r = self.ledger.query("SELECT COALESCE(SUM(size_bytes),0) b, COALESCE(SUM(duration_s),0) d FROM segments "
                               "WHERE camera_id=? AND state IN ('FINALIZED','INTERRUPTED') AND sealed_utc >= ?",
                               (self.camera_id, since))[0]
-        return float(r["b"]) / float(r["d"]) if r["d"] and float(r["d"]) > 0 else None
+        if not r["d"] or float(r["d"]) <= 0:
+            return None
+        a = self.ledger.query("SELECT COALESCE(SUM(size_bytes),0) b FROM audio_files WHERE camera_id=? AND "
+                              "sealed_utc >= ?", (self.camera_id, since))[0]
+        return (float(r["b"]) + float(a["b"])) / float(r["d"])
 
     @retry_locked
     def record_index(self, drive_id: str, generation: int, generated_utc: str, reason: str, copies: int,

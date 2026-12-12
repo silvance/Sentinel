@@ -1,4 +1,5 @@
-"""An RTSP camera that sends H.264 video and G.711 sound whose every byte is known (development and tests only).
+"""An RTSP camera that sends H.264 video and G.711 or L16 sound whose every byte is known (development and tests
+only).
 
 Native camera sound (2026-12-11) is kept exactly as the camera sends it. The other simulators send MPEG-TS or NUT
 over TCP; real cameras send RTP inside RTSP, and FFmpeg's RTSP/RTP reader is part of the path the sound takes.
@@ -10,9 +11,13 @@ interleaved on the RTSP connection, as with ``rtsp_transport = "tcp"``) for FFmp
 * sound: G.711 µ-law (payload type 0) or A-law (8), 8000 Hz, 160 bytes (20 ms) per RTP packet, generated in
   Python (``sentinel.sim.g711``). Byte ``n`` of the sound is sample ``n`` since the camera was started, and its
   RTP time stamp is ``n`` (plus a random start): a camera whose clock keeps running whether anyone listens;
+* or (``law="l16"``, 2026-12-12) sound as the deployed SentinelCam sends it: ``a=rtpmap:97 L16/16000/1``, 16-bit
+  big-endian samples (RFC 3551), 16000 Hz, mono, 320 samples = 640 bytes (20 ms) per RTP packet, generated in
+  Python (``sentinel.sim.pcm``). Bytes ``2n`` and ``2n+1`` are sample ``n``; the RTP time stamp counts samples;
 * RTCP sender reports for both streams every second (FFmpeg uses them to put sound and picture on one timeline).
 
-Every sound packet sent is remembered (``sent``: per connection, the byte offsets in the order sent) so a test
+Every sound packet sent is remembered (``sent``: per connection, the byte offsets in the order sent; a packet is
+``packet_bytes`` long) so a test
 can compare what was recorded with what was sent. Faults: ``pause(s)`` (the connection stays open, nothing is
 sent for ``s`` seconds; the clock runs on, so the sound skips that time), ``drop()`` (close every connection: the
 camera reboots), ``go_offline()`` / ``go_online()`` (refuse connections).
@@ -32,10 +37,12 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-from . import g711
+from . import g711, pcm
 
 NO_WINDOW = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
-AUDIO_PACKET = 160          # bytes = samples = 20 ms at 8000 Hz
+AUDIO_PACKET = 160          # bytes = samples = 20 ms at 8000 Hz (G.711)
+L16_PACKET = 640            # bytes = 320 samples = 20 ms at 16000 Hz (L16, as the SentinelCam sends it)
+L16_PT = 97                 # the SentinelCam's dynamic payload type for L16
 FPS = 15
 MTU = 1400
 
@@ -121,12 +128,17 @@ class _Client:
 class RtspG711Camera:
     def __init__(self, port: int = 0, law: str = "mulaw", ffmpeg: str = "ffmpeg", seconds_of_sound: int = 900,
                  size: str = "320x240", fps: int = FPS, host: str = "127.0.0.1") -> None:
-        if law not in ("mulaw", "alaw"):
-            raise ValueError("law must be 'mulaw' or 'alaw'")
+        if law not in ("mulaw", "alaw", "l16"):
+            raise ValueError("law must be 'mulaw', 'alaw' or 'l16'")
         self.law, self.ffmpeg, self.host, self.port = law, ffmpeg, host, port
-        self.payload_type = 0 if law == "mulaw" else 8
+        self.payload_type = {"mulaw": 0, "alaw": 8, "l16": L16_PT}[law]
         self.size, self.fps = size, fps
-        self.sound = g711.generate(seconds_of_sound, law)
+        if law == "l16":
+            self.rate, self.sample_bytes, self.packet_bytes = pcm.RATE, pcm.SAMPLE_BYTES, L16_PACKET
+            self.sound = pcm.generate(seconds_of_sound)
+        else:
+            self.rate, self.sample_bytes, self.packet_bytes = g711.RATE, 1, AUDIO_PACKET
+            self.sound = g711.generate(seconds_of_sound, law)
         self._aus: list[list[bytes]] = []
         self._sps = self._pps = b""
         self._listener: socket.socket | None = None
@@ -198,7 +210,12 @@ class RtspG711Camera:
         self.online = True
 
     def sample_now(self) -> int:
-        return int((time.monotonic() - self.t0) * g711.RATE)
+        """The camera's sound clock now, in samples since it started."""
+        return int((time.monotonic() - self.t0) * self.rate)
+
+    def byte_now(self) -> int:
+        """The camera's sound clock now, as a byte offset into ``sound``."""
+        return self.sample_now() * self.sample_bytes
 
     # ------------------------------------------------------------------ RTSP
     def _accept_loop(self) -> None:
@@ -232,13 +249,13 @@ class RtspG711Camera:
 
     def _sdp(self) -> str:
         sprop = base64.b64encode(self._sps).decode() + "," + base64.b64encode(self._pps).decode()
-        name = "PCMU" if self.law == "mulaw" else "PCMA"
+        rtpmap = {"mulaw": "PCMU/8000", "alaw": "PCMA/8000", "l16": f"L16/{pcm.RATE}/1"}[self.law]
         return ("v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=Sentinel G.711 test camera\r\nc=IN IP4 0.0.0.0\r\nt=0 0\r\n"
                 "a=control:*\r\n"
                 "m=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\n"
                 f"a=fmtp:96 packetization-mode=1;profile-level-id={self._sps[1:4].hex()};sprop-parameter-sets={sprop}\r\n"
                 "a=control:trackID=0\r\n"
-                f"m=audio 0 RTP/AVP {self.payload_type}\r\na=rtpmap:{self.payload_type} {name}/8000\r\n"
+                f"m=audio 0 RTP/AVP {self.payload_type}\r\na=rtpmap:{self.payload_type} {rtpmap}\r\n"
                 "a=control:trackID=1\r\n")
 
     def _serve(self, c: _Client) -> None:
@@ -355,13 +372,13 @@ class RtspG711Camera:
         return self._send(c, struct.pack(">cBH", b"$", ch, len(pkt)) + pkt)
 
     def _rtp_ts(self, track: int, mono: float) -> int:
-        rate = 90000 if track == 0 else g711.RATE
+        rate = 90000 if track == 0 else self.rate
         return (self.ts0[track] + int(round((mono - self.t0) * rate))) & 0xFFFFFFFF
 
     def _sender_reports(self, c: _Client, mono: float) -> None:
         wall = time.time() - (time.monotonic() - mono)
         for track, ch in list(c.channels.items()):
-            ts = self._rtp_ts(track, mono) if track == 0 else (self.ts0[1] + int((mono - self.t0) * g711.RATE))
+            ts = self._rtp_ts(track, mono) if track == 0 else (self.ts0[1] + int((mono - self.t0) * self.rate))
             ntp = _ntp(wall)
             sr = struct.pack(">BBHIIIIII", 0x80, 200, 6, self.ssrc[track], ntp >> 32, ntp & 0xFFFFFFFF,
                              ts & 0xFFFFFFFF, c.packets[track], c.octets[track])
@@ -390,7 +407,7 @@ class RtspG711Camera:
             now = time.monotonic()
             el = now - self.t0
             due_frame = int(el / frame_dt)
-            due_audio = int(el * g711.RATE) // AUDIO_PACKET
+            due_audio = int(el * self.rate) // (self.packet_bytes // self.sample_bytes)
             paused = now < self._paused_until
             with self._lock:
                 clients = [c for c in self._clients if c.playing and not c.closed]
@@ -402,11 +419,12 @@ class RtspG711Camera:
                         self._video_au(c, au, ts)
                 frame += 1
             while audio_n < due_audio:
-                off = audio_n * AUDIO_PACKET
-                if not paused and off + AUDIO_PACKET <= len(self.sound):
-                    payload = self.sound[off:off + AUDIO_PACKET]
+                off = audio_n * self.packet_bytes
+                if not paused and off + self.packet_bytes <= len(self.sound):
+                    payload = self.sound[off:off + self.packet_bytes]
                     for c in clients:
-                        if self._rtp(c, 1, self.ts0[1] + off, payload, False):
+                        # the RTP time stamp counts samples (G.711: one byte each; L16: two bytes each)
+                        if self._rtp(c, 1, self.ts0[1] + off // self.sample_bytes, payload, False):
                             c.sent.append(off)
                 audio_n += 1
             if not paused and now - last_sr >= 1.0:
@@ -416,12 +434,15 @@ class RtspG711Camera:
             time.sleep(0.005)
 
 
+RtspCamera = RtspG711Camera          # the same camera; the name says G.711 for history (it also sends L16)
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
-    ap = argparse.ArgumentParser(description="RTSP test camera with G.711 sound (development only; 127.0.0.1)")
+    ap = argparse.ArgumentParser(description="RTSP test camera with G.711 or L16 sound (development only; 127.0.0.1)")
     ap.add_argument("--port", type=int, default=18554)
-    ap.add_argument("--law", choices=("mulaw", "alaw"), default="mulaw")
+    ap.add_argument("--law", choices=("mulaw", "alaw", "l16"), default="mulaw")
     ap.add_argument("--ffmpeg", default="ffmpeg")
     a = ap.parse_args(argv)
     cam = RtspG711Camera(a.port, a.law, a.ffmpeg).start()
