@@ -64,6 +64,9 @@ FLAG_TEXT = {
     "internal_gap": "contains a pause in the video (see gaps)",
     "time_from_file_mtime": "times estimated from the file date",
     "damaged_frames": "contains damaged picture(s) where the recording was cut off",
+    # F-VID-2 (0.3.34): docs/03 §3; the warning in this summary says which pictures and when
+    "pictures_without_reference": "contains pictures that cannot be shown as the camera made them (after a break "
+                                  "in the camera's data; see warnings)",
 }
 
 CONTENT_TEXT = {

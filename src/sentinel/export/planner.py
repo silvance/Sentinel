@@ -432,6 +432,11 @@ class Planner:
                 warnings.append({"code": "clock_anomaly", "segment_id": s["segment_id"], "message":
                                  "The system clock was changed while this recording was made; its times may be "
                                  "inaccurate."})
+        for s in late + main:
+            if s["segment_id"] in exported_ids:
+                w = unreferenced_warning(s, self.tz)
+                if w is not None:
+                    warnings.append(w)
         used = exported_ids | {sid for i in items_out for sid in (i.sources or [])}
         snap = {s["segment_id"]: snapshot(s) for s in late + main if s["segment_id"] in used}
         return Plan(cam, start, end, items_out, group_meta, gaps, coverage, warnings,
@@ -494,6 +499,44 @@ class Planner:
             out.append(NewItem(fh_kind, dest_fn(fh), segment_id=s["segment_id"], source_rel_path=fh,
                                expected_sha256=s["framehash_sha256"], planned_bytes=size))
         return out
+
+
+def unreferenced_warning(s: dict[str, Any], tz: ZoneInfo) -> dict[str, Any] | None:
+    """The export's note on pictures decoded without their reference pictures (F-VID-2, 0.3.34; docs/03 §3): which
+    pictures of which original, and when, from the recording log. None when the recording has none."""
+    try:
+        if "pictures_without_reference" not in json.loads(s.get("warnings") or "[]"):
+            return None
+        detail = json.loads(s.get("validation_detail") or "{}")
+    except (TypeError, ValueError):
+        return None
+    ranges = detail.get("without_reference") or []
+    n = detail.get("pictures_without_reference") or sum(int(r.get("pictures") or 0) for r in ranges)
+
+    def local(iso: str | None) -> str:
+        if not iso:
+            return "time unknown"
+        # As layout.local_text, to the millisecond: the pictures are a fraction of a second apart.
+        dt = layout.to_local(parse_iso_utc(iso), tz)
+        o = layout.offset_text(dt)
+        return f"{dt.strftime('%Y-%m-%d %H:%M:%S')}.{dt.microsecond // 1000:03d} {dt.tzname()} (UTC{o[:3]}:{o[3:]})"
+
+    when = "; ".join(f"{local(r.get('from_utc'))} to {local(r.get('to_utc'))}, {r.get('pictures')} picture(s)"
+                     + (", approximate" if r.get("approximate") else "") for r in ranges[:10])
+    if len(ranges) > 10:
+        when += f"; and {len(ranges) - 10} more (see the manifest)"
+    where = layout.quarantine_rel_path if s.get("state") == "CORRUPT" else layout.original_rel_path
+    original = where(s["rel_path"]) if s.get("rel_path") else None
+    return {"code": "pictures_without_reference", "segment_id": s["segment_id"], "original": original,
+            "pictures": n,
+            # positions: the pictures' lines in the original's per-picture list (.framehash.txt), counted from 0
+            "periods": [{k: r.get(k) for k in ("from_utc", "to_utc", "pictures", "positions", "approximate", "why")
+                         if r.get(k) is not None} for r in ranges],
+            "message": f"{n} picture(s) in {(original or 'a recording').replace('/', chr(92))} ({when}) follow a "
+                       "break in the camera's data and come before the next key picture. They are stored exactly "
+                       "as received, but the pictures they are built on were never received, so they cannot be "
+                       "shown as the camera made them: what a player shows there, and the per-picture fingerprints "
+                       "of those pictures, are what the decoder filled in."}
 
 
 def _segment_flags(s: dict[str, Any]) -> list[str]:
