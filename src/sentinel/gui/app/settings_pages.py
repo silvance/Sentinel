@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from PySide6.QtCore import QDate, QDateTime, Qt, QTime
+from PySide6.QtCore import QDate, QDateTime, Qt, QTime, QTimer
 from PySide6.QtWidgets import (QAbstractSpinBox, QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox,
                                QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
                                QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox, QTableWidget,
@@ -1331,6 +1331,12 @@ class StoragePage(SettingsPage):
         f.addRow(self.arc_on)
         self.backlog = self._dspin(1, 720, " hours", "Alarm (A-004) when recordings wait longer than this to be copied")
         f.addRow("Alarm when not copied for", self.backlog)
+        # Owner request 2026-12-12: how long the archive drive in use lasts, from the copier's measurement.
+        self.arc_full = Note()
+        f.addRow("Archive drive in use", self.arc_full)
+        self._arc_timer = QTimer(self)
+        self._arc_timer.setInterval(30_000)
+        self._arc_timer.timeout.connect(self._archive_facts)
         # The date and time in the day files (0.3.30). Off unless switched on: see sentinel/archive/dayclock.py.
         self.clock_on = self.editor(QCheckBox("Show the date and time when a day is played from the archive drive"))
         f.addRow(self.clock_on)
@@ -1411,7 +1417,31 @@ class StoragePage(SettingsPage):
         self.erase_on.setChecked(cfg.drives.erase_enabled)
         self.serial_chars.setValue(cfg.drives.serial_confirm_chars)
         self.min_size.setValue(cfg.drives.min_size_gb)
+        self._archive_facts()
         self.result.clear()
+
+    # ---- how long the archive drive lasts (owner request 2026-12-12)
+    def _archive_facts(self) -> None:
+        import time as _time
+        from zoneinfo import ZoneInfo
+
+        read = self.ctx.read
+        doc = (read.doc or {}) if read is not None else {}
+        cap = (doc.get("archive") or {}).get("capacity") if isinstance(doc.get("archive"), dict) else None
+        try:
+            tz = ZoneInfo(self.cfg.recording.display_timezone) if self.cfg is not None else ZoneInfo("UTC")
+        except Exception:  # noqa: BLE001 - an unknown zone shows UTC dates
+            tz = ZoneInfo("UTC")
+        self.arc_full.setText(tf.archive_capacity(cap if isinstance(cap, dict) else None, tz, _time.time()))
+
+    def showEvent(self, event) -> None:  # noqa: ANN001, N802 - Qt
+        super().showEvent(event)
+        self._archive_facts()
+        self._arc_timer.start()
+
+    def hideEvent(self, event) -> None:  # noqa: ANN001, N802 - Qt
+        self._arc_timer.stop()
+        super().hideEvent(event)
 
     # ---- the level at which archived recordings start to be deleted
     def _recording_drive(self) -> tuple[int | None, int | None]:

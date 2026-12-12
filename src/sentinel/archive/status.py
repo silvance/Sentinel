@@ -224,5 +224,6 @@ class RecorderArchiveView:
         view = {"running": True, "state": doc.get("state"), "drive": doc.get("drive"), "message": doc.get("message"),
                 "backlog": doc.get("backlog") or backlog, "drive_label": doc.get("drive_label"),
                 "drives": doc.get("drives") or [], "removal": doc.get("removal"),
-                "awaiting_return": doc.get("awaiting_return") or []}   # shows Cancel swap (review 2026-11-12)
+                "awaiting_return": doc.get("awaiting_return") or [],   # shows Cancel swap (review 2026-11-12)
+                "capacity": doc.get("capacity")}                         # time until the drive is full (2026-12-12)
         return view, _merge(alerts)

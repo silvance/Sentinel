@@ -431,6 +431,27 @@ class ArchiveLedger:
                               (self.camera_id, since))[0]
         return float(r["b"]) / float(r["d"]) if r["d"] and float(r["d"]) > 0 else None
 
+    def fill_rate(self, window_s: float = 86400.0, min_span_s: float = 3600.0) -> tuple[float, float] | None:
+        """Bytes of recordings added per second of REAL time (owner request 2026-12-12: "time until the archive
+        drive is full"). Unlike ``recording_rate`` (bytes per second of footage), pauses by the schedule or motion
+        standby count, so this is how fast a drive actually fills. Measured over the last ``window_s``, or since
+        the first recording if that is more recent. Returns (bytes per second, seconds measured over); None
+        under ``min_span_s`` of history."""
+        from ..clock import parse_iso_utc
+
+        first = self.ledger.query("SELECT MIN(start_utc) t FROM segments WHERE camera_id=? AND "
+                                  "state IN ('FINALIZED','INTERRUPTED') AND start_utc IS NOT NULL", (self.camera_id,))
+        if not first or not first[0]["t"]:
+            return None
+        now = time.time()
+        span = min(window_s, now - parse_iso_utc(first[0]["t"]))
+        if span < min_span_s:
+            return None
+        r = self.ledger.query("SELECT COALESCE(SUM(size_bytes),0) b FROM segments WHERE camera_id=? AND "
+                              "state IN ('FINALIZED','INTERRUPTED') AND end_utc >= ?",
+                              (self.camera_id, iso_utc(now - span)))[0]
+        return float(r["b"]) / span, span
+
     @retry_locked
     def record_index(self, drive_id: str, generation: int, generated_utc: str, reason: str, copies: int,
                      json_sha256: str, sums_sha256: str) -> None:

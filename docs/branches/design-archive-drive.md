@@ -572,3 +572,23 @@ LISTED (asserted in the tests above).
 * Linux read-back after `posix_fadvise` (`M_POSIX_FADVISE`) is still accepted when O_DIRECT is refused; not
   executed here.
 * No real USB drive, no real "not ready" volume: drives are temporary folders and scans are simulated.
+
+## How long the archive drive lasts (owner request 2026-12-12)
+
+Settings › Storage, under "Archive drive", shows the drive in use, its free space and how long it lasts, for
+example: "SSD_1: 400 GB free. At the rate recordings were added over the last day (13.3 GB a day), it is full in
+about 30 days, around Sunday 14 February 2027."
+
+* **The rate** is the bytes of recordings added per second of real time over the last day
+  (`ArchiveLedger.fill_rate`), or since the first recording if that is more recent. Pauses by the schedule and
+  motion standby therefore count, which `recording_rate` (bytes per second of footage, used by alert A-009) does
+  not.
+* **Under an hour of history,** the footage rate stands in, and the text says "if it records all the time". With
+  no rate at all, the text says the estimate follows after an hour of recording.
+* **Recordings not yet copied** take space first and are subtracted from the free space.
+* **Where the numbers live:** the copier publishes them as `capacity` in its status (refreshed at most once a
+  minute), and the recorder passes them to the window. The page refreshes every 30 seconds while it is shown.
+* **It is an estimate,** and the page says so. It is not a reason to delay a swap: A-009 still warns when the drive
+  holds less than `capacity_warning_days` of footage.
+* **When native camera audio is merged,** its files fill the drive too. `fill_rate` must then add their bytes
+  (noted for the merge).

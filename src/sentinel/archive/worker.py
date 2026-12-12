@@ -2050,16 +2050,54 @@ class ArchiveWorker:
     def _capacity_low(self) -> bool:
         """The attached drive has less free space than ``capacity_warning_days`` of footage at the
         measured recording rate (alert A-009)."""
+        cap = self._capacity()
+        if not cap or not cap.get("footage_rate_bytes_per_s"):
+            return False
+        return cap["free_bytes"] < self.acfg.capacity_warning_days * 86400 * cap["footage_rate_bytes_per_s"]
+
+    CAPACITY_REFRESH_S = 60.0
+
+    def _capacity(self) -> dict[str, Any] | None:
+        """How long the archive drive in use lasts (owner request 2026-12-12; shown on the Storage page).
+
+        * ``free_bytes``: free space on the drive now;
+        * ``to_copy_bytes``: recordings not yet on it, which take space first;
+        * ``fill_rate_bytes_per_s``: bytes of recordings added per second of real time over the last day
+          (pauses by the schedule or motion count; ``ArchiveLedger.fill_rate``);
+        * ``footage_rate_bytes_per_s``: bytes per second of footage (A-009 uses it; it assumes recording all the
+          time, so it is the cautious figure);
+        * ``seconds_until_full``: (free - to copy) / fill rate, or the footage rate while the real-time rate is
+          not yet measurable (under an hour of history); None without a rate.
+        Refreshed at most every CAPACITY_REFRESH_S (each refresh reads the log and the drive)."""
         if self.att is None or self.al is None:
-            return False
-        rate = self.al.recording_rate()
-        if not rate:
-            return False
+            self._capacity_cache = None
+            return None
+        now = self.mono()
+        cached = getattr(self, "_capacity_cache", None)
+        if cached is not None and cached[0] == self.att.drive_id and now - cached[1] < self.CAPACITY_REFRESH_S:
+            return cached[2]
         try:
-            free = self.io.free_bytes(Path(self.att.target.root))
+            free = int(self.io.free_bytes(Path(self.att.target.root)))
         except OSError:
-            return False
-        return free < self.acfg.capacity_warning_days * 86400 * rate
+            return None
+        footage = self.al.recording_rate()
+        fill = self.al.fill_rate()
+        try:
+            queue = self.al.backlog(self.att.drive_id)
+            pending = int(queue.bytes) if queue is not None else 0
+        except Exception:  # noqa: BLE001 - an estimate; never stops copying
+            pending = 0
+        rate = fill[0] if fill and fill[0] > 0 else footage
+        basis = "real_time" if fill and fill[0] > 0 else ("footage" if footage else None)
+        doc: dict[str, Any] = {
+            "drive_id": self.att.drive_id, "drive_label": self.att.target.label, "free_bytes": free,
+            "to_copy_bytes": pending, "fill_rate_bytes_per_s": fill[0] if fill else None,
+            "fill_rate_measured_over_s": round(fill[1]) if fill else None,
+            "footage_rate_bytes_per_s": footage, "basis": basis,
+            "seconds_until_full": max(0.0, (free - pending) / rate) if rate else None,
+            "computed_utc": iso_utc(time.time())}
+        self._capacity_cache = (self.att.drive_id, now, doc)
+        return doc
 
     def alerts(self) -> list[Alert]:
         return evaluate_alerts(self.conditions()[0])
@@ -2092,6 +2130,7 @@ class ArchiveWorker:
                 "safe": bool(self._swap_result and self._swap_result[0]), "text": self._removal_text()},
             drive_id=self.att.drive_id if self.att else self._swapped_drive,
             drive_label=self.att.target.label if self.att else None, policy=self.acfg.resume_policy,
+            capacity=self._capacity(),
             backlog={"text": text, "seconds": round(risk.seconds, 1), "segments": risk.segments, "bytes": risk.bytes,
                      "oldest_start_utc": risk.oldest_start_utc, "sidecars": risk.sidecars,
                      "threshold_hours": self.acfg.backlog_alert_hours},
