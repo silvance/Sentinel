@@ -9,7 +9,7 @@ This command does that without the camera, the settings or the real recordings:
    the build manifest;
 2. its own FFmpeg makes a moving test picture (the "camera") and offers it on a loopback-only connection
    (127.0.0.1, only while this command runs), with L16 sound (16-bit big-endian PCM, 16000 Hz, mono: what the
-   deployed camera sends; 2026-12-12) whose every byte this program generated (``sentinel.sim.pcm``). The real recorder code records it, with sound switched on, into a temporary folder
+   deployed camera sends; 2026-12-12) whose every byte this program generated (``sentinel.media.testsignal_pcm``). The real recorder code records it, with sound switched on, into a temporary folder
    with its own recording log. Half way, the test camera is switched off for a few seconds and on again;
 3. independent checks of what was recorded:
    * every file is sealed and none damaged;
@@ -260,7 +260,7 @@ def run_self_test(seconds: float = 60.0, ffmpeg: str | None = None, ffprobe: str
     from .platform import get_platform
     from .service import RecorderService
 
-    from .sim import pcm
+    from .media import testsignal_pcm as pcm
 
     sound_path = work / "test-sound.l16"
     sound = pcm.generate(int(seconds * 2 + 3 * SEGMENT_S + 180))
@@ -513,7 +513,7 @@ def _native_sound_checks(cfg: Any, db: Path, sent: bytes, add: Any) -> list[dict
     The test camera starts its sound from the first byte each time it is switched on, so each recording run's
     sound files, end to end, must be one unbroken stretch of the generated sound."""
     from .media import mka
-    from .sim import pcm
+    from .media import testsignal_pcm as pcm
 
     rows = _q(db, "SELECT a.* FROM audio_files a JOIN recording_runs r ON r.run_id=a.run_id ORDER BY r.rowid, a.seq")
     states = sorted({r["state"] for r in rows})
