@@ -335,7 +335,7 @@ re-implements this with only `sqlite3`, `hashlib` and `json` and agrees with the
 - [ ] Configuration in `C:\ProgramData\Sentinel\config\` with full `[tools]` paths; data/spool/logs and a separate `status_dir` in dedicated folders (example: `config/sentinel.windows.example.toml`). Never under a folder created directly in `C:\` without fixing its permissions (Authenticated Users: Modify).
 - [ ] Status readers (owner decision: local group `Sentinel Operators`, the install default): add each operator account with `net localgroup "Sentinel Operators" <account> /add`. `--status-readers users` exists only as an explicit alternative.
 - [ ] Elevated Command Prompt in the program folder: `SentinelService.exe set-camera-credentials --config …`, then `SentinelService.exe install --config … --dry-run`, review, then `install --config …` (or the Sentinel window: System › Service › **Install / repair service…**; from a source checkout `python -m sentinel.winsvc …`).
-- [ ] `SentinelService.exe status --config …` shows RUNNING, folders "OK", credentials "DPAPI-protected; permissions: OK", time synchronisation "yes".
+- [ ] `SentinelService.exe status --config …` shows RUNNING, folders "OK" (no "OWNED BY ANOTHER ACCOUNT", no "LINKS TO OTHER FOLDERS"), credentials "DPAPI-protected; permissions: OK", time synchronisation "yes".
 - [ ] Time (owner decision): a small local time server on the camera network; `install --time-server <host>` sets the Windows Time service to start automatically, starts it, and points it at that server (`sc.exe config w32time start= auto`, `sc.exe start w32time`, `w32tm /config /manualpeerlist:<host>,0x8 /syncfromflags:manual /update`, `w32tm /resync /nowait`). Without `--time-server` the service is still set to automatic but keeps the Windows default source (no Internet on the appliance ⇒ T-002 until a server is configured). Afterwards `winsvc status` must show time synchronisation "yes".
 - [ ] Operators are standard users (not administrators); sleep/hibernate disabled (done by `install` unless `--keep-power-settings`); power-on after power loss set in the BIOS/UEFI.
 - [ ] **BitLocker on the recording laptop's system and recording drives** (Settings → Privacy & security → Device encryption / BitLocker; Windows Home offers Device encryption only on supported hardware). Recovery key stored per policy, never on the laptop. Without it, anyone who takes the laptop can read the recordings off its disk.
@@ -343,3 +343,35 @@ re-implements this with only `sqlite3`, `hashlib` and `json` and agrees with the
 - [ ] Prepared in advance with `Sentinel.exe setup --camera-later`: on site, `Sentinel.exe set-camera` (as administrator when the service is installed) reported "The camera answered", and the screen changed from "Not recording: camera not added yet" (P-002) to "Recording normally". A laptop must never be left on site still showing P-002.
 - [ ] If a recording schedule is used: `Sentinel.exe schedule --days 14` output checked and filed with the deployment record.
 - [ ] Reboot test: recording resumes with nobody logged in; kill test (`taskkill /F` on the service process) shows a restart within ~5 s.
+
+### Access control of Sentinel's own folders and programs (hardening 2026-12-11)
+
+Findings of the review of 2026-12-10, and what is done now. Tests: `tests/unit/test_hardening_privileged.py`.
+
+* **Owners after *Install / repair service*.** First-run setup and the recorder run as a background process create
+  files before the services exist; they belonged to the account that made them. The install reset their
+  permissions but set the owner of the top folder only, and an owner can always give itself access again
+  (reproduced: a reset `sentinel.db` written again by its owner after a self-grant). The install now runs
+  `icacls <folder> /setowner *S-1-5-32-544 /T /C` over spool, data, logs and status, and then checks the owner of
+  every file and folder (`check_owners`): `icacls /C` exits 0 even when it set no owner. Owners allowed: SYSTEM,
+  Administrators, TrustedInstaller and the two services' own accounts; files in `status\requests` are the operators'
+  and are not looked at. `winsvc status` reports files and folders owned by another account.
+* **Links.** `icacls /T` follows directory junctions, with or without `/L` (tried on Windows 11: an explicit entry on
+  a file outside the folder was removed through a junction). A link planted in Sentinel's folders would carry the
+  install's `/reset` and `/setowner` to files elsewhere. Sentinel makes no links there, so the install refuses to go
+  on when one is found (`refuse_links`, before and after those steps) and `winsvc status` lists them. **Residual:**
+  between the check and the `icacls` steps (seconds), the account that owned the files could still make a link
+  inside a folder it owned. The second check finds it afterwards, but cannot undo what `icacls` did through it.
+* **Update folders.** The work and staging folders beside the program folder are created private to
+  administrators; an update, rollback or install is refused when others may change the program folder, the
+  version kept beside it, or the folder that holds them; program files that are not in the build manifest and could
+  run as code are refused. Details and the recovery after a power loss mid-swap: docs/08 section 10.
+* **Archive copy service.** It now refuses to start, like the recorder, when its program files or configuration
+  can be changed by non-administrators (listed open since review 2026-11-12, #172).
+* **Settings.** Empty `[storage]` folder names are refused (`""` became the configuration folder, which Users may
+  read). The data and log folders may not be the recordings folder or lie inside it (*Start a new recording log*
+  deletes everything in the recordings folder). `nan` and `inf` are refused in every number (#131: a `nan` threshold
+  switched its check off).
+* **`set-camera`** writes the configuration first and the camera sign-in second; if the sign-in cannot be written,
+  the earlier configuration is put back, so the address and the sign-in always belong together. A camera reached
+  over `rtsps` stays `rtsps`.

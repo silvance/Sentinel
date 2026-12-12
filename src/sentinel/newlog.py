@@ -12,7 +12,9 @@ no way to clear them.
    ``<data>/previous-recording-logs/<UTC time>/`` with the copier's state and the diagnostic reports. It is
    never deleted: every recording that existed stays listed there, and its fingerprint (chain head) is written
    into the new log. If the log cannot be moved (a Sentinel window still has it open) nothing else has been
-   touched: the log says so, recording is started again and the command stops;
+   touched: the log says so, recording is started again and the command stops. (Hardening 2026-12-11) The log
+   file is emptied only after the folder it is set aside in is complete, and a run cut off after that is
+   finished by the next run (:func:`_set_log_aside`, ``PENDING_NAME``);
 3. deletes the recordings on this computer (the storage folder);
 4. empties the archive drives that are plugged in: Sentinel's own folders on them. The drive's marker, and
    with it its name (SSD_1), stays, so it is still a set-up archive drive. (Review 2026-12-10) A drive that
@@ -51,6 +53,12 @@ STATE_FILES = ("chain_heads.log", "archive_status.json")
 STATE_DIRS = ("archive_control", "diagnostics")
 DRIVE_ENTRIES = (layout.ROOT, layout.WATCH_DIR, layout.START_HERE)     # Sentinel's own things on an archive drive
 NAME_CARRIED = "drive_name_carried_over"       # read by sentinel.drives.prepare.next_label
+# Hardening 2026-12-11: written into the data folder just before the log in use is emptied, removed once the new
+# log has its first entry. A run cut off in between (power loss) is finished by the next run, which links the new
+# log to the one set aside from it.
+PENDING_NAME = "new-recording-log.pending.json"
+PARTIAL_END = ".partial"                       # a set-aside folder still being filled (not yet a log set aside)
+ABOUT_NAME = "ABOUT THIS FOLDER.txt"
 ATTEMPT_LOG = "new-recording-log.log"          # in the log folder: one line per step of every run, done or not
 ASK_TIMES = 3                                  # an empty answer is asked again this often
 EXIT_OK, EXIT_CONFIG, EXIT_REFUSED, EXIT_FAILED = 0, 2, 3, 4
@@ -91,6 +99,7 @@ class Plan:
     earlier_start_utc: str | None = None
     earlier_start_who: str | None = None
     earlier_logs_set_aside: int = 0
+    interrupted_utc: str | None = None     # an earlier run was cut off after emptying the log (PENDING_NAME)
     spool_files: int = 0
     spool_bytes: int = 0
     drives: list[DrivePlan] = field(default_factory=list)
@@ -204,6 +213,84 @@ def _old_log_facts(db: Path, plan: Plan) -> None:
         led.close()
 
 
+def inside_recordings_folder(cfg: AppConfig) -> list[str]:
+    """The folders that are the recordings folder or lie inside it (everything in it is deleted)."""
+    from .config import _same_or_inside
+
+    status = cfg.status_dir_path if cfg.storage.status_dir else None
+    return [what for what, p in (("data folder", cfg.data_path), ("log folder", cfg.log_path),
+                                 ("status folder", status))
+            if p is not None and _same_or_inside(str(p), str(cfg.spool_path))]
+
+
+def read_pending(data: Path) -> dict[str, Any] | None:
+    """The note of a run cut off after it had emptied the log (PENDING_NAME), or None."""
+    try:
+        doc = json.loads((data / PENDING_NAME).read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) and isinstance(doc.get("previous_log"), dict) else None
+
+
+def _add_interrupted(plan: Plan, pending: dict[str, Any] | None) -> None:
+    """Hardening 2026-12-11: what a run cut off after emptying the log had set aside. If nothing has been written
+    since (the log is still empty), this run finishes that one: the log set aside then is the previous log.
+    Otherwise (the recorder has started a log since) that log is one more earlier log, so that its fingerprints
+    on an archive drive are still recognised."""
+    if not pending:
+        return
+    prev = pending["previous_log"]
+    plan.interrupted_utc = str(pending.get("started_utc") or "") or "an unknown time"
+    for name in pending.get("drive_names") or []:
+        if isinstance(name, str) and name not in plan.drive_names:
+            plan.drive_names.append(name)
+    earlier = [e for e in pending.get("earlier_logs") or [] if isinstance(e, dict)]
+    if not plan.log_exists:
+        plan.chain_seq, plan.chain_hash, plan.chain_id = prev.get("chain_seq"), prev.get("chain_hash"), prev.get("chain")
+        plan.recordings = int(prev.get("recordings") or 0)
+        plan.first_start_utc, plan.last_end_utc = prev.get("first_start_utc"), prev.get("last_end_utc")
+        plan.entries = int(prev.get("entries") or 0)
+        plan.earlier_logs = earlier
+    else:
+        link = {k: prev.get(k) for k in ("chain", "chain_seq", "chain_hash")}
+        for e in (link, *earlier):
+            if (e.get("chain") or e.get("chain_seq") is not None) and e not in plan.earlier_logs:
+                plan.earlier_logs.append(e)
+
+
+def _write_pending(data: Path, doc: dict[str, Any]) -> None:
+    tmp = data / (PENDING_NAME + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(doc, indent=1))
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, data / PENDING_NAME)
+
+
+def _undo_partial(data: Path) -> None:
+    """Put back what a run cut off while it was filling a set-aside folder had moved into it. Such a run never
+    emptied the log (that comes after the folder is complete), so the log in use still owns these files."""
+    try:
+        partial = [p for p in (data / SET_ASIDE_DIR).iterdir() if p.is_dir() and p.name.endswith(PARTIAL_END)]
+    except OSError:
+        return
+    for folder in partial:
+        for name in (*STATE_FILES, *STATE_DIRS):
+            if (folder / name).exists() and not (data / name).exists():
+                try:
+                    os.replace(folder / name, data / name)
+                except OSError:
+                    pass
+        # The unfinished copy of the log goes; anything that could not be put back stays in the folder (it keeps
+        # its name, so it is never counted as a log set aside).
+        for name in ("sentinel.db", ABOUT_NAME):
+            _remove(folder / name)
+        try:
+            folder.rmdir()
+        except OSError:
+            pass
+
+
 def _default_locator(cfg: AppConfig) -> Any:
     from .archive.locator import VolumeScanLocator
 
@@ -219,8 +306,10 @@ def survey(cfg: AppConfig, *, locator: Any = None, empty_drives: bool = True,
 
     plan = Plan()
     _old_log_facts(cfg.data_path / "sentinel.db", plan)
+    _add_interrupted(plan, read_pending(cfg.data_path))
     try:
-        plan.earlier_logs_set_aside = sum(1 for p in (cfg.data_path / SET_ASIDE_DIR).iterdir() if p.is_dir())
+        plan.earlier_logs_set_aside = sum(1 for p in (cfg.data_path / SET_ASIDE_DIR).iterdir()
+                                          if p.is_dir() and not p.name.endswith(PARTIAL_END))
     except OSError:
         pass
     if cfg.spool_path.is_dir():
@@ -290,6 +379,8 @@ def _day(iso: str | None) -> str:
 
 def done_before(plan: Plan) -> bool:
     """A new recording log was started on this computer before, and there is something to lose since."""
+    if plan.interrupted_utc and not plan.log_exists:
+        return False            # finishing a run that was cut off: nothing has been recorded since it was confirmed
     return bool(plan.earlier_start_utc or plan.earlier_logs_set_aside) and bool(plan.recordings or plan.spool_files)
 
 
@@ -314,6 +405,9 @@ def describe(plan: Plan, cfg: AppConfig) -> list[str]:
                 "!!  computer and from every archive drive that is plugged in. Only the recording log is kept.",
                 "!!  If any of it may be needed, type NO now and send the diagnostic report to technical support.",
                 "!" * 98, ""]
+    if plan.interrupted_utc:
+        out += [f"An earlier run of this step, started {plan.interrupted_utc}, was cut off after it had set the log "
+                "aside. This run finishes it.", ""]
     if plan.log_exists:
         span = (f", {_day(plan.first_start_utc)} to {_day(plan.last_end_utc)}" if plan.recordings else "")
         out += [f"1. The recording log in use lists {plan.recordings} recording(s){span} and {plan.entries} "
@@ -419,6 +513,13 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
 
     data = cfg.data_path
     db = data / "sentinel.db"
+    inside = inside_recordings_folder(cfg)
+    if inside:
+        # Hardening 2026-12-11 (review 2026-12-10): everything in the recordings folder is deleted below; with
+        # spool_dir = data_dir that included the log just set aside. The configuration refuses this too.
+        raise NewLogRefused(f"The {', '.join(inside)} is the recordings folder or lies inside it ({cfg.spool_path}), "
+                            "so deleting the recordings would delete it too. Correct [storage] in the settings. "
+                            "Nothing was changed.")
     control = control or select_control(Path(cfg_path), cfg)
     plan = survey(cfg, locator=locator, empty_drives=empty_drives, same_volume_ok=same_volume_ok)
 
@@ -442,19 +543,41 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
             restart()
         raise
 
+    _undo_partial(data)
+    pending = read_pending(data)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now()))
     dest, n = data / SET_ASIDE_DIR / stamp, 1
-    while dest.exists():                    # never the folder of a log set aside earlier
+    while dest.exists() or dest.with_name(dest.name + PARTIAL_END).exists():   # never an earlier log's folder
         n += 1
         dest = data / SET_ASIDE_DIR / f"{stamp}-{n}"
     user = _windows_user()
     left: list[str] = []
     set_aside: str | None = None
+
+    def before_emptying() -> None:
+        """The log is set aside, whole, with its state; it is about to be emptied. From here on a run that is cut
+        off is finished by the next one, which reads this note (hardening 2026-12-11)."""
+        _write_pending(data, {
+            "started_utc": iso_utc(now()), "who": who, "reason": reason,
+            "previous_log": {"set_aside_to": str(dest), "chain_seq": plan.chain_seq, "chain_hash": plan.chain_hash,
+                             "chain": plan.chain_id, "recordings": plan.recordings,
+                             "first_start_utc": plan.first_start_utc, "last_end_utc": plan.last_end_utc,
+                             "entries": plan.entries},
+            "earlier_logs": plan.earlier_logs[:50], "drive_names": plan.drive_names})
+        # status.json carries the head of the log in use; left behind, it would be compared with the new log.
+        for stale in (cfg.status_path, cfg.ledger_snapshot_path):
+            if stale is not None:
+                try:
+                    stale.unlink()
+                except FileNotFoundError:
+                    pass
+
     try:
         if plan.log_exists:
             say("Closing the recording log and setting it aside...")
             # Counted again now that nothing writes to it: the recorder finished its last file while stopping.
             _old_log_facts(db, plan)
+            _add_interrupted(plan, pending)
             led = Ledger(db)
             try:
                 led.add_event("audit", "service", "recording_log_closed",
@@ -467,7 +590,9 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
             if head is not None:
                 plan.chain_seq, plan.chain_hash, plan.chain_id = head.seq, head.hash, head.chain
             try:
-                _set_log_aside(db, dest)
+                left += _set_log_aside(db, dest, data,
+                                       about=lambda folder: _about_file(folder, who, user, reason, plan, now()),
+                                       before_emptying=before_emptying)
             except OSError as exc:
                 # Another program has the log open (a Sentinel window), or it could not be copied. Nothing else
                 # has been touched (_set_log_aside takes away the copy it had begun).
@@ -493,21 +618,9 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
                     "again. No recording was deleted and no drive was emptied; the recording log is still the "
                     "one in use" + (", and recording was started again." if was_running else ".")) from exc
             set_aside = str(dest)
-            for name in (*STATE_FILES, *STATE_DIRS):
-                src = data / name
-                if not src.exists():
-                    continue
-                try:
-                    os.replace(src, dest / name)
-                except OSError:
-                    # Not the log itself. The copier's state must not survive into the new log, so what cannot
-                    # be moved is removed; a diagnostic report that is open somewhere simply stays where it is.
-                    if name != "diagnostics" and _remove(src):
-                        left.append(str(src))
-                    elif name == "diagnostics":
-                        left.append(str(src))
-            _about_file(dest, who, user, reason, plan, now())
         else:
+            if pending:                         # finishing a run that was cut off after it had emptied the log
+                set_aside = str(pending["previous_log"].get("set_aside_to") or "") or None
             for name in (*STATE_FILES, STATE_DIRS[0]):
                 _remove(data / name)
 
@@ -560,6 +673,8 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
                                                        "not_removed_count": len(d.not_removed)}
                                                       for d in plan.drives],
                            "archive_drives_not_emptied": plan.skipped_drives, "left_in_place": left,
+                           # hardening 2026-12-11: an earlier run that was cut off after emptying the log
+                           "finishes_run_cut_off_at": plan.interrupted_utc,
                            # the logs the earlier one replaced, so their fingerprints on a drive that was not
                            # plugged in are still recognised (ledgerchain._Verifier._linked)
                            "earlier_logs": plan.earlier_logs[:50],
@@ -575,6 +690,10 @@ def run(cfg_path: Path, cfg: AppConfig, *, who: str, reason: str, empty_drives: 
                               {"label": name})
         finally:
             led.close()
+        try:
+            (data / PENDING_NAME).unlink()      # the new log names the one set aside: nothing left to finish
+        except FileNotFoundError:
+            pass
     finally:
         _release(held)
 
@@ -617,18 +736,54 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def _set_log_aside(db: Path, dest: Path) -> None:
-    """Copy the closed log to ``dest``, check the copy byte for byte, then empty the file in place.
+def _set_log_aside(db: Path, dest: Path, data: Path, *, about: Callable[[Path], None] = lambda _f: None,
+                   before_emptying: Callable[[], None] = lambda: None) -> list[str]:
+    """Set the closed log aside in ``dest`` with the state that belongs to it, then empty the file in place.
+
+    Order (hardening 2026-12-11; review 2026-12-10: a run cut off after the log was emptied, or a
+    ``chain_heads.log`` that could not be moved, left the new log reported ALTERED for good):
+
+    1. copy the log into ``<dest>.partial`` and check the copy byte for byte;
+    2. move ``chain_heads.log``, the copier's state and the diagnostic reports into it. If any of these but the
+       diagnostic reports cannot be moved, everything is put back and OSError is raised: nothing was emptied;
+    3. rename ``<dest>.partial`` to ``dest`` (a folder without ``.partial`` is always complete);
+    4. ``before_emptying()`` (the note that lets the next run finish this one), then empty the log.
+
+    Cut off before 3, the log in use is untouched and the next run puts the moved files back
+    (:func:`_undo_partial`). Cut off between 3 and 4, the log in use is whole; only its local fingerprint file has
+    moved, which verify does not count against it. Cut off after 4, the empty log has no fingerprint file left to
+    be compared with, and the next run finishes the step.
 
     The file itself stays (an empty file is a new, empty log to SQLite), and with it its owner and permissions:
     a log created afresh by this administrator command could not be written by a recorder that runs without
-    administrator rights. Raises OSError, with nothing emptied, when the log is open elsewhere or the copy is
-    not exact."""
+    administrator rights. Returns what was left in place (a diagnostic report open somewhere)."""
     leftovers = [n for n in LEDGER_FILES[1:] if (db.parent / n).exists()]
     if leftovers or _in_use_by_another_program(db):
         raise OSError("it is open in another program")
-    dest.mkdir(parents=True, exist_ok=False)        # a folder that exists is another log: never written into
-    copy = dest / db.name
+    partial = dest.with_name(dest.name + PARTIAL_END)
+    if dest.exists():
+        raise OSError(f"{dest} exists already")     # a folder that exists is another log: never written into
+    partial.mkdir(parents=True, exist_ok=False)
+    copy = partial / db.name
+    moved: list[str] = []
+    left: list[str] = []
+
+    def undo(folder: Path) -> None:
+        for name in reversed(moved):
+            try:
+                os.replace(folder / name, data / name)
+            except OSError:
+                pass
+        for p in (folder / db.name, folder / ABOUT_NAME):
+            try:
+                p.unlink()
+            except OSError:
+                pass
+        try:
+            folder.rmdir()
+        except OSError:
+            pass
+
     try:
         with open(db, "rb") as src, open(copy, "xb") as out:
             for block in iter(lambda: src.read(1 << 20), b""):
@@ -637,21 +792,37 @@ def _set_log_aside(db: Path, dest: Path) -> None:
             os.fsync(out.fileno())
         if _sha256(copy) != _sha256(db):
             raise OSError("the copy is not the same as the log")
-    except OSError:
-        for p in (copy,):                           # only what this call made
+        for name in (*STATE_FILES, *STATE_DIRS):
+            if not (data / name).exists():
+                continue
             try:
-                p.unlink()
+                os.replace(data / name, partial / name)
+                moved.append(name)
+            except OSError as exc:
+                if name == "diagnostics":           # a report open somewhere simply stays where it is
+                    left.append(str(data / name))
+                    continue
+                raise OSError(f"{name} could not be moved ({exc})") from exc
+        about(partial)
+        os.replace(partial, dest)
+    except OSError:
+        undo(partial)
+        raise
+    try:
+        before_emptying()
+    except OSError:
+        undo(dest)
+        for name in (PENDING_NAME, PENDING_NAME + ".tmp"):
+            try:
+                (data / name).unlink()
             except OSError:
                 pass
-        try:
-            dest.rmdir()
-        except OSError:
-            pass
         raise
     with open(db, "r+b") as fh:
         fh.truncate(0)
         fh.flush()
         os.fsync(fh.fileno())
+    return left
 
 
 def _windows_user() -> str:
@@ -679,7 +850,7 @@ def _about_file(dest: Path, who: str, user: str, reason: str, plan: Plan, when: 
             "plugged in, on purpose, in the same step. Do not delete this folder: it is the record of what\n"
             "existed before.\n")
     try:
-        (dest / "ABOUT THIS FOLDER.txt").write_text(text, encoding="utf-8", newline="\r\n")
+        (dest / ABOUT_NAME).write_text(text, encoding="utf-8", newline="\r\n")
     except OSError:
         pass
 

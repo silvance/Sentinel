@@ -464,6 +464,7 @@ def _apply_world(tmp_path: Path, monkeypatch, fail_at: str):  # noqa: ANN202
     monkeypatch.setattr(ucli.sys, "platform", "win32")
     monkeypatch.setattr(ucli, "_app", lambda: app)
     monkeypatch.setattr(ucli, "_is_admin", lambda: True)
+    monkeypatch.setattr(ucli, "location_problems", lambda _f: [])   # a test folder: anyone may change it
     monkeypatch.setattr(ucli, "_config", lambda _c: None)
     monkeypatch.setattr(ucli, "read_package", lambda *_a, **_k: pkg)
     monkeypatch.setattr(ucli, "stage", lambda *_a, **_k: None)
@@ -617,6 +618,7 @@ def test_update_install_stops_recording_and_hands_over_as_an_install(tmp_path: P
     scripts: list[str] = []
     monkeypatch.setattr(ucli, "_app", lambda: app)
     monkeypatch.setattr(ucli, "_is_admin", lambda: True)
+    monkeypatch.setattr(ucli, "location_problems", lambda _f: [])   # a test folder: anyone may change it
     monkeypatch.setattr(ucli, "_config", lambda _explicit: cfg)
     monkeypatch.setattr(ucli, "stop_recording", lambda _cfg, on_wait=None: ap.RecordingState())
     monkeypatch.setattr(ucli, "launch_finisher", lambda script, _folders: scripts.append(script))

@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import getpass
 import os
+import stat
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
 from . import SERVICE_NAME
-from .commands import (ARCHIVE_SERVICE_NAME, InstallInputs, PlanError, Step, host_command, install_plan, render, secret_file_acl_argv,
+from .commands import (ARCHIVE_SERVICE_NAME, REQUESTS_SUBDIR, InstallInputs, PlanError, Step, host_command, install_plan, render, secret_file_acl_argv,
                        uninstall_plan)
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_NOT_ADMIN = 0, 1, 2, 5
@@ -45,6 +46,100 @@ def _act_set_service_environment(service: str, entries: list[str]) -> None:
 def _act_make_dirs(paths: list[str]) -> None:
     for p in paths:
         Path(p).mkdir(parents=True, exist_ok=True)
+
+
+FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+
+
+def find_links(root: Path, limit: int = 10) -> list[str]:
+    """Junctions, symbolic links and mount points under ``root`` (never followed; ``root`` itself included)."""
+    found: list[str] = []
+
+    def is_link(st: os.stat_result) -> bool:
+        return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & FILE_ATTRIBUTE_REPARSE_POINT)
+
+    try:
+        if is_link(os.lstat(root)):
+            return [str(root)]
+    except OSError:
+        return []
+    stack = [str(root)]
+    while stack and len(found) < limit:
+        try:
+            with os.scandir(stack.pop()) as it:
+                for entry in it:
+                    try:
+                        st = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if is_link(st):
+                        found.append(entry.path)
+                    elif stat.S_ISDIR(st.st_mode):
+                        stack.append(entry.path)
+        except OSError:
+            continue
+    return found[:limit]
+
+
+def foreign_owners(root: Path, allowed: set[str], read_sddl: Callable[[Path], str] | None = None,
+                   skip_dirs: tuple[str, ...] = ()) -> tuple[int, str]:
+    """How many files and folders under ``root`` (itself included; links not followed) are owned by an account
+    outside ``allowed``, and one of them. The contents of folders named in ``skip_dirs`` are not looked at (operators'
+    request files). Hardening 2026-12-11: ``status`` checked the top folder only."""
+    from ..platform import winacl
+    from .codeacl import TRUSTED_WRITERS
+
+    read = read_sddl or winacl.file_sddl
+    ok = {s.upper() for s in allowed} | set(TRUSTED_WRITERS)
+    count, example = 0, ""
+
+    def check(p: str) -> None:
+        nonlocal count, example
+        try:
+            owner = winacl.parse_sddl(read(Path(p))).owner
+        except (winacl.AclError, OSError):
+            return
+        if owner is not None and owner not in ok:
+            count += 1
+            example = example or f"{p} ({owner})"
+
+    check(str(root))
+    stack = [str(root)]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as it:
+                for entry in it:
+                    try:
+                        st = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if stat.S_ISLNK(st.st_mode) or getattr(st, "st_file_attributes", 0) & FILE_ATTRIBUTE_REPARSE_POINT:
+                        continue
+                    check(entry.path)
+                    if stat.S_ISDIR(st.st_mode) and entry.name not in skip_dirs:
+                        stack.append(entry.path)
+        except OSError:
+            continue
+    return count, example
+
+
+def _act_refuse_links(paths: list[str]) -> None:
+    """Hardening 2026-12-11: ``icacls /T`` follows junctions, so the install's /reset and /setowner over a folder
+    holding one would change files elsewhere. Sentinel makes no links in its folders: one there was planted."""
+    found = [link for p in paths for link in find_links(Path(p))]
+    if found:
+        raise RuntimeError("these links (junctions or symbolic links) are in Sentinel's folders and were not made by "
+                           f"Sentinel: {', '.join(found)}. Remove them (rmdir LINK or del LINK removes the link, not "
+                           "what it points to) and run Install / repair service again")
+
+
+def _act_check_owners(paths: list[str], allowed: list[str], skip_dirs: list[str] | None = None) -> None:
+    """Hardening 2026-12-11: after ``icacls /setowner /T /C``, which exits 0 even when it set no owner."""
+    for p in paths:
+        count, example = foreign_owners(Path(p), set(allowed), skip_dirs=tuple(skip_dirs or ()))
+        if count:
+            raise RuntimeError(f"{count} file(s) or folder(s) in {p} are still owned by another account, e.g. "
+                               f"{example}")
 
 
 def _act_wait_stopped(service: str, timeout_s: float) -> None:
@@ -106,6 +201,8 @@ def _act_remove_account_aces(paths: list[str], accounts: str = "users", keep: li
 _ACTIONS: dict[str, Callable[..., None]] = {
     "ensure_running": _act_ensure_running,
     "remove_account_aces": _act_remove_account_aces,
+    "refuse_links": _act_refuse_links,
+    "check_owners": _act_check_owners,
     "set_preshutdown_timeout": _act_set_preshutdown_timeout,
     "set_service_environment": _act_set_service_environment,
     "make_dirs": _act_make_dirs,
@@ -343,6 +440,13 @@ def _dir_report(path: Path, svc_sid: str) -> str:
     parts = []
     if probs:
         parts.append("WIDER THAN EXPECTED: " + "; ".join(probs))
+    owned, example = foreign_owners(path, {*allowed, winacl.service_sid(ARCHIVE_SERVICE_NAME)})
+    if owned:
+        parts.append(f"OWNED BY ANOTHER ACCOUNT: {owned} file(s) or folder(s), e.g. {example}; that account can give "
+                     "itself access again (run Install / repair service)")
+    links = find_links(path, limit=3)
+    if links:
+        parts.append(f"LINKS TO OTHER FOLDERS: {', '.join(links)}")
     if not can_write:
         parts.append("the service account has no write access")
     return "; ".join(parts) or "restricted to SYSTEM, Administrators and the service (OK)"
@@ -362,6 +466,11 @@ def _status_dir_report(path: Path, svc_sid: str) -> str:
     readers -= {winacl.SID_SYSTEM, winacl.SID_ADMINISTRATORS, svc_sid}
     if writers:
         return "WRITABLE BY OTHERS: " + "; ".join(writers)
+    owned, example = foreign_owners(path, {winacl.SID_SYSTEM, winacl.SID_ADMINISTRATORS, svc_sid,
+                                           winacl.service_sid(ARCHIVE_SERVICE_NAME)}, skip_dirs=(REQUESTS_SUBDIR,))
+    if owned:
+        return (f"OWNED BY ANOTHER ACCOUNT: {owned} file(s) or folder(s), e.g. {example}; that account can give "
+                "itself access again (run Install / repair service)")
     return f"OK (read access for {len(readers)} other principal(s): {', '.join(sorted(readers)) or 'none'})"
 
 
@@ -663,7 +772,8 @@ def setup_archive_logging(log_dir: Path, level: str) -> None:
 
 
 def run_archive_in_host(host: object, config: str, worker_factory: Callable | None = None,
-                        event_log: Callable[[str], object] = _default_event_log) -> int:
+                        event_log: Callable[[str], object] = _default_event_log,
+                        code_check: Callable[[object, str], list[str]] | None = None) -> int:
     """Body of ServiceMain for the ``SentinelArchive`` service (integration of design/archive-drive
     with this host): load configuration, log to file only, run the archive worker until the SCM
     stops it. A configuration error exits 2 (the SCM restarts it, each attempt visible in the
@@ -690,6 +800,21 @@ def run_archive_in_host(host: object, config: str, worker_factory: Callable | No
         setup_archive_logging(cfg.log_path, cfg.service.log_level)
     except OSError as exc:
         event_log(f"Sentinel archive cannot start: the log folder {cfg.log_path} cannot be used: {exc}")
+        return EXIT_CONFIG
+    # Hardening 2026-12-11 (review 2026-11-12 #172, still open on 2026-12-10): the archive service runs the same
+    # program files as the recorder, with write access to the recording log; it refuses the same way.
+    try:
+        unsafe = (code_check or _running_code_problems)(cfg, config)
+    except Exception as exc:  # noqa: BLE001 - a broken check must not silently pass
+        unsafe = [f"the program-file permission check failed: {exc}"]
+    if unsafe:
+        import logging
+
+        for p in unsafe:
+            logging.getLogger("sentinel.winsvc").critical(
+                "archive copy refusing to start: code could be changed by a non-administrator: %s", p)
+        event_log("Sentinel archive cannot start: program files can be changed by non-administrators "
+                  f"(see {ARCHIVE_LOG_NAME})")
         return EXIT_CONFIG
     if worker_factory is None:
         from ..archive.worker import ArchiveWorker as worker_factory  # noqa: N813

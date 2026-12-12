@@ -80,7 +80,8 @@ def test_install_plan_exact_commands() -> None:
             "*S-1-5-18:F", "*S-1-5-32-544:F", f"*{SVC_SID}:R", "/Q") in argvs
     assert argvs[-1] == ("sc.exe", "start", "SentinelRecorder")
     actions = [s.action for s in steps if s.action]
-    assert [a for a in actions if a != "remove_account_aces"] == ["set_preshutdown_timeout", "make_dirs"]
+    assert [a for a in actions if a not in ("remove_account_aces", "refuse_links", "check_owners")] == ["set_preshutdown_timeout",
+                                                                                         "make_dirs"]
     # Review 2026-11-12: what first-run setup left (its account's Full Control, ownership) is removed.
     drops = [s.params for s in steps if s.action == "remove_account_aces"]
     assert {"paths": [r"C:\ProgramData\Sentinel\config"], "accounts": "all_but",
@@ -404,7 +405,10 @@ def test_the_archive_service_logs_to_its_own_file(tmp_path: Path) -> None:
     from conftest import base_config_dict
     from gui_support import write_toml
 
-    from sentinel.winsvc.__main__ import run_archive_in_host
+    from sentinel.winsvc.__main__ import run_archive_in_host as _run_archive
+
+    def run_archive_in_host(*a, **k):  # noqa: ANN002, ANN003, ANN202 - program files of a test checkout
+        return _run_archive(*a, **{"code_check": lambda *_a: [], **k})
 
     class Host:
         def on_stop(self, cb) -> None:  # noqa: ANN001

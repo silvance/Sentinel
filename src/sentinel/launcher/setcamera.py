@@ -72,7 +72,8 @@ def current_address(cfg: AppConfig) -> tuple[str, str, int]:
     if cfg.camera.pending or not cfg.camera.url.startswith("rtsp"):
         return "", "", 554
     parts = urlsplit(cfg.camera.url)
-    return parts.hostname or "", parts.path.lstrip("/") + (f"?{parts.query}" if parts.query else ""), parts.port or 554
+    return (parts.hostname or "", parts.path.lstrip("/") + (f"?{parts.query}" if parts.query else ""),
+            parts.port or (322 if parts.scheme == "rtsps" else 554))
 
 
 # ---------------------------------------------------------------------- camera test
@@ -184,7 +185,10 @@ def set_camera(cfg_path: Path, ask: Callable[[str], str] = input, ask_secret: Ca
         out("\nCancelled; nothing was changed.")
         return EXIT_CONFIG
     host, path = check_host(host), check_stream_path(path)
-    url = f"rtsp://{f'[{host}]' if ':' in host else host}:{port}/{path}"
+    # Hardening 2026-12-11 (known since review 2026-11-12): a camera set up with encrypted RTSP (rtsps) stays
+    # encrypted; it used to be rewritten as plain rtsp.
+    scheme = "rtsps" if not cfg.camera.pending and urlsplit(cfg.camera.url).scheme == "rtsps" else "rtsp"
+    url = f"{scheme}://{f'[{host}]' if ':' in host else host}:{port}/{path}"
     creds = Credentials(user, pw) if user else None
 
     if test:
@@ -209,14 +213,22 @@ def set_camera(cfg_path: Path, ask: Callable[[str], str] = input, ask_secret: Ca
         out(f"The new camera settings do not form a valid configuration: {exc}\nNothing was changed.")
         return EXIT_CONFIG
 
+    # Hardening 2026-12-11 (review 2026-12-10): the configuration first, then the camera sign-in. The sign-in used to
+    # be replaced first, so a configuration that could not be written left the new sign-in with the old address
+    # while saying "not changed". A sign-in that cannot be written now puts the old configuration back; the old
+    # sign-in file is only ever replaced whole (it is written under another name and renamed).
+    backup = cfg_path.with_name(f"{cfg_path.name}.{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(clock()))}.bak")
     try:
-        if cred_path is not None:
-            write_credentials(cred_path, user, pw, service_installed)
-        backup = cfg_path.with_name(f"{cfg_path.name}.{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(clock()))}.bak")
         tmp = cfg_path.with_name(cfg_path.name + ".partial")
         tmp.write_text(new_text, encoding="utf-8")
         cfg_path.replace(backup)
         tmp.replace(cfg_path)
+        if cred_path is not None:
+            try:
+                write_credentials(cred_path, user, pw, service_installed)
+            except SetCameraError:
+                backup.replace(cfg_path)
+                raise
     except SetCameraError as exc:
         out(f"{exc}\nThe configuration was not changed.")
         return EXIT_CONFIG
