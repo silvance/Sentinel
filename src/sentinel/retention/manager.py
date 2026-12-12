@@ -13,7 +13,10 @@ Rule (all must hold for a segment to be removed from this computer):
   count) — and of its per-frame sidecar, if it has one — and with ``require_removed_drive`` (default)
   only copies on archive drives that have physically left the machine count (their last presence
   session is closed: evidence has left the building). A drive whose presence is unknown counts as
-  still present (fail-safe);
+  still present (fail-safe). Hardening 2026-12-11: the archive copier closes a session only after
+  several scans over several minutes without the drive, and each pass that would remove something
+  first looks for the drives itself (:meth:`RetentionManager.drives_relied_on`): a drive found
+  connected is not relied on, and when that look cannot tell, nothing is removed in that pass;
 * oldest first (ledger insertion order); ineligible segments are skipped, never forced.
 
 Every removal: (1) one transaction re-checks the archive record, writes a ``retention_deletions`` row
@@ -64,6 +67,15 @@ def default_floor_bytes(cfg: AppConfig, total_bytes: int | None) -> int:
     return max(lowest, min(DEFAULT_FLOOR_BYTES, int(total_bytes * DEFAULT_FLOOR_SHARE)))
 
 
+def _scan_archive_drives(cfg: AppConfig) -> Any:
+    """The archive drives connected now, looked for exactly as the archive copier looks for them."""
+    from ..archive.locator import VolumeScanLocator
+
+    a = cfg.archive
+    return VolumeScanLocator([a.drive_path] if a.drive_path else [], require_role=a.require_drive_marker,
+                             roots=None if a.scan_volumes else (lambda: [])).scan()
+
+
 def floor_bytes_for(cfg: AppConfig, total_bytes: int | None) -> int:
     """Free space below which archived recordings are removed: the configured level, else the default."""
     if cfg.retention.floor_free_gb >= 0:
@@ -104,10 +116,14 @@ class RetentionReport:
 
 class RetentionManager:
     def __init__(self, cfg: AppConfig, ledger: Ledger, *, disk_usage: Callable[[Path], DiskUsage] | None = None,
-                 now: Callable[[], float] = time.time, interval_s: float = 60.0) -> None:
+                 now: Callable[[], float] = time.time, interval_s: float = 60.0,
+                 scan_drives: Callable[[], Any] | None = None) -> None:
         import shutil
 
         self.cfg = cfg
+        # Hardening 2026-12-11: the archive drives connected now, found by their marker as the copier finds them
+        # (sentinel.archive.locator). A drive found here is never relied on, whatever its sessions say.
+        self._scan_drives = scan_drives or (lambda: _scan_archive_drives(cfg))
         self.rcfg = cfg.retention
         self.ledger = ledger
         self.spool = cfg.spool_path
@@ -171,7 +187,7 @@ class RetentionManager:
         space at the start level by removing archived recordings has far more room than its free space."""
         if not self.rcfg.enabled:                  # the rule's first condition: nothing may be removed at all
             return 0
-        eligible_drives = self.removed_drives() if self.rcfg.require_removed_drive else None
+        eligible_drives = self.drives_relied_on() if self.rcfg.require_removed_drive else None
         now = self.now()
         reader = _Reader(self.ledger)
         total, last_rowid = 0, 0
@@ -202,6 +218,32 @@ class RetentionManager:
         rows = self.ledger.query("SELECT drive_id FROM archive_drive_sessions GROUP BY drive_id "
                                  "HAVING SUM(CASE WHEN gone_utc IS NULL THEN 1 ELSE 0 END)=0")
         return {r["drive_id"] for r in rows}
+
+    def drives_relied_on(self) -> set[str]:
+        """The drives whose copies count under ``require_removed_drive``: gone by their presence sessions (the
+        archive copier closes one only after several scans over several minutes without the drive), AND not
+        found connected by a look at the drives made now (hardening 2026-12-11, review 2026-12-10: one scan that
+        missed a full drive in the dock was enough for its recordings to be deleted here). When that look cannot
+        tell (the volume list or a Sentinel drive cannot be read), no drive is relied on: nothing is removed."""
+        gone = self.removed_drives()
+        if not gone:
+            return gone
+        try:
+            scan = self._scan_drives()
+        except Exception as exc:  # noqa: BLE001 - presence unknown: rely on nothing
+            log.warning("retention: could not look for archive drives (%s); nothing is removed", exc)
+            return set()
+        if scan.uncertain or scan.unusable:
+            log.info("retention: archive drive presence cannot be confirmed (%s); nothing is removed",
+                     scan.uncertain or "; ".join(r for _root, r in scan.unusable)[:200])
+            return set()
+        here = set()
+        for t in scan.candidates:
+            try:
+                here.add(t.drive_key)
+            except Exception:  # noqa: BLE001 - an unidentifiable drive: cannot be told apart, rely on nothing
+                return set()
+        return gone - here
 
     def _copies(self, c: Any, segment_id: str, kind: str, eligible: set[str] | None) -> list[dict[str, Any]]:
         # A TRANSFERRED copy (0.3.9) is on the office drive an administrator recorded when the archive
@@ -252,7 +294,7 @@ class RetentionManager:
             self._refresh_reclaimable()
             self.last = rep
             return rep
-        eligible_drives = self.removed_drives() if self.rcfg.require_removed_drive else None
+        eligible_drives = self.drives_relied_on() if self.rcfg.require_removed_drive else None
         now = self.now()
         last_rowid = 0
         while free < self.target_bytes and rep.deleted < self.rcfg.max_deletions_per_pass:

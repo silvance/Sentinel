@@ -132,9 +132,20 @@ class ArchiveIO(TargetIO):
         return expected
 
     def append_line(self, path: Path, line: str) -> None:
+        """Append one line and flush it. A file whose last line was cut off (an unclean unplug) gets a newline
+        first, so the new line is never glued onto the torn one (hardening 2026-12-11)."""
         self.makedirs(path.parent)
+        torn = False
+        try:
+            with open(path, "rb") as fh:
+                fh.seek(0, os.SEEK_END)
+                if fh.tell() > 0:
+                    fh.seek(-1, os.SEEK_END)
+                    torn = fh.read(1) != b"\n"
+        except FileNotFoundError:
+            pass
         with open(path, "ab") as fh:
-            self._write(fh, line.encode("utf-8"))
+            self._write(fh, (b"\n" if torn else b"") + line.encode("utf-8"))
             fh.flush()
             os.fsync(fh.fileno())
 

@@ -169,6 +169,22 @@ class FakeEjector:
         return RemovalResult(True, "SAFE TO REMOVE", "fake ejector (test)")
 
 
+def let_time_pass(worker: Any, seconds: float) -> None:
+    """Make ``seconds`` pass on the archive copier's monotonic clock."""
+    base = worker.mono
+    worker.mono = lambda: base() + seconds
+
+
+def taken_out(worker: Any) -> None:
+    """The drive(s) the locator no longer reports are really gone: scans over several minutes without them, so
+    their presence sessions close (hardening 2026-12-11: one or two scans are no longer enough)."""
+    from sentinel.archive.worker import SESSION_GONE_S, SESSION_GONE_SCANS
+
+    for _ in range(SESSION_GONE_SCANS + 2):     # + 2: the drive waiting to be taken out is cleared after two
+        worker.step()
+        let_time_pass(worker, SESSION_GONE_S / 2 + 1)
+
+
 def drain(worker: Any, max_steps: int = 500) -> list[str]:
     out = []
     for _ in range(max_steps):

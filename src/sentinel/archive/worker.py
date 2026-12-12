@@ -106,6 +106,12 @@ HEARTBEAT_S = 10.0               # status heartbeat while one file is copied or 
 OPERATOR_REQUESTS = "requests"   # sub-folder of [storage] status_dir writable by operators (the window)
 OPERATOR_REQUEST_MAX_BYTES = 1024
 UNCERTAIN_MISSES = 10            # scans to wait for the attached drive while the volume list is unreadable
+# Hardening 2026-12-11 (review 2026-12-10): a drive's presence session (what the retention rule relies on: "has
+# this drive left the computer?") closes only when the drive was missing from this many scans in a row AND the
+# first of them is at least this long ago. One scan that missed a drive in the dock (volume not ready for a
+# moment) used to close it at once, and retention then deleted recordings whose only copy was on that drive.
+SESSION_GONE_SCANS = 3
+SESSION_GONE_S = 300.0
 PROBE = ".sentinel_archive_probe" + PARTIAL
 SOURCE_RETRY_S = 3600.0          # retry a local recording that could not be read after this long
 REVIEW_LAYOUT = ("README_FIRST.txt", "Recordings", "Manifests", "Originals")
@@ -220,6 +226,7 @@ class ArchiveWorker:
         self._swap_result: tuple[bool, str] | None = None
         self._last_swapped: str | None = None       # drive last prepared for removal (session gone_how)
         self._att_missed = 0                        # consecutive scans that did not see the attached drive
+        self._unseen: dict[str, tuple[int, float]] = {}   # drive with an open session -> (scans missed, first miss)
         self._last_control_poll = float("-inf")
         self._last_heartbeat = float("-inf")
         self._thread: threading.Thread | None = None
@@ -319,6 +326,13 @@ class ArchiveWorker:
                                     min(60.0, self.acfg.poll_interval_s * (2 ** min(self.errors, 4))))
                     self._wake.clear()
         finally:
+            # Hardening 2026-12-11 (review 2026-12-10): the index lagged the drive by up to an hour of copies when
+            # copying stopped, and a drive then taken out with Safely remove failed the office check (NOT LISTED).
+            try:
+                if self.att is not None and (self.att.copies_since_index or self.att.stale_index):
+                    self._write_index("stop")
+            except Exception:  # noqa: BLE001 - the journal still lists every copy; stopping must go on
+                log.exception("could not write the archive index on stopping")
             try:
                 self._set(ST_STOPPED, "Archive copying stopped.")
                 self._publish(force=True)
@@ -377,7 +391,10 @@ class ArchiveWorker:
                 swapped_present = True     # a drive is present but unreadable: it may be the swapped one
             else:
                 self._swapped_absent_polls += 1
-                if self._swapped_absent_polls >= 2:     # gone for two scans in a row: really removed
+                # Gone for two scans in a row: really removed. Hardening 2026-12-11 (review 2026-11-12, low): while
+                # the volume list cannot be read, absence is not proven; wait as long as for the drive in use.
+                # Return to service relies on this to refuse a drive prepared for removal but never taken out.
+                if self._swapped_absent_polls >= (UNCERTAIN_MISSES if scan.uncertain else 2):
                     self._set_swapped(None)
                 else:
                     swapped_present = True
@@ -447,11 +464,25 @@ class ArchiveWorker:
             present.add(self._swapped_drive)
         if self.att is not None:            # attached drive missed by one scan: not yet proven removed
             present.add(self.att.drive_id)
+        keep_open = bool(scan.unusable) or bool(scan.uncertain)
+        # Hardening 2026-12-11: any drive with an open session (in use, standing by, full, waiting to be taken out
+        # or back from the office) counts as gone only after SESSION_GONE_SCANS scans without it, spanning at
+        # least SESSION_GONE_S. A scan that cannot prove absence (unreadable volume list or drive) is not counted.
+        now = self.mono()
+        open_ids = self.al.open_session_drives()
+        self._unseen = {d: v for d, v in self._unseen.items() if d in open_ids and d not in present}
+        for d in sorted(open_ids - present):
+            if not keep_open:
+                n, first = self._unseen.get(d, (0, now))
+                self._unseen[d] = (n + 1, first)
+            n, first = self._unseen.get(d, (0, now))
+            if n < SESSION_GONE_SCANS or now - first < SESSION_GONE_S:
+                present.add(d)
         # (review 2026-11-10) the swapped drive is cleared from _swapped_drive on the scan that proves its
         # removal, before this runs: pass the drive last prepared for removal so that a proper swap is
-        # recorded as 'swapped', not 'removed'.
-        self.al.sync_sessions(present, keep_open=bool(scan.unusable) or bool(scan.uncertain),
-                              swapped=self._swapped_drive or self._last_swapped)
+        # recorded as 'swapped', not 'removed'. Drives taken out with Swap stay on the awaiting-return list.
+        swapped = {d for d in (self._swapped_drive, self._last_swapped) if d} | set(self._awaiting)
+        self.al.sync_sessions(present, keep_open=keep_open, swapped=swapped)
 
     def _step(self) -> str:
         self._open()
@@ -966,15 +997,61 @@ class ArchiveWorker:
             return False, (f"{len(bad)} recording(s) recorded on {label} are missing or changed, so it was not "
                            "returned to service. Nothing was deleted. Contact technical support."), {"missing": len(bad)}
         total = sum(int(c["size_bytes"]) for c in copies)
+        carried = self._carried_for_return(drive_id, root)
         detail = {**fields, "checked": True, "label": target.label, "request_id": req.get("request_id"),
-                  "files": len(copies), "bytes": total}
-        changed = self.al.record_transfer(drive_id, [int(c["copy_id"]) for c in copies], detail) if copies else 0
+                  "files": len(copies), "bytes": total, "carried_forward": carried}
+        changed = (self.al.record_transfer(drive_id, [int(c["copy_id"]) for c in copies], detail)
+                   if copies or carried else 0)
         deleted, failed = self._finish_return(drive_id, target, None)
         gb = total / 1e9
         msg = (f"{label} was returned to service: {changed} file(s) ({gb:.1f} GB) recorded as moved to "
                f"{fields['destination']} and deleted from the drive.")
+        if carried:
+            msg += (f" {len(carried)} file(s) an earlier Sentinel installation had put on the drive, listed in what "
+                    "the office checked, were recorded and deleted too.")
         return True, msg + self._not_deleted_text(failed), {"files": changed, "bytes": total,
+                                                           "carried_forward": len(carried),
                                                            "not_deleted": len(failed)}
+
+    def _carried_for_return(self, drive_id: str, root: Path) -> list[dict[str, Any]]:
+        """Hardening 2026-12-11 (review 2026-12-10): files an earlier recording log put on the drive (a reinstalled
+        laptop) are listed in the index as ``carried_forward`` and checked by the office with the rest. Return used
+        to leave them on the drive, and once the index was deleted nothing listed them: every later office check
+        said NOT LISTED. They go with the rest, on the word of the index this ledger wrote and recorded (its
+        SHA-256 must equal the last index generation recorded for the drive); an index changed since then is not
+        believed and nothing of the earlier log is deleted. Returns the entries (path, SHA-256, size, the log that
+        verified them) for the return event, written before anything is deleted."""
+        assert self.al is not None
+        latest = self.al.latest_index(drive_id)
+        try:
+            data = self._read_drive_file(root / self.index_names["json"])
+        except OSError:
+            data = None
+        if data is None:
+            return []
+        try:
+            doc = json.loads(data)
+        except ValueError:
+            doc = None
+        listed = doc.get("carried_forward") if isinstance(doc, dict) else None
+        if not listed or not isinstance(listed, list):
+            return []
+        if latest is None or hashlib.sha256(data).hexdigest() != latest["json_sha256"]:
+            self._event("warning", "archive_return_index_changed", "The archive drive's index is not the one "
+                        "Sentinel last wrote to it; files of an earlier installation on it are not deleted",
+                        {"drive_id": drive_id, "generation": latest["generation"] if latest is not None else None})
+            return []
+        out = []
+        for e in listed:
+            if not isinstance(e, dict) or not _safe_drive_rel(self.camera_id, e.get("path")):
+                continue
+            try:
+                size = int(e.get("size_bytes"))
+            except (TypeError, ValueError):
+                continue
+            out.append({"path": e["path"], "sha256": str(e.get("sha256") or ""), "size_bytes": size,
+                        "segment_id": e.get("segment_id"), "ledger_instance": e.get("ledger_instance")})
+        return out
 
     @staticmethod
     def _not_deleted_text(failed: list[str]) -> str:
@@ -1023,16 +1100,21 @@ class ArchiveWorker:
         assert self.al is not None
         verified = {c["path"] for c in self.al.copies_on(drive_id)}
         out = []
-        for r in self.al.transferred_on(drive_id):
+        # Hardening 2026-12-11: and the files of an earlier recording log that a return recorded as copied by the
+        # office (see _carried_for_return).
+        todo = [(r["path"], r["size_bytes"]) for r in self.al.transferred_on(drive_id)]
+        todo += [(e["path"], e["size_bytes"]) for e in self.al.returned_carried(drive_id)
+                 if _safe_drive_rel(self.camera_id, e["path"])]
+        for path, size in todo:
             self._heartbeat()
-            if r["path"] in verified:
+            if path in verified or path in out:
                 continue
             try:
-                st = os.lstat(root / r["path"])
+                st = os.lstat(root / path)
             except OSError:
                 continue
-            if stat.S_ISREG(st.st_mode) and st.st_size == r["size_bytes"]:
-                out.append(r["path"])
+            if stat.S_ISREG(st.st_mode) and st.st_size == size:
+                out.append(path)
         return out
 
     def _finish_interrupted_returns(self, scan: DriveScan) -> None:
@@ -2058,6 +2140,66 @@ class ArchiveWorker:
             self.al.event(severity, code, message, detail)  # type: ignore[union-attr]
         except Exception:
             log.exception("could not record archive event %s", code)
+
+
+def refresh_index_for_removal(cfg: AppConfig, drive_uuid: str, roots: list[str], *,
+                              locator: DriveLocator | None = None, allow_same_volume: bool = False) -> tuple[bool, str]:
+    """Bring an archive drive's index up to date before Drives › Safely remove takes it out while archive copying
+    is stopped (hardening 2026-12-11, review 2026-12-10: the index could lag the drive by an hour of copies, so
+    the office check said NOT LISTED for a drive recorded as taken out for the office).
+
+    Done exactly as the copier does when a drive is attached (reconcile, then the index written and read back),
+    and only while holding the copier's own lock: if the copier is running after all, nothing is written here.
+    Nothing is copied. The copier's status file is not touched. Returns (done, reason when not done)."""
+    import tempfile
+
+    try:
+        lock = get_platform().acquire_instance_lock(cfg.data_path / "archive.lock")
+    except InstanceLockError:
+        return False, "archive copying is running"
+    except OSError as exc:
+        return False, f"no access to Sentinel's records ({type(exc).__name__})"
+    try:
+        loc = locator or VolumeScanLocator(roots, require_role=cfg.archive.require_drive_marker, roots=lambda: [])
+        target = next((t for t in loc.scan().candidates if t.identity.get("drive_uuid") == drive_uuid), None)
+        if target is None:
+            return False, "the drive could not be read"
+        with tempfile.TemporaryDirectory(prefix="sentinel-index-") as tmp:
+            w = ArchiveWorker(cfg, locator=loc, status_path=Path(tmp) / STATUS_FILE, lower_own_priority=False,
+                              allow_same_volume=allow_same_volume)
+            try:
+                w._open()
+                key = target.drive_key
+                if key == w._swapped_drive or key in w._awaiting:
+                    return True, ""          # nothing was written to it since its swap: its index is the swap's
+                if not w._attach(target) or w.att is None or w.att.stale_index:
+                    return False, w.unusable_reason or "the index could not be written"
+                w._event("info", "archive_index_for_removal", "Archive drive index brought up to date before it "
+                         "was taken out with Safely remove (archive copying was stopped)",
+                         {"drive_id": key, "copies": len(w.al.copies_on(key)) if w.al else None})
+                w.remover.flush(target)
+                return True, ""
+            finally:
+                if w.ledger is not None:
+                    w.ledger.close()
+    except Exception as exc:  # noqa: BLE001 - the removal goes on; the person is told
+        log.exception("could not bring the archive index up to date before removal")
+        return False, f"{type(exc).__name__}: {exc}"
+    finally:
+        lock.close()
+
+
+def _safe_drive_rel(camera_id: str, path: Any) -> bool:
+    """A recording or per-frame list of this camera on the drive, as a plain relative path (``/``): the only
+    kind of path read from a drive's index that may ever be deleted."""
+    if not isinstance(path, str) or not path or "\\" in path or ":" in path or path.startswith("/"):
+        return False
+    parts = path.split("/")
+    if any(p in ("", ".", "..") for p in parts) or len(parts) < 4:
+        return False
+    if parts[0] != layout.ROOT or parts[1] != layout.safe(camera_id):
+        return False
+    return path.endswith(".ts") or path.endswith(layout.FRAMEHASH_SUFFIX)
 
 
 def operator_request_dir(cfg: AppConfig) -> Path:

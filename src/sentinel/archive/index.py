@@ -33,6 +33,7 @@ import csv
 import io
 import json
 import posixpath
+import re
 from collections.abc import Mapping
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -349,14 +350,29 @@ def journal_line(verified_utc: str, camera_id: str, segment_id: str, kind: str, 
     return f"{verified_utc},{camera_id},{segment_id},{kind},{sha256},{size},{path}\n"
 
 
+_UTC_AT_END = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
+
+
 def parse_journal(data: bytes) -> list[dict[str, str]]:
-    """Complete lines only (a torn last line without a newline is ignored)."""
+    """Complete lines only (a torn last line without a newline is ignored).
+
+    Hardening 2026-12-11 (review 2026-12-10): until then a line appended after an unclean unplug was glued
+    onto the torn line (no newline between them), and both were skipped. Such a line is read from its end: the
+    last six fields and the time at the end of the field before them. The torn part itself is never used."""
     text = data.decode("utf-8", "replace")
     lines = text.split("\n")
     out = []
+    n = len(JOURNAL_FIELDS)
     for ln in lines[1:-1]:   # skip header; the element after the last "\n" is incomplete or empty
         parts = ln.split(",")
-        if len(parts) != len(JOURNAL_FIELDS) or len(parts[4]) != 64:
+        if len(parts) < n:
             continue
-        out.append(dict(zip(JOURNAL_FIELDS, parts)))
+        head = ",".join(parts[:-(n - 1)])
+        m = _UTC_AT_END.search(head)
+        if m is None:
+            continue
+        rec = dict(zip(JOURNAL_FIELDS, [m.group(0), *parts[-(n - 1):]]))
+        if len(rec["sha256"]) != 64 or not rec["size_bytes"].isdigit():
+            continue
+        out.append(rec)
     return out

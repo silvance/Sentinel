@@ -365,7 +365,37 @@ class ArchiveLedger:
         return changed
 
     @retry_locked
-    def sync_sessions(self, present: set[str], keep_open: bool, swapped: str | None = None) -> None:
+    def returned_carried(self, drive_id: str) -> list[dict[str, Any]]:
+        """Files of an earlier recording log that returns to service of this drive recorded as copied by the office
+        (``carried_forward`` in the ``archive_drive_returned`` events; hardening 2026-12-11). A return deletes
+        them with this log's TRANSFERRED copies."""
+        out: list[dict[str, Any]] = []
+        for r in self.ledger.query("SELECT detail FROM events WHERE code='archive_drive_returned' "
+                                   "AND json_extract(detail, '$.drive_id')=? ORDER BY event_id", (drive_id,)):
+            try:
+                detail = json.loads(r["detail"] or "{}")
+            except ValueError:
+                continue
+            for e in (detail.get("carried_forward") or []) if isinstance(detail, dict) else []:
+                if isinstance(e, dict) and isinstance(e.get("path"), str) and isinstance(e.get("size_bytes"), int):
+                    out.append(e)
+        return out
+
+    @retry_locked
+    def latest_index(self, drive_id: str) -> sqlite3.Row | None:
+        """The last index generation written to the drive (its JSON's SHA-256 is recorded)."""
+        rows = self.ledger.query("SELECT * FROM archive_indexes WHERE drive_id=? ORDER BY generation DESC LIMIT 1",
+                                 (drive_id,))
+        return rows[0] if rows else None
+
+    @retry_locked
+    def open_session_drives(self) -> set[str]:
+        """Drives whose presence session is open (inserted, or not yet proven gone)."""
+        return {r["drive_id"] for r in self.ledger.query(
+            "SELECT DISTINCT drive_id FROM archive_drive_sessions WHERE gone_utc IS NULL")}
+
+    @retry_locked
+    def sync_sessions(self, present: set[str], keep_open: bool, swapped: str | set[str] | None = None) -> None:
         """Presence sessions of archive drives (used by the retention rule: "has this drive left the
         machine?"). Opens a session for each present drive known to the ledger; closes the open sessions
         of drives no longer present — unless ``keep_open`` (some drive is present but unreadable, so
@@ -381,6 +411,7 @@ class ArchiveLedger:
         if not to_open and not to_close:
             return
         now = iso_utc(time.time())
+        was_swapped = {swapped} if isinstance(swapped, str) else set(swapped or ())
         with normal_priority(), self.ledger.tx() as c:
             for d in to_open:
                 cur = c.execute("INSERT INTO archive_drive_sessions(drive_id, seen_utc) VALUES (?,?)", (d, now))
@@ -388,7 +419,7 @@ class ArchiveLedger:
             for d, sid in to_close:
                 with self.ledger.chained(c, "archive_drive_sessions", [sid]):
                     c.execute("UPDATE archive_drive_sessions SET gone_utc=?, gone_how=? WHERE session_id=?",
-                              (now, "swapped" if d == swapped else "removed", sid))
+                              (now, "swapped" if d in was_swapped else "removed", sid))
 
     @retry_locked
     def recording_rate(self, window_s: float = 86400.0) -> float | None:

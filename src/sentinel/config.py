@@ -113,6 +113,9 @@ class ServiceConfig:
     poll_interval_s: float = 0.5
     log_level: str = "INFO"
     audit_interval_s: float = 600.0           # rolling re-verification of sealed segments
+    # Hardening 2026-12-11: every stored original is re-hashed once in this period; each audit (every
+    # audit_interval_s) reads that share of the stored bytes, not a fixed 12 files (review 2026-12-10).
+    audit_period_hours: float = 24.0
     janitor_interval_s: float = 60.0          # retry stuck segments, checkpoint ledger, tidy run dirs
     chain_anchor_interval_s: float = 900.0    # copy the recording-log chain head to chain_heads.log
     chain_verify_interval_s: float = 3600.0   # full recording-log chain verification (integrity worker)
@@ -348,7 +351,8 @@ def _validate_rest(cfg: AppConfig) -> None:
     if sto.status_dir:
         _validate_status_dir(sto)
     if any(v <= 0 for v in (cfg.service.poll_interval_s, cfg.service.status_interval_s,
-                            cfg.service.audit_interval_s, cfg.service.janitor_interval_s,
+                            cfg.service.audit_interval_s, cfg.service.audit_period_hours,
+                            cfg.service.janitor_interval_s,
                             cfg.service.chain_anchor_interval_s, cfg.service.chain_verify_interval_s,
                             cfg.service.clock_observation_interval_s)):
         raise ConfigError("[service] intervals must be positive")
