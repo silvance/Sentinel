@@ -8,6 +8,9 @@ What is stored. The video is copied unchanged, as always. The sound is, by defau
 as an unlabelled data stream that nothing reads back as sound (measured with the bundled FFmpeg
 2026-11-18: ``pcm_alaw`` copied into ``.ts`` comes back as ``bin_data``). ``audio_format = "copy"`` keeps
 the camera's own sound stream, for cameras that send AAC; the check below says when that did not work.
+Native sound (2026-12-11, branch feature/native-audio): whatever the camera sends is ALSO kept unchanged, in
+Matroska files beside the video files (recorder/native_audio.py); the sound in the video files is then a
+listening copy.
 
 Sound never costs the video (:class:`AudioGuard`). A camera that announces a sound stream but sends none
 keeps FFmpeg waiting for it, and nothing is written. Two recording attempts in a row that got nothing

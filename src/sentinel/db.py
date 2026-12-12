@@ -335,7 +335,7 @@ CREATE INDEX IF NOT EXISTS ix_archive_sessions_open ON archive_drive_sessions(dr
 """
 
 # ---------------------------------------------------------------------------------------------
-# Native camera sound (native sound, 2026-12-11, docs/branches/audio-recording.md): the camera's own sound stream, copied unchanged
+# Native camera sound (2026-12-11, docs/branches/audio-recording.md): the camera's own sound stream, copied unchanged
 # into Matroska files beside the video files (aud_NNNNNN.mka in the run's folder). One row per file, inserted
 # only once the file is sealed (validated, SHA-256, read-only), with its chain entry (chain format 2) in the same
 # transaction; nothing about it changes afterwards except local_deleted_utc (retention, with its video file).
@@ -893,7 +893,7 @@ class Ledger:
                 self._event_in(c, e)
             return closed
 
-    # ------------------------------------------------------------------ native sound files (native sound, 2026-12-11)
+    # ------------------------------------------------------------------ native sound files (2026-12-11)
     def seal_audio(self, cols: dict[str, Any], events: list[EventSpec]) -> str:
         """Insert a sealed native sound file and its chain entry (chain format 2), with its events, in ONE
         transaction. Returns the new audio_id. A file already recorded (same rel_path) is left alone and its

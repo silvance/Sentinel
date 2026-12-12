@@ -52,7 +52,7 @@ class Backlog:
     bytes: int
     oldest_start_utc: str | None
     sidecars: int               # per-frame lists available locally but not yet archived
-    audio_files: int = 0        # native sound files (native sound, 2026-12-11) available locally but not yet archived
+    audio_files: int = 0        # native sound files (2026-12-11) available locally but not yet archived
 
 
 def ledger_instance(ledger: Ledger) -> str:
@@ -127,7 +127,7 @@ class ArchiveLedger:
 
     @retry_locked
     def audio_to_copy(self, segment_id: str, drive_id: str) -> list[sqlite3.Row]:
-        """The native sound files kept with ``segment_id`` that have no copy counting for ``drive_id`` (native sound, 2026-12-11)."""
+        """The native sound files kept with ``segment_id`` that have no copy counting for ``drive_id`` (2026-12-11)."""
         dc, dp = self._drive_clause(drive_id)
         return self.ledger.query(
             f"SELECT au.* FROM audio_files au WHERE au.segment_id=? AND au.sha256 IS NOT NULL AND "
@@ -279,7 +279,7 @@ class ArchiveLedger:
                 raise KeyError(segment_id)
             sealed = seg["framehash_sha256"] if kind == KIND_FRAMEHASH else seg["sha256"]
             if kind == KIND_AUDIO:
-                # a native sound file kept with this segment, sealed with exactly this SHA-256 (native sound, 2026-12-11)
+                # a native sound file kept with this segment, sealed with exactly this SHA-256 (2026-12-11)
                 au = c.execute("SELECT sha256 FROM audio_files WHERE segment_id=? AND sha256=? AND state IN "
                                "('FINALIZED','INTERRUPTED','CORRUPT')", (segment_id, sha256)).fetchone()
                 sealed = au["sha256"] if au is not None else None

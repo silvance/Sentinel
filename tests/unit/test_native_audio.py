@@ -1,4 +1,4 @@
-"""Native camera sound kept unchanged (native sound, 2026-12-11): the parts that need no camera.
+"""Native camera sound kept unchanged (2026-12-11): the parts that need no camera.
 
 * the G.711 ground truth the test cameras send (encoders against the reference points of ITU-T G.711);
 * Sentinel's own Matroska reader, on files built here byte by byte (finished, written live, cut off mid-block);
@@ -524,3 +524,29 @@ def test_native_sound_is_archived_listed_and_removed_with_its_video(tmp_path: Pa
         assert kinds.count("audio_updated") == 3 and kinds.count("audio_sealed") == 6
     finally:
         env.close()
+
+
+def test_the_native_output_is_left_out_for_a_camera_without_sound(tmp_path: Path,
+                                                                    monkeypatch: Any) -> None:
+    """FFmpeg will not start an output with nothing in it, which would stop the video too: the recorder asks the
+    camera once before its first run with sound."""
+    from types import SimpleNamespace
+
+    from sentinel.recorder import audio as audio_mod
+    from sentinel.recorder.supervisor import RecordingSupervisor
+
+    sup = RecordingSupervisor.__new__(RecordingSupervisor)
+    sup.cfg = make_config(tmp_path, camera={"include_audio": True})
+    sup.platform = SimpleNamespace(low_priority_popen_kwargs=lambda: {})
+    sup._input_url = "rtsp://192.0.2.5/s"
+    sup._native_ok, sup._native_probed = True, False
+    answers: list[Any] = [{"video": True, "codec": None}]
+    monkeypatch.setattr(audio_mod, "camera_streams", lambda *a, **k: answers[0])
+    sup._probe_native()
+    assert sup._native_probed and sup._native_ok is False
+    sup._native_ok, answers[0] = True, None                     # no answer: assumed to send sound
+    sup._probe_native()
+    assert sup._native_ok is True
+    sup._native_ok, answers[0] = True, {"video": True, "codec": "pcm_alaw"}
+    sup._probe_native()
+    assert sup._native_ok is True

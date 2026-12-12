@@ -198,7 +198,7 @@ class ManifestBuilder:
         return None
 
     def _sound_of(self, seg_id: str) -> list[dict[str, Any]]:
-        """The camera's own sound files exported with this recording (native sound, 2026-12-11)."""
+        """The camera's own sound files exported with this recording (2026-12-11)."""
         return [{"path": x["dest_rel_path"], "sha256": x["sha256"], "audio_id": (_jl(x["detail"]) or {}).get("audio_id")}
                 for x in self.items if x["segment_id"] == seg_id and x["kind"] == "audio"]
 
@@ -216,7 +216,7 @@ class ManifestBuilder:
             first = self.segments.get(sids[0]) if sids else None
             start = seg["start_utc"] if seg else d.get("start_utc")
             end = seg["end_utc"] if seg else d.get("end_utc")
-            if i["kind"] == "audio":                  # a native sound file: its own times (native sound, 2026-12-11)
+            if i["kind"] == "audio":                  # a native sound file: its own times (2026-12-11)
                 start, end = d.get("start_utc"), d.get("end_utc")
             content = None
             if i["kind"] == "mp4":
@@ -375,7 +375,7 @@ class ManifestBuilder:
             start = seg["start_utc"] if seg else d.get("start_utc")
             end = seg["end_utc"] if seg else d.get("end_utc")
             state, content = (seg["state"] if seg else ""), (seg["content_sha256"] if seg else "")
-            if i["kind"] == "audio":                  # a native sound file: its own times and state (native sound, 2026-12-11)
+            if i["kind"] == "audio":                  # a native sound file: its own times and state (2026-12-11)
                 start, end, state, content = d.get("start_utc"), d.get("end_utc"), d.get("state") or "", ""
             sids = [i["segment_id"]] if i["segment_id"] else (_jl(i["sources"]) or [])
             w.writerow([i["dest_rel_path"], i["kind"], i["sha256"], i["size_bytes"], ";".join(sids), start, end,

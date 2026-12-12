@@ -203,7 +203,7 @@ def previous_entries(index_json: bytes | None, journal: bytes | None) -> dict[st
 
 
 def _audio_entry(r: Any, tz: ZoneInfo) -> dict[str, Any]:
-    """A native sound file's copy (native sound, 2026-12-11), described by the sound file: its own times and state; ``segment_id``
+    """A native sound file's copy (2026-12-11), described by the sound file: its own times and state; ``segment_id``
     is the video file it goes with."""
     def g(k: str) -> Any:
         try:

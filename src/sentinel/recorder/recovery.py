@@ -40,7 +40,7 @@ class RecoveryReport:
     interrupted_submitted: int = 0
     gaps_submitted: int = 0
     growing_files: int = 0
-    audio_submitted: int = 0          # native sound files left unsealed (native sound, 2026-12-11)
+    audio_submitted: int = 0          # native sound files left unsealed (2026-12-11)
 
     def any_work(self) -> bool:
         return any(vars(self).values())
@@ -200,7 +200,7 @@ class Recovery:
             # Leave ended_utc NULL so _close_crashed_run handles it like any interrupted run.
 
     def _seal_native_audio(self, cam_dir: Path, rep: RecoveryReport) -> None:
-        """Native sound files (native sound, 2026-12-11) that a crash, a power loss or a stop before the finaliser drained left
+        """Native sound files (2026-12-11) that a crash, a power loss or a stop before the finaliser drained left
         unsealed: sealed now, like the video files (listed by FFmpeg: closed, with their listed times; otherwise
         interrupted). Only runs that have ended (all of them, before recording starts)."""
         try:

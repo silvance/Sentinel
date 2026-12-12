@@ -10,7 +10,7 @@
       README_ARCHIVE.txt                                   plain-language description (written once)
       <camera>/<YYYY-MM-DD>/<HHMMSS>Z_<HHMMSS>Z_<seg8>.ts   sealed originals, unchanged (FINALIZED / INTERRUPTED)
       <camera>/Fingerprints/<YYYY-MM-DD>/<same name>.framehash.txt     per-frame SHA-256 sidecar
-      <camera>/Sound/<YYYY-MM-DD>/<HHMMSS>Z_<HHMMSS>Z_<aud8>.mka        the camera's own sound, unchanged (native sound, 2026-12-11)
+      <camera>/Sound/<YYYY-MM-DD>/<HHMMSS>Z_<HHMMSS>Z_<aud8>.mka        the camera's own sound, unchanged (2026-12-11)
       <camera>/Quarantine/<YYYY-MM-DD>/...                 CORRUPT originals (kept for examination;
                                                            their sidecars in Quarantine/Fingerprints/)
       <camera>/INDEX/archive_index.json | archive_index.csv | gaps.csv | SHA256SUMS.txt   rolling index
@@ -70,7 +70,7 @@ def index_files(camera_id: str) -> dict[str, str]:
             "sums": f"{d}/SHA256SUMS.txt", "journal": f"{d}/verified_journal.csv"}
 QUARANTINE = "Quarantine"
 FINGERPRINTS = "Fingerprints"
-# The camera's own sound (native sound, 2026-12-11): beside the day folders like the fingerprints, so a day folder
+# The camera's own sound (2026-12-11): beside the day folders like the fingerprints, so a day folder
 # still shows only video. Named by the sound file's own UTC start and end and its audio_id; the index says which
 # video file each goes with.
 SOUND = "Sound"

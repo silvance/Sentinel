@@ -19,7 +19,7 @@ This command does that without the camera, the settings or the real recordings:
    * the time the camera was off is a gap with the right kind of reason, and no gap covers footage;
    * the times lie within the test;
    * the recording log verifies as INTACT;
-   * the camera's own sound (native sound, 2026-12-11) is kept beside the video: its files are sealed, hashed and read-only, and
+   * the camera's own sound (2026-12-11) is kept beside the video: its files are sealed, hashed and read-only, and
      their sound bytes, read with Sentinel's own Matroska reader, are exactly the bytes the test camera sent;
 4. tamper detection, on copies: a byte changed in a recording, a log entry changed, the end of the log
    removed, and a byte changed in a native sound file must each be reported.
@@ -508,7 +508,7 @@ def run_self_test(seconds: float = 60.0, ffmpeg: str | None = None, ffprobe: str
 
 
 def _native_sound_checks(cfg: Any, db: Path, sent: bytes, add: Any) -> list[dict[str, Any]]:
-    """The camera's own sound (native sound, 2026-12-11): sealed, hashed, read-only, and byte for byte what the test camera sent.
+    """The camera's own sound (2026-12-11): sealed, hashed, read-only, and byte for byte what the test camera sent.
     The test camera starts its sound from the first byte each time it is switched on, so each recording run's
     sound files, end to end, must be one unbroken stretch of the generated sound."""
     from .media import mka

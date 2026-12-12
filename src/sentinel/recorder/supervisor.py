@@ -131,7 +131,7 @@ class LiveState:
     audio_action: str = "off"                  # what the current (or last) run was started with: off | aac | copy
     audio_stored: dict | None = None           # the run's first file read back (None: not read yet)
     audio_suspended: bool = False              # sound given up for this service lifetime (N-002)
-    audio_native: bool = False                 # the current (or last) run also keeps the camera's own sound (native sound, 2026-12-11)
+    audio_native: bool = False                 # the current (or last) run also keeps the camera's own sound
 
 
 @dataclass
@@ -142,6 +142,12 @@ class RunOutcome:
 
 
 class RecordingSupervisor:
+    # Native sound state (set per instance in __init__; class defaults for supervisors built without it in tests)
+    _native_ok = True
+    _native_probed = False
+    _run_native = False
+    _native_retry_now = False
+
     def __init__(self, cfg: AppConfig, ledger: Ledger, platform: Platform, storage: StorageMonitor,
                  finalizer: Finalizer, input_url: str, stop_event: threading.Event,
                  clock: Clock | None = None, ffmpeg_version: str | None = None,
@@ -170,7 +176,7 @@ class RecordingSupervisor:
         self.audio_guard = audio_mod.AudioGuard(audio_mod.wanted_action(cfg))
         self._run_audio = "off"                  # what the run in progress was started with
         self._audio_reported: tuple | None = None   # last (action, stored codec) written to the recording log
-        # Native sound (native sound, 2026-12-11): FFmpeg refuses to start an output with nothing in it, so the second output (the
+        # Native sound (2026-12-11): FFmpeg refuses to start an output with nothing in it, so the second output (the
         # camera's own sound) is added only while the camera is known or believed to send sound: asked once before
         # the first run (one short connection, _probe_native). A run that FFmpeg could not start because of that
         # output is retried at once without it, and it comes back as soon as a recording is read back with sound

@@ -23,6 +23,8 @@ Settings › Camera › **Record the camera's sound with the video** (`[camera] 
   | no sound | video only | video only (the option changes nothing) |
 
   The converted sound is the recorded evidence item: there is no copy of the camera's original sound bytes.
+  (On the branch `feature/native-audio` the camera's own sound is kept as well: see "The camera's own sound kept
+  unchanged" at the end.)
 * Advanced › **Sound format** › *Keep the camera's own format* (`audio_format = "copy"`) for a camera that sends
   AAC. With any other format the check below reports that the recordings have no sound.
   The default is not written into the settings file, so 0.3.19 and earlier (which refuse a key they do not
@@ -193,8 +195,11 @@ bytes sent, and that a changed byte in a sound file is reported (25 checks; PASS
   timeline exactly, so to line them up use the files' own time stamps.
 * A leap of the camera's time labels (docs/03 4.2.1) is taken out of the listed times of sound files as for video
   files. A sound file cut off by a crash in the middle of such a leap gives a length that includes the leap.
-* FFmpeg's progress report (`out_time`) is the latest time written to any output; the native copy has no encoder
-  delay, so it can run up to one sound packet ahead of the video. Not measured on the time anchor.
+* FFmpeg's progress report (`out_time`), from which the run's time anchor is taken, is the latest time written to
+  any output. The native copy has no encoder delay (the AAC copy lags by its 128 ms frames), so it can be ahead of
+  the latest picture by up to one picture interval (0.067 s at 15 pictures a second): the anchor, and so every
+  time of the run, can come out that much earlier. This is analysis from FFmpeg's reporting, not measured; it
+  applies already to `audio_format = "copy"`.
 * Recordings made before this change keep only the AAC copy.
 
 ## Tested, and not

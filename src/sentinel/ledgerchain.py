@@ -119,7 +119,7 @@ ARCHIVE_PROBLEM_FIELDS = ("problem_id", "drive_id", "kind", "segment_id", "path"
 DRIVE_SESSION_FIELDS = ("session_id", "drive_id", "seen_utc", "gone_utc", "gone_how")
 RETENTION_FIELDS = ("deletion_id", "segment_id", "state", "rel_path", "sha256", "size_bytes", "framehash_rel_path",
                     "archive_copies", "reason", "free_before", "free_after", "decided_utc", "deleted_utc")
-# Chain format 2 (native sound, 2026-12-11): the camera's own sound, kept unchanged in Matroska files beside the video files. A row
+# Chain format 2 (2026-12-11): the camera's own sound, kept unchanged in Matroska files beside the video files. A row
 # is written once, already sealed (hash, size, read-only); only its local removal by the retention rule is added.
 AUDIO_FILE_FIELDS = ("audio_id", "camera_id", "run_id", "seq", "rel_path", "segment_id", "state", "codec",
                      "sample_rate", "channels", "stream_start_s", "stream_end_s", "start_utc", "end_utc",
