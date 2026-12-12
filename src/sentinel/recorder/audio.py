@@ -4,10 +4,13 @@ Requirement change 2026-11-18: sound must be recordable. Whether it MAY be recor
 collection-scope decision of the deployment (docs/00 R5, docs/02 A7); the default stays off.
 
 What is stored. The video is copied unchanged, as always. The sound is, by default, converted to AAC
-(``audio_format = "aac"``): most cameras send G.711, which the recording format (MPEG-TS) can only hold
-as an unlabelled data stream that nothing reads back as sound (measured with the bundled FFmpeg
-2026-11-18: ``pcm_alaw`` copied into ``.ts`` comes back as ``bin_data``). ``audio_format = "copy"`` keeps
-the camera's own sound stream, for cameras that send AAC; the check below says when that did not work.
+(``audio_format = "aac"``): the deployed camera sends uncompressed PCM (RTP L16, 16 kHz, mono; FFmpeg reads
+it as ``pcm_s16be``) and many cameras send G.711; the recording format (MPEG-TS) can hold neither as sound
+(measured with the bundled FFmpeg 2026-11-18: ``pcm_alaw`` copied into ``.ts`` comes back as ``bin_data``).
+The AAC is therefore a lossy copy made by the recorder, and the camera's own sound is not kept; the
+recording log says what it was made from (``audio_source``, below) and the export says so in words
+(:func:`sound_statement`). ``audio_format = "copy"`` keeps the camera's own sound stream, for cameras that
+send AAC; the check below says when that did not work.
 
 Sound never costs the video (:class:`AudioGuard`). A camera that announces a sound stream but sends none
 keeps FFmpeg waiting for it, and nothing is written. Two recording attempts in a row that got nothing
@@ -21,8 +24,10 @@ the status shows the sound format in the file, or N-001 when sound is switched o
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
+import threading
 from typing import Any
 
 ACTIONS = ("off", "aac", "copy")
@@ -32,7 +37,21 @@ CHECK_AFTER_S = 10.0               # read the first file back this long after th
 SUSPECT_RUNS = 2                   # attempts with sound that got nothing while the camera answered
 CODEC_WORDS = {"aac": "AAC", "pcm_alaw": "G.711 A-law", "pcm_mulaw": "G.711 µ-law", "adpcm_g726": "G.726",
                "adpcm_g726le": "G.726", "adpcm_g722": "G.722", "mp2": "MP2", "mp3": "MP3", "opus": "Opus",
-               "ac3": "AC-3"}
+               "ac3": "AC-3",
+               # Uncompressed PCM (validation 2026-12-12, F-AUD-5): the deployed camera sends RTP L16, which
+               # FFmpeg reads as pcm_s16be.
+               "pcm_s16be": "L16 (uncompressed 16-bit PCM)", "pcm_s16le": "uncompressed 16-bit PCM",
+               "pcm_u16be": "uncompressed 16-bit PCM (unsigned)", "pcm_u16le": "uncompressed 16-bit PCM (unsigned)",
+               "pcm_s24be": "L24 (uncompressed 24-bit PCM)", "pcm_s24le": "uncompressed 24-bit PCM",
+               "pcm_s32be": "uncompressed 32-bit PCM", "pcm_s32le": "uncompressed 32-bit PCM",
+               "pcm_f32be": "uncompressed 32-bit floating-point PCM",
+               "pcm_f32le": "uncompressed 32-bit floating-point PCM",
+               "pcm_s8": "uncompressed 8-bit PCM", "pcm_u8": "uncompressed 8-bit PCM"}
+# Bits per sample of the camera's sound as sent, for the formats that have one (PCM and G.711); compressed
+# formats such as AAC have none.
+PCM_BITS = {"pcm_s16be": 16, "pcm_s16le": 16, "pcm_u16be": 16, "pcm_u16le": 16, "pcm_s24be": 24, "pcm_s24le": 24,
+            "pcm_s32be": 32, "pcm_s32le": 32, "pcm_f32be": 32, "pcm_f32le": 32, "pcm_s8": 8, "pcm_u8": 8,
+            "pcm_mulaw": 8, "pcm_alaw": 8}
 
 
 def wanted_action(cfg: Any) -> str:
@@ -133,16 +152,18 @@ def _streams(argv: list[str], timeout: float, popen_kwargs: dict[str, Any] | Non
     return list(streams) if isinstance(streams, list) and (cp.returncode == 0 or streams) else None
 
 
-def _summary(streams: list[dict[str, Any]]) -> dict[str, Any]:
+def _summary(streams: list[dict[str, Any]], detail: bool = False) -> dict[str, Any]:
     out: dict[str, Any] = {"video": any(s.get("codec_type") == "video" for s in streams), "codec": None}
     for s in streams:
         if s.get("codec_type") == "audio":
             out["codec"] = s.get("codec_name")
-            for key in ("sample_rate", "channels"):
+            for key in ("sample_rate", "channels", *(("bit_rate",) if detail else ())):
                 try:
                     out[key] = int(s[key])
                 except (KeyError, TypeError, ValueError):
                     pass
+            if detail and s.get("profile"):
+                out["profile"] = str(s["profile"])
             break
     other = sorted({str(s.get("codec_name") or s.get("codec_type")) for s in streams
                     if s.get("codec_type") not in ("video", "audio")})
@@ -151,15 +172,17 @@ def _summary(streams: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-SHOW = ["-show_entries", "stream=codec_type,codec_name,sample_rate,channels", "-of", "json"]
+SHOW = ["-show_entries", "stream=codec_type,codec_name,profile,sample_rate,channels,bit_rate", "-of", "json"]
 
 
-def stored_audio(path: Any, ffprobe: str = "ffprobe", timeout: float = 30.0) -> dict[str, Any] | None:
+def stored_audio(path: Any, ffprobe: str = "ffprobe", timeout: float = 30.0,
+                 detail: bool = False) -> dict[str, Any] | None:
     """Sound in a recorded file, which may still be being written (read-only): ``{"video", "codec",
     "sample_rate", "channels", "other"}``; ``codec`` is None when the file has no sound stream. None when the
-    file cannot be read."""
+    file cannot be read. ``detail``: also FFprobe's ``profile`` and ``bit_rate`` (its estimate) of the sound,
+    for the recording log's ``audio_source`` event; the note sealed with a recording does not carry them."""
     streams = _streams([ffprobe, "-v", "error", *SHOW, str(path)], timeout)
-    return None if streams is None else _summary(streams)
+    return None if streams is None else _summary(streams, detail)
 
 
 def camera_argv(ffprobe: str, url: str, transport: str = "tcp", input_format: str | None = None,
@@ -198,5 +221,203 @@ def camera_sound_sentence(info: dict[str, Any] | None) -> str:
     return "It sends no sound."
 
 
-__all__ = ["ACTIONS", "FORMATS", "AudioGuard", "camera_sound_sentence", "camera_streams", "record_args",
-           "stored_audio", "wanted_action", "words"]
+# ---------------------------------------------------------------------- what the sound was made from
+# (validation 2026-12-12, findings F-AUD-3/4.) The recording log and the export must say what the camera sent,
+# not only what was stored: with audio_format "aac" the stored AAC is a lossy copy the recorder made from the
+# camera's sound (for the deployed camera: lossless L16 PCM), and the camera's own sound is not kept.
+#
+# The camera's format is read from the recorder's own FFmpeg: for a run with sound it is started with
+# "-loglevel level+info" (ffmpeg_cmd), so its stderr carries its description of the input streams and of the
+# stream mapping (e.g. "pcm_s16be (native) -> aac (native)"). No second connection to the camera is made.
+# Those info lines are read here and are neither logged nor kept in the run's stderr tail.
+
+LEVEL_FLAG_LOGLEVEL = "level+info"     # -loglevel for a run with sound
+_LEVEL_RE = re.compile(r"^(?P<ctx>\[[^\]]*\] )?\[(?P<lvl>trace|debug|verbose|info|warning|error|fatal|panic)\] ?")
+QUIET_LEVELS = frozenset({"trace", "debug", "verbose", "info"})
+_STREAM_RE = re.compile(r"^\s*Stream #(\d+):(\d+)\S*: (Audio|Video|Data|Subtitle|Attachment): (.*)$")
+_MAP_RE = re.compile(r"^\s*Stream #(\d+):(\d+) -> #(\d+):(\d+) \((.*)\)\s*$")
+_LAYOUT_CHANNELS = {"mono": 1, "stereo": 2, "2.1": 3, "3.0": 3, "quad": 4, "4.0": 4, "5.0": 5, "5.1": 6,
+                    "6.1": 7, "7.1": 8, "downmix": 2}
+_SAMPLE_FMTS = frozenset({"u8", "s16", "s32", "s64", "flt", "dbl", "u8p", "s16p", "s32p", "s64p", "fltp", "dblp"})
+
+
+def split_level(line: str) -> tuple[str | None, str]:
+    """``("info", line without the level tag)`` for a line FFmpeg wrote with ``-loglevel level+...``;
+    ``(None, line)`` when it carries no level tag (the line is then treated as before: kept)."""
+    m = _LEVEL_RE.match(line)
+    if not m:
+        return None, line
+    return m.group("lvl"), (m.group("ctx") or "") + line[m.end():]
+
+
+def _parts(desc: str) -> list[str]:
+    """Split FFmpeg's stream description at the commas that are not inside brackets."""
+    out, depth, cur = [], 0, ""
+    for ch in desc:
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        if ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    return out
+
+
+def parse_stream_description(desc: str) -> dict[str, Any]:
+    """FFmpeg's description of an audio stream, e.g. ``pcm_s16be, 16000 Hz, mono, s16, 256 kb/s``, as a dict:
+    codec, profile, sample_rate, channels, channel_layout, sample_format, bits_per_sample, bit_rate_kbps."""
+    parts = _parts(desc)
+    out: dict[str, Any] = {}
+    if not parts:
+        return out
+    head = parts[0]
+    out["codec"] = head.split(" ", 1)[0]
+    prof = re.search(r"\(([^()/]+)\)", head)
+    if prof:
+        out["profile"] = prof.group(1).strip()
+    for p in parts[1:]:
+        if m := re.fullmatch(r"(\d+) Hz", p):
+            out["sample_rate"] = int(m.group(1))
+        elif m := re.fullmatch(r"(\d+) channels?(?: \(.*\))?", p):
+            out["channels"] = int(m.group(1))
+        elif p.split(" ", 1)[0] in _LAYOUT_CHANNELS and "channels" not in out:
+            out["channel_layout"] = p.split(" ", 1)[0]
+            out["channels"] = _LAYOUT_CHANNELS[out["channel_layout"]]
+        elif p.split(" ", 1)[0] in _SAMPLE_FMTS:
+            out["sample_format"] = p.split(" ", 1)[0]
+            if m := re.search(r"\((\d+) bit\)", p):
+                out["bits_per_raw_sample"] = int(m.group(1))
+        elif m := re.fullmatch(r"(\d+) kb/s", p):
+            out["bit_rate_kbps"] = int(m.group(1))
+    bits = PCM_BITS.get(out["codec"])
+    if bits:
+        out["bits_per_sample"] = bits
+    return out
+
+
+class StreamNotes:
+    """What the recorder's FFmpeg says, at its start, about the camera's streams and what it does with them.
+    Fed with the info lines of its stderr (one run); read by the sound check. Values are replaced whole, so
+    a reader in another thread sees either nothing or a complete entry."""
+
+    def __init__(self) -> None:
+        self.camera_sound: dict[str, Any] | None = None     # first audio stream of the input (what -map 0:a:0 takes)
+        self.stored_sound: dict[str, Any] | None = None     # first audio stream of the output
+        self.mapping: str | None = None                     # "pcm_s16be (native) -> aac (native)" or "copy"
+        self._section: str | None = None
+        self._input_audio: tuple[str, str] | None = None
+        self.lock = threading.Lock()
+        self.reported = False                               # the run's audio_source event is written
+
+    def feed(self, line: str) -> None:
+        text = line.split("] ", 1)[1] if line.startswith("[") and "] " in line else line
+        if text.startswith("Input #"):
+            self._section = "input" if text.startswith("Input #0,") else None
+            return
+        if text.startswith("Output #"):
+            self._section = "output" if text.startswith("Output #0,") else None
+            return
+        if text.startswith("Stream mapping:"):
+            self._section = "mapping"
+            return
+        if m := _STREAM_RE.match(text):
+            if m.group(3) != "Audio":
+                return
+            if self._section == "input" and self.camera_sound is None:
+                self._input_audio = (m.group(1), m.group(2))
+                self.camera_sound = parse_stream_description(m.group(4))
+            elif self._section == "output" and self.stored_sound is None:
+                self.stored_sound = parse_stream_description(m.group(4))
+            return
+        if (m := _MAP_RE.match(text)) and self._input_audio == (m.group(1), m.group(2)) and self.mapping is None:
+            self.mapping = m.group(5).strip()
+
+
+def converted(action: str, mapping: str | None) -> bool:
+    """Whether the recorder converted the sound (FFmpeg's own mapping line wins over the setting)."""
+    if mapping:
+        return mapping.strip() != "copy"
+    return action == "aac"
+
+
+def camera_words(cam: dict[str, Any] | None) -> str:
+    """"L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample"; "" when unknown."""
+    w = words(cam)
+    if w and cam and cam.get("bits_per_sample"):
+        w += f", {int(cam['bits_per_sample'])} bits per sample"
+    return w
+
+
+def sound_statement(made_by_recorder: bool | None, camera: str = "", stored: str = "AAC",
+                    native_file: str | None = None) -> str:
+    """THE sentence about where recorded sound comes from, for the recording log and every export document
+    (one place, so they never disagree).
+
+    ``made_by_recorder``: True = the recorder converted the camera's sound (audio_format "aac"); False = the
+    camera sent AAC and it is stored as sent ("copy"); None = the recording log does not say (recordings made
+    before 0.3.34). ``camera``: the camera's format in words (:func:`camera_words`), "" if not recorded.
+
+    ``native_file``: HOOK for the native-sound work (branch feature/native-audio, not part of this version):
+    the file in which the camera's own sound is kept unchanged. Nothing passes it yet; until then the
+    statement says the camera's own sound was not kept."""
+    if made_by_recorder is False:
+        return (f"The sound is the camera's own sound, which the camera sent as {camera or stored}; it was copied "
+                "unchanged into the recording and the recorder did not convert it.")
+    if made_by_recorder is None:
+        return (f"The sound is {stored}. The recording log does not say what format the camera sent or whether "
+                "the recorder converted it. With the setting \"Convert to AAC\" (the default) it is a lossy "
+                "listening copy made by the recorder from the camera's sound, and the camera's own sound was not "
+                "kept.")
+    else:
+        sent = f", which the camera sent as {camera}" if camera else " (the camera's format is not recorded)"
+        first = f"The sound is a lossy {stored} listening copy that the recorder made from the camera's sound{sent}."
+    if native_file:
+        return first + f" The camera's own sound is kept unchanged in {native_file}, sealed with its own SHA-256."
+    return first + " The camera's own sound was not kept."
+
+
+def source_event(run_id: str, action: str, notes: StreamNotes,
+                 stored: dict[str, Any] | None) -> tuple[str, dict[str, Any]] | None:
+    """Message and detail of the run's ``audio_source`` event; None when the run carries no sound at all."""
+    cam = notes.camera_sound
+    if not cam and not (stored and stored.get("codec")):
+        return None
+    conv = converted(action, notes.mapping)
+    out = {k: v for k, v in (notes.stored_sound or {}).items() if k != "bit_rate_kbps"}   # that is the target
+    if stored and stored.get("codec"):
+        for k in ("codec", "profile", "sample_rate", "channels"):
+            if stored.get(k) is not None:
+                out[k] = stored[k]
+        if stored.get("bit_rate"):
+            out["bit_rate_kbps_first_file"] = round(int(stored["bit_rate"]) / 1000, 1)
+    if conv:
+        out["bit_rate_requested_kbps"] = int(AAC_BITRATE.rstrip("k"))
+    stored_words = words(out) or "AAC"
+    detail: dict[str, Any] = {
+        "run_id": run_id, "audio_format": action,
+        "camera_sound": dict(cam, words=words(cam)) if cam else None,
+        "camera_sound_read_from": "the recorder's FFmpeg: its description of the camera's stream" if cam else None,
+        "ffmpeg_stream_mapping": notes.mapping,
+        "converted_by_recorder": conv,
+        "stored_sound": out or None,
+        "camera_sound_kept": not conv,
+        "statement": sound_statement(conv, camera_words(cam), "AAC" if conv else (words({"codec": out.get("codec")})
+                                                                                 or "AAC")),
+    }
+    if conv:
+        msg = (f"Sound of this recording run: the camera sent {camera_words(cam) or 'sound in a format not read'}; "
+               f"the recorder converted it to {stored_words} (lossy). The camera's own sound is not kept.")
+    else:
+        msg = (f"Sound of this recording run: the camera sent {camera_words(cam) or stored_words}; stored as sent "
+               "(copied unchanged, not converted).")
+    return msg, detail
+
+
+__all__ = ["ACTIONS", "FORMATS", "AudioGuard", "StreamNotes", "camera_sound_sentence", "camera_streams",
+           "camera_words", "converted", "parse_stream_description", "record_args", "sound_statement",
+           "source_event", "split_level", "stored_audio", "wanted_action", "words"]

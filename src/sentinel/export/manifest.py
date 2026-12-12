@@ -20,13 +20,17 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from ..clock import parse_iso_utc
+from ..recorder.audio import sound_statement, words
 from . import layout
 from .media import audio_codec_of, review_audio
 
 # The camera records H.265 (HEVC): Windows plays it only with Microsoft's "HEVC Video Extensions"
 # (Microsoft Store) installed; VLC plays it without them.
-SOUND_NOTE = ("<p><b>Sound.</b> {n} of {m} videos have the sound that was recorded with them (see Notes). The check "
-              "of the pictures against the original recordings does not cover the sound.</p>")
+SOUND_NOTE = "<p><b>Sound.</b> {text}</p>"
+# (validation 2026-12-12, F-AUD-1/4) Said wherever sound is described: the picture checks are pictures only.
+SOUND_NOT_CHECKED = ("The check of the pictures against the original recordings (content_sha256, content_check, "
+                     "the per-frame SHA-256 lists) does not cover the sound; only each file's own SHA-256 does.")
+SOUND_NOT_CHECKED_PLAIN = "The check of the pictures against the original recordings does not cover the sound."
 HEVC_NOTE = ("<p><b>These videos are H.265 (HEVC).</b> If Windows' Media Player or Films &amp; TV shows no picture, "
              "install Microsoft's <i>HEVC Video Extensions</i> from the Microsoft Store, or open the files with VLC "
              "media player. The files themselves are complete.</p>")
@@ -67,11 +71,12 @@ FLAG_TEXT = {
 }
 
 CONTENT_TEXT = {
-    "full": "every frame of this MP4, decoded from the bytes read back from the drive, equals the concatenated "
-            "per-frame SHA-256 lists of its source segments (except any unverifiable_damaged_frames)",
-    "sampled": "the MP4's frame count equals its sources' total, and the frames in 'spans' (decoded from the "
-               "file on the drive) equal the sources' per-frame SHA-256 at the same positions; other frames "
-               "were NOT decoded",
+    "full": "every picture (video frame) of this MP4, decoded from the bytes read back from the drive, equals the "
+            "concatenated per-frame SHA-256 lists of its source segments (except any unverifiable_damaged_frames); "
+            "pictures only: the sound is not compared",
+    "sampled": "the MP4's picture (video frame) count equals its sources' total, and the pictures in 'spans' "
+               "(decoded from the file on the drive) equal the sources' per-frame SHA-256 at the same positions; "
+               "other pictures were NOT decoded; pictures only: the sound is not compared",
     "deferred": "content not yet verified: the pictures of this MP4 have not been compared with the originals "
                 "(see 'reason'; a later Content_Verification file in this folder may complete it). The file's "
                 "bytes were verified.",
@@ -123,6 +128,14 @@ WHAT THE OTHER FOLDERS ARE
               (Export_Manifest.json), spreadsheet (Export_Manifest.csv) and plain-text
               (SHA256SUMS.txt) form. A Content_Verification file, if present, records a later
               picture-by-picture check of the videos.
+
+IF A VIDEO HAS SOUND
+  The sound in the recordings is not the camera's own sound, unless the summary says
+  otherwise: the recorder converted the camera's sound to AAC while recording. AAC is a
+  lossy format, so this is a listening copy, and the camera's own sound was not kept.
+  Export_Summary and Export_Manifest.json name the format the camera sent. The MP4 videos
+  carry the sound of the .ts files copied unchanged. The picture-by-picture checks do not
+  cover the sound; only each file's own fingerprint (SHA-256) does.
 
 CHAIN OF CUSTODY
   Each export also puts a form named Chain_of_Custody_<date>_<id>.txt at the top of
@@ -255,6 +268,7 @@ class ManifestBuilder:
                 "content_hash_computed_at_export": bool(not s["content_sha256"] and c),
                 "framehash_file": fh, "interrupted": bool(s["interrupted"]), "clock_anomaly": bool(s["clock_anomaly"]),
                 "warnings": _jl(s["warnings"]) or [], "late": bool((_jl(i["detail"]) or {}).get("late")),
+                **({"sound": dict(o, covered_by_picture_check=False)} if (o := self._origin(s["segment_id"])) else {}),
             })
         return sorted(out, key=lambda e: (e["start_utc"] or "", e["exported_path"]))
 
@@ -269,10 +283,7 @@ class ManifestBuilder:
             how = review_audio(codecs)
             out.append({
                 # Sound recorded with the video ([camera] include_audio). Not part of the picture check.
-                "audio": {"included": how is not None, "in_originals": sorted({c for c in codecs if c}),
-                          "in_every_source": bool(codecs) and all(codecs),
-                          "made_by": {None: None, "copy": "copied unchanged (-c:a copy)",
-                                      "aac": "converted to AAC (-c:a aac)"}[how]},
+                "audio": self._audio_of(srcs, codecs, how),
                 "path": i["dest_rel_path"], "sha256": i["sha256"], "size_bytes": i["size_bytes"],
                 "content_sha256": i["content_sha256"], "frame_count": i["frame_count"],
                 "start_utc": d.get("start_utc"), "end_utc": d.get("end_utc"),
@@ -280,7 +291,7 @@ class ManifestBuilder:
                 "flags": d.get("flags", []),
                 "sources": [{"segment_id": sid, "original_path": self._orig_path(sid),
                              "original_sealed_sha256": self.segments[sid]["sha256"]} for sid in srcs],
-                "made_by": "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+                "made_by": MADE_BY[how],
                 "byte_verification": "SHA-256 of the file as written by FFmpeg equals the SHA-256 read back from "
                                      "the drive (" + (i["verify_method"] or "") + ")",
                 "written_sha256": i.get("written_sha256"),
@@ -301,6 +312,78 @@ class ManifestBuilder:
                                   and parse_iso_utc(g["start_utc"]) >= a_end
                                   and (nxt is None or g["start_utc"] < nxt)]
         return out
+
+    # ------------------------------------------------------------------ sound (validation 2026-12-12, F-AUD-4)
+    def _origin(self, sid: str) -> dict[str, Any] | None:
+        """Where the sound of one recording comes from, as frozen in the export plan; None: no sound."""
+        seg = self.segments.get(sid) or {}
+        codec = audio_codec_of(seg)
+        if not codec:
+            return None
+        src = seg.get("audio_source") if isinstance(seg, dict) else None
+        src = src if isinstance(src, dict) else {}
+        made = src.get("converted_by_recorder")
+        cam = str(src.get("camera_words") or "")
+        stored = words({"codec": codec}) or str(codec)
+        return {"stored_in_original": codec,
+                "made_by_recorder": made if made in (True, False) else None,
+                "camera_sound": cam or None,
+                "camera_sound_detail": src.get("camera_sound") or None,
+                "camera_sound_kept": {True: False, False: True}.get(made),        # None: the log does not say
+                "camera_format_in_recording_log": bool(src.get("recorded_in_log")),
+                # native_file: the hook for the native-sound work (feature/native-audio); not set in this version
+                "statement": sound_statement(made if made in (True, False) else None, cam, stored)}
+
+    def _audio_of(self, srcs: list[str], codecs: list[str | None], how: str | None) -> dict[str, Any]:
+        origins: list[dict[str, Any]] = []
+        for sid in srcs:
+            o = self._origin(sid)
+            if o is not None and o not in origins:
+                origins.append(o)
+        step = STEP_TEXT[how]
+        if how is None:
+            statement = ("This video has no sound." + (" The original recordings have sound; " + SOUND_NOT_CHECKED
+                                                       if origins else ""))
+        else:
+            statement = " ".join([*dict.fromkeys(o["statement"] for o in origins), step, SOUND_NOT_CHECKED])
+        return {"included": how is not None,
+                # the sound format inside the original recording files (.ts), as the recorder stored it
+                "in_originals": sorted({c for c in codecs if c}),
+                "in_every_source": bool(codecs) and all(codecs),
+                "made_by": {None: None, "copy": "this MP4's sound is the sound of the original recording files "
+                                                "(.ts), copied unchanged in this step (-c:a copy); see sound_origin "
+                                                "for how that sound was made",
+                            "aac": "this MP4's sound was converted to AAC in this step (-c:a aac, lossy) from the "
+                                   "sound of the original recording files (.ts); see sound_origin"}[how],
+                "export_step": how,          # None | "copy" | "aac": what making this MP4 did to the sound
+                "sound_origin": origins,
+                "covered_by_picture_check": False,
+                "statement": statement}
+
+    def _sound_summary(self, derivs: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """The export-wide statement about sound (manifest "sound", summary note); None: no sound anywhere."""
+        with_sound = [d for d in derivs if d["audio"]["included"]]
+        origins: list[dict[str, Any]] = []
+        for sid in sorted({sid for i in self.items for sid in ([i["segment_id"]] if i["segment_id"] else
+                                                              (_jl(i["sources"]) or []))}):
+            o = self._origin(sid) if sid in self.segments else None
+            if o is not None and o not in origins:
+                origins.append(o)
+        if not with_sound and not origins:
+            return None
+        hows = {d["audio"]["export_step"] for d in with_sound}
+        parts = [f"{len(with_sound)} of {len(derivs)} videos have sound."]
+        parts += list(dict.fromkeys(o["statement"] for o in origins))
+        if with_sound:
+            parts += [STEP_TEXT[h] for h in sorted(hows)]
+        parts.append(SOUND_NOT_CHECKED_PLAIN)
+        return {"videos_with_sound": len(with_sound), "videos": len(derivs),
+                "made_by_recorder": sorted({str(o["made_by_recorder"]).lower() for o in origins}),
+                "camera_sound": sorted({o["camera_sound"] for o in origins if o["camera_sound"]}),
+                "camera_sound_kept": (lambda k: k.pop() if len(k) == 1 else None)(
+                    {o["camera_sound_kept"] for o in origins}),                  # None: unknown or mixed
+                "covered_by_picture_checks": False,
+                "statement": " ".join(parts)}
 
     def _motion(self) -> list[dict[str, Any]]:
         """Motion periods with, for every video they fall in, the time into that video."""
@@ -362,6 +445,7 @@ class ManifestBuilder:
 
     def manifest(self, documents: list[dict[str, Any]]) -> bytes:
         b = self.batch
+        derivs = self._derivatives()
         methods = sorted({i["verify_method"] for i in self.items if i["verify_method"]})
         doc = {
             "format": FORMAT, "format_version": FORMAT_VERSION,
@@ -386,9 +470,10 @@ class ManifestBuilder:
                                      "MP4 pictures were additionally compared as stated per file in "
                                      "derivatives[].content_check (full | sampled | deferred).",
                              "content_check_configured": (self.plan.get("content_check") or {}).get("level", "full")},
+            **({"sound": snd} if (snd := self._sound_summary(derivs)) else {}),
             "files": self._file_entries(),
             "originals": self._originals(),
-            "derivatives": self._derivatives(),
+            "derivatives": derivs,
             "gaps": self._gaps(),
             "motion": self._motion(),
             "motion_note": MOTION_NOTE,
@@ -484,11 +569,13 @@ class ManifestBuilder:
         hevc = any((s or {}).get("video_codec") == "hevc" for s in self.segments.values())
         cov = self.plan.get("coverage", {})
         rows = []
-        with_sound = [d for d in derivs if d["audio"]["included"]]
+        snd = self._sound_summary(derivs)
         for d in derivs:
             flags = [FLAG_TEXT.get(f, f) for f in d["flags"]]
             if d["audio"]["included"]:
-                flags.append("with sound" if d["audio"]["in_every_source"] else "sound for part of it")
+                made = {o["made_by_recorder"] for o in d["audio"]["sound_origin"]}
+                kind = " (AAC copy made by the recorder)" if made == {True} else ""
+                flags.append(("with sound" if d["audio"]["in_every_source"] else "sound for part of it") + kind)
             elif d["audio"]["in_originals"]:
                 flags.append("sound only in the original recordings")
             notes = "; ".join(flags)
@@ -532,7 +619,7 @@ small{{color:#555}}
 <p>Open the <b>Recordings</b> folder, then the folder for the day, and double-click a video. File names are the local
 start and end time followed by the time zone. A new file starts after every gap.</p>
 {HEVC_NOTE if hevc else ''}
-{SOUND_NOTE.format(n=len(with_sound), m=len(derivs)) if with_sound else ''}
+{SOUND_NOTE.format(text=e(snd["statement"])) if snd else ''}
 <h2>Videos ({len(derivs)})</h2>
 <table><tr><th>Starts</th><th>Ends</th><th>Length</th><th>File</th><th>Motion (time into the video)</th><th>Pictures compared with originals</th><th>Notes</th></tr>
 {''.join(rows) or '<tr><td colspan=7>No videos in this export.</td></tr>'}
@@ -567,6 +654,22 @@ format differs; the MP4 pictures were checked frame by frame against the origina
 """
         return page.replace("\n", "\r\n").encode("utf-8")
 
+
+# How each review MP4 was made, by how its sound got into it (media.review_audio). Without sound the text is
+# the one used before sound existed.
+MADE_BY = {None: "FFmpeg concat demuxer, stream copy (-c copy), -movflags +faststart; no re-encoding",
+           "copy": "FFmpeg concat demuxer, stream copy of pictures and sound (-c:v copy -c:a copy), -movflags "
+                   "+faststart; nothing is re-encoded in this step (the sound in the original recordings is "
+                   "described in audio.sound_origin)",
+           "aac": "FFmpeg concat demuxer; pictures stream-copied (-c:v copy, not re-encoded); sound converted to "
+                  "AAC in this step (-c:a aac, lossy); -movflags +faststart"}
+# The step from the original recording files (.ts) to the MP4, for the sound (F-AUD-4: "copied unchanged" is
+# said only of this step).
+STEP_TEXT = {None: "",
+             "copy": "The MP4 videos carry that sound copied unchanged from the original recording files (.ts); "
+                     "making the MP4 did not change it.",
+             "aac": "For the MP4 videos that sound was converted to AAC (lossy) from the original recording files "
+                    "(.ts)."}
 
 MAX_MOTION_LISTED = 12
 MOTION_NOTE = ("Motion times show where Sentinel's motion detector saw the picture change, as hours:minutes:"

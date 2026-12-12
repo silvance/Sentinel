@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 
 from ..clock import parse_iso_utc
 from ..db import Ledger
+from ..recorder import audio as audio_mod
 from . import layout
 from .ledger import B_COMPLETE, I_VERIFIED, NewItem
 from .media import audio_codec_of
@@ -434,6 +435,12 @@ class Planner:
                                  "inaccurate."})
         used = exported_ids | {sid for i in items_out for sid in (i.sources or [])}
         snap = {s["segment_id"]: snapshot(s) for s in late + main if s["segment_id"] in used}
+        # What the stored sound was made from (validation 2026-12-12, F-AUD-4), frozen with the snapshot so a
+        # regenerated manifest says the same.
+        sources = self._audio_sources({d["run_id"] for d in snap.values() if d.get("audio_codec")})
+        for d in snap.values():
+            if d.get("audio_codec"):
+                d["audio_source"] = sources.get(d["run_id"])
         return Plan(cam, start, end, items_out, group_meta, gaps, coverage, warnings,
                     planned_bytes=sum(i.planned_bytes for i in items_out), segments=snap,
                     motion=self._motion(cam, group_meta))
@@ -451,6 +458,35 @@ class Planner:
                 if isinstance(w, dict) and w.get("code") in ("footage_only_on_archive_drive",
                                                              "late_footage_only_on_archive_drive"):
                     out.update(str(x) for x in w.get("segment_ids") or [])
+        return out
+
+    def _audio_sources(self, run_ids: set[str]) -> dict[str, dict[str, Any]]:
+        """Per recording run with sound: whether the recorder converted it and what the camera sent, from the
+        run's ``audio_source`` event (0.3.34 on). For older runs only the setting may be known, from the run's
+        ``audio_recorded`` event; the camera's format then is not."""
+        if not run_ids:
+            return {}
+        marks = ",".join("?" for _ in run_ids)
+        rows = self._rows(f"SELECT code, detail FROM events WHERE code IN ('audio_source','audio_recorded') AND "
+                          f"json_extract(detail, '$.run_id') IN ({marks}) ORDER BY event_id", tuple(sorted(run_ids)))
+        out: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            try:
+                d = json.loads(r["detail"] or "{}")
+            except ValueError:
+                continue
+            rid = d.get("run_id")
+            if r["code"] == "audio_source":
+                cam = d.get("camera_sound") or None
+                out[rid] = {"converted_by_recorder": d.get("converted_by_recorder"),
+                            "audio_format": d.get("audio_format"),
+                            "camera_sound": cam, "camera_words": audio_mod.camera_words(cam),
+                            "recorded_in_log": True}
+            elif rid not in out:
+                fmt = d.get("audio_format")        # "aac" always re-encodes; "copy" keeps the camera's stream
+                out[rid] = {"converted_by_recorder": {"aac": True, "copy": False}.get(fmt), "audio_format": fmt,
+                            "camera_sound": None,
+                            "camera_words": "", "recorded_in_log": False}
         return out
 
     def _motion(self, cam: str, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:

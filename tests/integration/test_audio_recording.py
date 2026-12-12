@@ -56,6 +56,21 @@ def test_sound_is_converted_to_aac_and_the_video_is_still_copied(tmp_path: Path)
     assert len(said) == 1 and "converted to AAC by the recorder" in said[0]["message"]
     assert len(h.events("audio_enabled")) == 1 and not h.events("audio_missing")
     assert not [e for e in h.events() if e["severity"] == "error"]
+    # (validation 2026-12-12, F-AUD-3) what the sound was converted FROM, in the hash-chained log, per run
+    src = h.events("audio_source")
+    assert len(src) == len([r for r in h.runs() if r["last_stream_time_s"]]) >= 1
+    d = json.loads(src[0]["detail"])
+    assert d["run_id"] == h.runs()[0]["run_id"] and d["audio_format"] == "aac" and d["converted_by_recorder"] is True
+    assert d["camera_sound"]["codec"] == "mp2" and d["camera_sound"]["sample_rate"] == 16000
+    assert d["camera_sound"]["channels"] == 1 and d["ffmpeg_stream_mapping"].endswith("-> aac (native)")
+    assert d["stored_sound"]["codec"] == "aac" and d["stored_sound"]["bit_rate_requested_kbps"] == 96
+    assert d["camera_sound_kept"] is False
+    assert src[0]["message"].startswith("Sound of this recording run: the camera sent MP2, 16000 Hz, 1 channel; the "
+                                        "recorder converted it to AAC, 16000 Hz, 1 channel (lossy).")
+    # FFmpeg's stream description is read, not kept as if it were a warning
+    assert "-loglevel level+info" in h.runs()[0]["command_redacted"]
+    for r in h.runs():
+        assert "[info]" not in (r["end_detail"] or "") and "Stream mapping" not in (r["end_detail"] or "")
 
 
 def test_sound_kept_as_the_camera_sends_it(tmp_path: Path) -> None:
@@ -72,6 +87,10 @@ def test_sound_kept_as_the_camera_sends_it(tmp_path: Path) -> None:
     assert streams(h, h.path(seg)) == [("video", "h264"), ("audio", "aac")]
     cmd = h.runs()[0]["command_redacted"]
     assert "-map 0:a:0? -dn -sn -c copy" in cmd and "-c:a aac" not in cmd
+    d = json.loads(h.events("audio_source")[0]["detail"])
+    assert d["audio_format"] == "copy" and d["converted_by_recorder"] is False and d["camera_sound_kept"] is True
+    assert d["camera_sound"]["codec"] == "aac" and d["ffmpeg_stream_mapping"] == "copy"
+    assert "stored as sent (copied unchanged, not converted)" in h.events("audio_source")[0]["message"]
 
 
 def test_sound_switched_on_but_the_camera_sends_none(tmp_path: Path) -> None:
@@ -107,7 +126,8 @@ def test_sound_is_not_recorded_unless_switched_on(tmp_path: Path) -> None:
     assert streams(h, h.path(seg)) == [("video", "h264")]
     assert "audio" not in json.loads(seg["validation_detail"])
     assert " -an " in h.runs()[0]["command_redacted"]
-    assert not h.events("audio_enabled") and not h.events("audio_recorded")
+    assert not h.events("audio_enabled") and not h.events("audio_recorded") and not h.events("audio_source")
+    assert "-loglevel warning" in h.runs()[0]["command_redacted"]          # without sound: as before
 
 
 def test_review_drive_videos_have_the_sound(tmp_path: Path) -> None:
@@ -140,9 +160,22 @@ def test_review_drive_videos_have_the_sound(tmp_path: Path) -> None:
     man = json.loads(next(root.glob("Manifests/*/Export_Manifest.json")).read_text("utf-8"))
     assert man["derivatives"]
     for d in man["derivatives"]:
-        assert d["audio"] == {"included": True, "in_originals": ["aac"], "in_every_source": True,
-                              "made_by": "copied unchanged (-c:a copy)"}
+        a = d["audio"]
+        assert a["included"] and a["in_originals"] == ["aac"] and a["in_every_source"] and a["export_step"] == "copy"
+        assert a["made_by"].startswith("this MP4's sound is the sound of the original recording files (.ts), copied "
+                                       "unchanged in this step")
+        assert a["covered_by_picture_check"] is False
+        assert [(o["made_by_recorder"], o["camera_sound"], o["camera_sound_kept"]) for o in a["sound_origin"]] == \
+            [(True, "MP2, 16000 Hz, 1 channel", False)]
+        assert "lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as " \
+               "MP2, 16000 Hz, 1 channel. The camera's own sound was not kept." in a["statement"]
+        assert "does not cover the sound" in a["statement"]
         assert streams(h, root / d["path"]) == [("video", "h264"), ("audio", "aac")]
         assert d["content_check"]["level"]                       # the picture check ran as before
+        assert "pictures only: the sound is not compared" in d["content_check"]["description"]
+    assert man["sound"]["made_by_recorder"] == ["true"] and man["sound"]["camera_sound_kept"] is False
+    assert all(o["sound"]["made_by_recorder"] is True for o in man["originals"])
     html = next(root.glob("Reports/*.html")).read_text("utf-8")
-    assert "<b>Sound.</b>" in html and "with sound" in html
+    assert "<b>Sound.</b>" in html and "with sound (AAC copy made by the recorder)" in html
+    assert "lossy AAC listening copy that the recorder made" in html and "was not kept" in html
+    assert "IF A VIDEO HAS SOUND" in (root / "README_FIRST.txt").read_text("utf-8")

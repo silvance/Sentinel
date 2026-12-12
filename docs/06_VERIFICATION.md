@@ -18,7 +18,7 @@ but not demonstrated.
 
 | Req (brief §) | Requirement | Test(s) | Result |
 |---|---|---|---|
-| 3 | FFmpeg records; `-c copy`; no transcoding | `test_argv_stream_copy_no_audio_by_default` | see report |
+| 3 | FFmpeg records; `-c copy`; no transcoding of the video. Sound is off by default; when switched on (2026-11-18) it IS transcoded, to AAC (lossy), unless `audio_format = "copy"`, and the recording log (`audio_source`) and the export say so (0.3.34, docs/branches/audio-recording.md) | `test_argv_stream_copy_no_audio_by_default`, `test_audio.py::test_the_video_is_copied_in_every_case`, `test_audio_disclosure.py`, `test_audio_recording.py` | see report |
 | 3 | ~5-minute segments; actual boundaries tracked | `test_continuous_recording_…`, `test_first_segment_time_matches_wall_clock` | see report |
 | 3 | Finalized originals never modified | `test_sealed_integrity_fields_are_immutable`, `assert_sealed_integrity` (read-only + hash), `test_audit_detects_modified_original` | see report |
 | 3 | RTSP disconnect handling with retry/backoff | `test_disconnect_reconnect_records_gap`, `test_camera_offline_…`, `test_backoff_grows_and_resets` | see report (TCP, not RTSP) |
