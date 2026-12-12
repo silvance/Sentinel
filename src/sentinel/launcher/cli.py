@@ -22,6 +22,8 @@ Technician / support commands (same executable):
     Sentinel.exe stop [--timeout S] [--config FILE]    graceful stop of the background recorder
     Sentinel.exe status [--json] | check-config | diagnostics [--out DIR] | schedule [--days N]
     Sentinel.exe about [--verify]                      version, paths, bundled tools, build manifest
+    Sentinel.exe self-test [--seconds N] [--out DIR]   record a test picture and check the program's own work
+                                                       (known answers, hashes, log, tamper detection); a report
 
 The launcher never stops recording on its own and closing its window has no effect on the
 recorder (U6). Configuration lookup and tool resolution: ``sentinel/paths.py``.
@@ -458,6 +460,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--yes", action="store_true", help="do not ask; needs --confirm \"NEW LOG\"")
     p.add_argument("--confirm", help="the confirmation words, with --yes")
     sub.add_parser("update", help="apply a version update file, go back, or show update status (administrator)")
+    p = sub.add_parser("self-test", help="record a test picture in a temporary folder and check the program's own "
+                                         "work; writes a report (technician; the camera and recordings are not "
+                                         "touched)")
+    p.add_argument("--seconds", type=float, default=60.0, help="how long to record (default 60)")
+    p.add_argument("--out", help="folder for the report (default: the Sentinel log folder)")
+    p.add_argument("--keep", action="store_true", help="keep the temporary recordings to look at")
     p = add("about", "version, folders, bundled tools and build manifest")
     p.add_argument("--verify", action="store_true", help="check installed files against the build manifest")
     return ap
@@ -514,6 +522,10 @@ def main(argv: list[str] | None = None) -> int:
                            dry_run=args.dry_run)
     if args.cmd == "about":
         return cmd_about(args)
+    if args.cmd == "self-test":
+        from ..selftest_run import main as self_test_main
+
+        return self_test_main(args.seconds, args.out, args.keep)
     if args.cmd == "motion-test":
         cfg_path = _resolve(args.config)
         if cfg_path is None:

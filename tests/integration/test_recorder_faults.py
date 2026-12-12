@@ -54,7 +54,12 @@ def test_continuous_recording_segments_are_contiguous_hashed_sealed(tmp_path: Pa
         assert s["content_sha256"] and s["decoded_frame_count"] == s["packet_count"]
         assert s["content_hash_method"].startswith("sha256(per-frame-sha256-list)")
     for s in segs:
-        assert s["time_source"] == "run_anchor" and json.loads(s["warnings"]) == []
+        # time_correction_limited is allowed (hardening 2026-12-11): with 2-second files the drift allowance is
+        # 22 ms, and a simulated camera starved of processor time by the rest of the suite really does deliver
+        # 40-60 ms late; the recorder then rightly flags the file instead of moving its times. Seen in full runs,
+        # never when run alone. Any other warning still fails the test.
+        assert s["time_source"] == "run_anchor"
+        assert set(json.loads(s["warnings"])) <= {"time_correction_limited"}, s["warnings"]
         assert s["observed_closed_utc"] >= s["end_utc"]          # closed after the footage ended
         assert parse_iso_utc(s["observed_closed_utc"]) - parse_iso_utc(s["end_utc"]) < 5.0
     for a, b in zip(segs, segs[1:]):

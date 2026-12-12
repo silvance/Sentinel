@@ -200,9 +200,10 @@ def service(tmp_path: Path, schedule: dict | None, **motion: Any) -> tuple[Any, 
     det = SimpleNamespace(ok=True, warm=False, restarts=3, last_error="no pictures for 30 s")
     det.healthy, det.warming_up = (lambda: det.ok), (lambda: det.warm)
     led = Events()
-    svc = SimpleNamespace(cfg=conf, motion=det, ledger=led, _detector_down_epoch=None,
+    svc = SimpleNamespace(cfg=conf, motion=det, ledger=led, _detector_down_epoch=None, _detector_ok_since=None,
+                          _detector_flaps=0,
                           schedule=RecordingSchedule(conf.schedule) if schedule else None,
-                          clock=SimpleNamespace(wall=lambda: now.wall))
+                          clock=SimpleNamespace(wall=lambda: now.wall, mono=lambda: now.wall))
     svc._motion_broken = lambda: RecorderService._motion_broken(svc)
     svc._mode_now = lambda: RecorderService._mode_now(svc)
     svc.step = lambda seconds=1.0: (setattr(now, "wall", now.wall + seconds), RecorderService._watch_detector(svc))
@@ -241,10 +242,15 @@ def test_the_recording_log_says_when_the_detector_stopped_and_came_back(tmp_path
     assert detail == {"source": "second stream", "schedule_now": "record", "restarts": 3,
                       "last_error": "no pictures for 30 s"}
     det.ok = True
-    for _ in range(5):
+    for _ in range(59):                                   # hardening 2026-12-11: only after a minute of working
+        svc.step()
+    assert len(led.rows) == 1
+    for _ in range(2):
         svc.step()
     assert len(led.rows) == 2 and led.rows[1][:3] == ("audit", "motion", "motion_detector_up")
-    assert led.rows[1][4]["not_working_s"] == 40.0 and led.rows[1][4]["not_working_since_utc"].endswith("Z")
+    up = led.rows[1][4]
+    assert up["not_working_s"] == 40.0 and up["not_working_since_utc"].endswith("Z") and up["stopped_again_meanwhile"] == 0
+    assert up["working_since_utc"].endswith("Z")
     det.ok = False                                        # and again: a new pair
     det.last_error = "rtsp://admin:hunter2@192.168.0.10:554/stream2?user=admin&password=hunter2: " + "x" * 400
     svc.step()
@@ -297,3 +303,23 @@ def test_the_status_row_says_what_a_broken_detector_costs_in_each_period() -> No
         "detector not working: motion is not being marked in the recordings", "warning")
     # a status file written by 0.3.30 (no "scheduled" key, a motion section only with a schedule)
     assert motion_row({"healthy": True, "mode_now": "record"}) == ("watching; now: record", "ok")
+
+
+def test_a_detector_that_keeps_stopping_writes_one_pair_of_entries(tmp_path: Path) -> None:
+    """Review 2026-12-10: no damping, so a flapping detector wrote an entry every few seconds."""
+    svc, det, led = service(tmp_path, None, stream_path="stream2")
+    det.ok = False
+    svc.step()
+    for _ in range(30):                                   # works 5 s, stops 5 s, for five minutes
+        det.ok = True
+        for _ in range(5):
+            svc.step()
+        det.ok = False
+        for _ in range(5):
+            svc.step()
+    assert [r[2] for r in led.rows] == ["motion_detector_down"]
+    det.ok = True
+    for _ in range(61):
+        svc.step()
+    assert [r[2] for r in led.rows] == ["motion_detector_down", "motion_detector_up"]
+    assert led.rows[1][4]["stopped_again_meanwhile"] == 30

@@ -68,6 +68,9 @@ from .watchdog import LoopWatchdog
 
 log = logging.getLogger("sentinel.service")
 
+# The motion detector is logged as working again only after this long without a stop (hardening 2026-12-11).
+DETECTOR_UP_HOLD_S = 60.0
+
 EXIT_OK, EXIT_CONFIG, EXIT_LOCKED, EXIT_RUNTIME, EXIT_WATCHDOG = 0, 2, 3, 4, 5
 MIN_FFMPEG = (6, 0)          # tested on 9.0.1; RTSP -timeout semantics and -fps_mode need >= 5.1
 WATCHDOG_STEP_TIMEOUT_S = 5.0  # each best-effort action before a watchdog exit is bounded
@@ -171,6 +174,8 @@ class RecorderService:
         # [motion] no_motion_days: record all the time once the detector has seen nothing for too long.
         self.quiet: QuietWatch | None = None
         self._detector_down_epoch: float | None = None     # since when the detector is not working (logged)
+        self._detector_ok_since: tuple[float, float] | None = None   # (mono, wall): working again, not logged yet
+        self._detector_flaps = 0                            # times it stopped again before being logged as working
         self.preview: Any = None                 # sentinel.preview.PreviewWorker (live view on demand)
         # Unattended laptop: keep Windows from idle-sleeping, check the power plan (sentinel.power).
         self.keep_awake: KeepAwake | None = None
@@ -228,6 +233,17 @@ class RecorderService:
                                           "Camera credentials file is not DPAPI-protected")
             except CredentialError as exc:
                 problems.append(str(exc))
+        if not problems:
+            # Hardening 2026-12-11: known-answer self-tests of the hashing the evidence depends on, and the
+            # identity (SHA-256) of the FFmpeg / FFprobe that will make the recordings, written into the
+            # recording log at every start. A failure stops the recorder before it records (C-001).
+            from .selftest import startup_check
+
+            st_problems, st_record = startup_check(cfg.tools.ffmpeg, cfg.tools.ffprobe)
+            self.ledger.add_event("error" if st_problems else "audit", "recorder", "self_test",
+                                  "Start-up self-test failed" if st_problems else "Start-up self-test passed",
+                                  st_record)
+            problems += st_problems
         if problems:
             for p in problems:
                 log.error("cannot start recording: %s", p)
@@ -416,7 +432,21 @@ class RecorderService:
             return
         try:
             broken = self._motion_broken()
-            if broken == (self._detector_down_epoch is not None):
+            down = self._detector_down_epoch is not None
+            if down and broken:
+                if self._detector_ok_since is not None:      # it stopped again before it was logged as working
+                    self._detector_ok_since = None
+                    self._detector_flaps += 1
+                return
+            if down and not broken:
+                # Review 2026-12-10 (hardening 2026-12-11): a detector that flapped wrote an entry every few seconds.
+                # "Working again" is written once it has worked for DETECTOR_UP_HOLD_S without a stop, with the
+                # time it began to work and how often it stopped in between.
+                if self._detector_ok_since is None:
+                    self._detector_ok_since = (self.clock.mono(), self.clock.wall())
+                if self.clock.mono() - self._detector_ok_since[0] < DETECTOR_UP_HOLD_S:
+                    return
+            if broken == down:
                 return
             wall = self.clock.wall()
             source = "second stream" if self.cfg.motion.stream_path else "main stream key frames"
@@ -434,11 +464,15 @@ class RecorderService:
                      "last_error": why})
             else:
                 since, self._detector_down_epoch = self._detector_down_epoch, None
+                ok_wall = self._detector_ok_since[1] if self._detector_ok_since else wall
+                flaps, self._detector_ok_since, self._detector_flaps = self._detector_flaps, None, 0
                 log.info("motion detection is working again")
                 self.ledger.add_event(
                     "audit", "motion", "motion_detector_up", "Motion detection is working again",
                     {"source": source, "not_working_since_utc": iso_utc(since) if since else None,
-                     "not_working_s": round(max(0.0, wall - since), 1) if since else None})
+                     "working_since_utc": iso_utc(ok_wall),
+                     "not_working_s": round(max(0.0, ok_wall - since), 1) if since else None,
+                     "stopped_again_meanwhile": flaps})
         except LedgerClosed:
             pass
         except Exception:

@@ -39,6 +39,7 @@ administrator"** in `C:\Program Files\Sentinel`. `CFG` means `C:\ProgramData\Sen
 | 1.8 | If the camera was added later: Settings › Camera, fill in the camera, **Test connection**, **Save and restart recorder**. | "The camera answered: …"; "Saved. The recorder was restarted with the new settings." | |
 | 1.8b | (0.3.31) Once it has recorded for two minutes: Settings › Camera › **Play the last minute of the recording** (unlocked). | The video player opens a copy of the last minute; the line beside the button says "…which the recorder is writing now". Status still "Recording normally". | |
 | 1.9 | System › Service › **Check service** (or `SentinelService.exe status --config CFG`). | Service RUNNING; folders OK; credentials "DPAPI-protected; permissions: OK"; time synchronisation "yes" (or noted why not). | |
+| 1.10 | (0.3.33) Command Prompt as administrator in the program folder: `Sentinel.exe self-test`. About two minutes; can run while recording. Keep the report it writes (path printed at the end; the Sentinel log folder) with this record. | `RESULT: PASS`, every line PASS: known answers, tools ("matches" the build manifest), program files, files sealed, hashes and picture hashes recomputed, camera-off time is a gap, recording log INTACT, the three tamper checks reported. | |
 
 ## 2. The operator screen
 

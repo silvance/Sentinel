@@ -291,7 +291,8 @@ def test_a_detector_without_pictures_is_reported_without_a_schedule(tmp_path: Pa
             assert detail["schedule_now"] == "record" and detail["source"] == "main stream key frames"
             assert h.events("motion_detector_up") == []
             det.argv = good                                           # put right: it comes back by itself
-            up = wait_for(lambda: h.events("motion_detector_up"), 60, what="working again")
+            # Logged after a minute of working without a stop (DETECTOR_UP_HOLD_S, hardening 2026-12-11).
+            up = wait_for(lambda: h.events("motion_detector_up"), 150, what="working again")
             assert len(up) == 1 and json.loads(up[0]["detail"])["not_working_s"] >= 5.0
             wait_for(lambda: "W-001" not in [a["code"] for a in h.status()["alerts"]], 10, what="W-001 gone")
             assert len(h.events("motion_detector_down")) == 1         # said once

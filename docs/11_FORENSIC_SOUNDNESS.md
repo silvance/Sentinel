@@ -57,7 +57,7 @@ with a limit stated; **Open** = not done.
 | P10 | Restrict who can change or delete evidence | Data folders are limited to SYSTEM, Administrators and the service; operators cannot delete; destructive steps need administrator rights and typed confirmation; drives are never formatted automatically | docs/07, docs/08; `drives/` | Met when the Windows services are installed (see G3) |
 | P11 | Record the tool and its version | Each run records the Sentinel and FFmpeg versions and the host | `ledgerchain.py` run fields | Met |
 | P12 | Derived products are labelled as derived | Sound converted to AAC is labelled; the export says the picture check does not cover sound | `recorder/audio.py`, `export/manifest.py` | Partly: see G2 |
-| P13 | Test the tool before relying on it | 1766 automated tests (2026-11-22, this PC); bench test docs/09; acceptance plan docs/06 | `tests/`, docs/06, docs/09 | Open: see G4 |
+| P13 | Test the tool before relying on it | Automated tests (about 1870, 2026-12-11, this PC); bench test docs/09; acceptance plan docs/06. Since 0.3.33 the program also tests itself: known-answer self-tests at every recorder start, the SHA-256 of the FFmpeg that made the recordings in the recording log, and `Sentinel.exe self-test`, which records a test picture on the deployment computer and checks the result (bench test 1.10) | `tests/`, `selftest.py`, `selftest_run.py`, docs/06, docs/09 | Partly: field acceptance still open, see G4 |
 
 ## 4. Gaps and what to do about them
 
