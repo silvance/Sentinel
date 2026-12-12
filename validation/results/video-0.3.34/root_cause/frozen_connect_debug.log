@@ -1,0 +1,359 @@
+   3.00 camera freeze
+   4.00 ffmpeg launched
+   4.10 err Splitting the commandline.
+   4.10 err Reading option '-hide_banner' ... matched as option 'hide_banner' (do not show program banner) with argument '1'.
+   4.10 err Reading option '-nostats' ... matched as option 'stats' (print progress report during encoding) with argument 0.
+   4.10 err Reading option '-loglevel' ... matched as option 'loglevel' (set logging level) with argument 'debug'.
+   4.10 err Reading option '-rw_timeout' ... matched as AVOption 'rw_timeout' with argument '10000000'.
+   4.10 err Reading option '-f' ... matched as option 'f' (force container format (auto-detected otherwise)) with argument 'mpegts'.
+   4.10 err Reading option '-i' ... matched as input url with argument 'tcp://127.0.0.1:54527'.
+   4.10 err Reading option '-map' ... matched as option 'map' (set input stream mapping) with argument '0:v:0'.
+   4.10 err Reading option '-an' ... matched as option 'an' (disable audio) with argument '1'.
+   4.10 err Reading option '-dn' ... matched as option 'dn' (disable data) with argument '1'.
+   4.10 err Reading option '-sn' ... matched as option 'sn' (disable subtitle) with argument '1'.
+   4.10 err Reading option '-c' ... matched as option 'c' (select encoder/decoder ('copy' to copy stream without reencoding)) with argument 'copy'.
+   4.10 err Reading option '-f' ... matched as option 'f' (force container format (auto-detected otherwise)) with argument 'segment'.
+   4.10 err Reading option '-segment_format' ... matched as AVOption 'segment_format' with argument 'mpegts'.
+   4.10 err Reading option '-segment_format_options' ... matched as AVOption 'segment_format_options' with argument 'flush_packets=1'.
+   4.10 err Reading option '-segment_time' ... matched as AVOption 'segment_time' with argument '4'.
+   4.10 err Reading option '-reset_timestamps' ... matched as AVOption 'reset_timestamps' with argument '0'.
+   4.10 err Reading option '-segment_list' ... matched as AVOption 'segment_list' with argument '<scratch>\probe2\run\segments.csv'.
+   4.10 err Reading option '-segment_list_type' ... matched as AVOption 'segment_list_type' with argument 'csv'.
+   4.10 err Reading option '-progress' ... matched as option 'progress' (write program-readable progress information) with argument 'pipe:1'.
+   4.10 err Reading option '-stats_period' ... matched as option 'stats_period' (set the period at which ffmpeg updates stats and -progress output) with argument '1'.
+   4.10 err Reading option '<scratch>\probe2\run\seg_%06d.ts' ... matched as output url.
+   4.10 err Finished splitting the commandline.
+   4.10 err Parsing a group of options: global .
+   4.10 err Applying option hide_banner (do not show program banner) with argument 1.
+   4.10 err Applying option nostats (print progress report during encoding) with argument 0.
+   4.10 err Applying option loglevel (set logging level) with argument debug.
+   4.10 err Applying option progress (write program-readable progress information) with argument pipe:1.
+   4.10 err [pipe @ 000002095e199e80] Setting default whitelist 'crypto,data'
+   4.10 err Applying option stats_period (set the period at which ffmpeg updates stats and -progress output) with argument 1.
+   4.10 err ffmpeg stats and -progress period set to 1.
+   4.10 err Successfully parsed a group of options.
+   4.10 err Parsing a group of options: input url tcp://127.0.0.1:54527.
+   4.10 err Applying option f (force container format (auto-detected otherwise)) with argument mpegts.
+   4.10 err Successfully parsed a group of options.
+   4.10 err Opening an input file: tcp://127.0.0.1:54527.
+   4.10 err [in#0 @ 000002095e1fea40] Opening 'tcp://127.0.0.1:54527' for reading
+   4.10 err [tcp @ 000002095e17fd40] No default whitelist set
+   4.10 err [tcp @ 000002095e17fd40] Original list of addresses:
+   4.10 err [tcp @ 000002095e17fd40] Address 127.0.0.1 port 54527
+   4.10 err [tcp @ 000002095e17fd40] Interleaved list of addresses:
+   4.10 err [tcp @ 000002095e17fd40] Address 127.0.0.1 port 54527
+   4.10 err [tcp @ 000002095e17fd40] Starting connection attempt to 127.0.0.1 port 54527
+   4.10 err [tcp @ 000002095e17fd40] Successfully connected to 127.0.0.1 port 54527
+  14.27 err [in#0 @ 000002095e1fea40] Could not detect TS packet size, defaulting to non-FEC/DVHS
+  18.04 camera resume
+  18.20 err [in#0 @ 000002095e1fea40] stream=0 stream_type=1b pid=100 prog_reg_desc=
+  18.20 err [in#0/mpegts @ 000002095e1fea40] Before avformat_find_stream_info() pos: 0 bytes read:18236 seeks:0 nb_streams:1
+  23.47 err     Last message repeated 4 times
+  23.47 err [in#0/mpegts @ 000002095e1fea40] max_analyze_duration 5000000 reached at 5000000 microseconds st:0
+  23.47 err [in#0/mpegts @ 000002095e1fea40] After avformat_find_stream_info() pos: 1566980 bytes read:1586344 seeks:0 frames:77
+  23.47 err Input #0, mpegts, from 'tcp://127.0.0.1:54527':
+  23.47 err   Duration: N/A, start: 19.400000, bitrate: N/A
+  23.47 err   Program 1
+  23.47 err     Metadata:
+  23.47 err       service_name    : Service01
+  23.47 err       service_provider: FFmpeg
+  23.47 err   Stream #0:0[0x100], 77, 1/90000: Video: h264 (High 4:4:4 Predictive), 1 reference frame ([27][0][0][0] / 0x001B), yuv420p(progressive, left), 320x240, 0/1, 15 fps, 15 tbr, 90k tbn, start 19.400000
+  23.47 err Successfully opened the file.
+  23.47 err Parsing a group of options: output url <scratch>\probe2\run\seg_%06d.ts.
+  23.47 err Applying option map (set input stream mapping) with argument 0:v:0.
+  23.47 err Applying option an (disable audio) with argument 1.
+  23.47 err Applying option dn (disable data) with argument 1.
+  23.47 err Applying option sn (disable subtitle) with argument 1.
+  23.47 err Applying option c (select encoder/decoder ('copy' to copy stream without reencoding)) with argument copy.
+  23.47 err Applying option f (force container format (auto-detected otherwise)) with argument segment.
+  23.47 err Successfully parsed a group of options.
+  23.47 err Opening an output file: <scratch>\probe2\run\seg_%06d.ts.
+  23.47 err [out#0/segment @ 000002095e1fbd80] Adding streams from explicit maps...
+  23.47 err [vost#0:0/copy @ 0000020961701340] Created video stream from input stream 0:0
+  23.47 err Successfully opened the file.
+  23.47 err Stream mapping:
+  23.47 err   Stream #0:0 -> #0:0 (copy)
+  23.47 err [segment @ 000002095e212ac0] Opening '<scratch>\probe2\run\segments.csv' for writing
+  23.47 err [file @ 000002095e20bd00] Setting default whitelist 'file,crypto,data'
+  23.49 err [segment @ 000002095e212ac0] Selected stream id:0 type:video
+  23.49 err [segment @ 000002095e212ac0] Opening '<scratch>\probe2\run\seg_000000.ts' for writing
+  23.49 err [file @ 000002095e20c840] Setting default whitelist 'file,crypto,data'
+  23.49 err [mpegts @ 0000020961701940] service 1 using PCR in pid=256, pcr_period=67ms
+  23.49 err [mpegts @ 0000020961701940] muxrate VBR, sdt every 500 ms, pat/pmt every 100 ms
+  23.49 err Output #0, segment, to '<scratch>\probe2\run\seg_%06d.ts':
+  23.49 err   Metadata:
+  23.49 err     encoder         : Lavf63.1.102
+  23.49 err   Stream #0:0, 0, 1/90000: Video: h264 (High 4:4:4 Predictive), 1 reference frame ([27][0][0][0] / 0x001B), yuv420p(progressive, left), 320x240, 0/1, q=2-31, 15 fps, 15 tbr, 90k tbn
+  23.49 err [out#0/segment @ 000002095e1fbd80] Starting thread...
+  23.49 err [in#0/mpegts @ 000002095e1fe740] Starting thread...
+  23.50 err Press [q] to stop, [?] for help
+  23.50 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000000.ts' starts with packet stream:0 pts:0 pts_time:0 frame:0
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:0 pts_time:0 dts:0 dts_time:0 -> pts:0 pts_time:0 dts:0 dts_time:0
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:6000 pts_time:0.0666667 dts:6000 dts_time:0.0666667 -> pts:6000 pts_time:0.0666667 dts:6000 dts_time:0.0666667
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:12000 pts_time:0.133333 dts:12000 dts_time:0.133333 -> pts:12000 pts_time:0.133333 dts:12000 dts_time:0.133333
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:18000 pts_time:0.2 dts:18000 dts_time:0.2 -> pts:18000 pts_time:0.2 dts:18000 dts_time:0.2
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:24000 pts_time:0.266667 dts:24000 dts_time:0.266667 -> pts:24000 pts_time:0.266667 dts:24000 dts_time:0.266667
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:30000 pts_time:0.333333 dts:30000 dts_time:0.333333 -> pts:30000 pts_time:0.333333 dts:30000 dts_time:0.333333
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:36000 pts_time:0.4 dts:36000 dts_time:0.4 -> pts:36000 pts_time:0.4 dts:36000 dts_time:0.4
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:42000 pts_time:0.466667 dts:42000 dts_time:0.466667 -> pts:42000 pts_time:0.466667 dts:42000 dts_time:0.466667
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:48000 pts_time:0.533333 dts:48000 dts_time:0.533333 -> pts:48000 pts_time:0.533333 dts:48000 dts_time:0.533333
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:54000 pts_time:0.6 dts:54000 dts_time:0.6 -> pts:54000 pts_time:0.6 dts:54000 dts_time:0.6
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:60000 pts_time:0.666667 dts:60000 dts_time:0.666667 -> pts:60000 pts_time:0.666667 dts:60000 dts_time:0.666667
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:66000 pts_time:0.733333 dts:66000 dts_time:0.733333 -> pts:66000 pts_time:0.733333 dts:66000 dts_time:0.733333
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:72000 pts_time:0.8 dts:72000 dts_time:0.8 -> pts:72000 pts_time:0.8 dts:72000 dts_time:0.8
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:78000 pts_time:0.866667 dts:78000 dts_time:0.866667 -> pts:78000 pts_time:0.866667 dts:78000 dts_time:0.866667
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:84000 pts_time:0.933333 dts:84000 dts_time:0.933333 -> pts:84000 pts_time:0.933333 dts:84000 dts_time:0.933333
+  23.50 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:90000 pts_time:1 dts:90000 dts_time:1 -> pts:90000 pts_time:1 dts:90000 dts_time:1
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:96000 pts_time:1.066667 dts:96000 dts_time:1.066667 -> pts:96000 pts_time:1.066667 dts:96000 dts_time:1.066667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:102000 pts_time:1.133333 dts:102000 dts_time:1.133333 -> pts:102000 pts_time:1.133333 dts:102000 dts_time:1.133333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:108000 pts_time:1.2 dts:108000 dts_time:1.2 -> pts:108000 pts_time:1.2 dts:108000 dts_time:1.2
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:114000 pts_time:1.266667 dts:114000 dts_time:1.266667 -> pts:114000 pts_time:1.266667 dts:114000 dts_time:1.266667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:120000 pts_time:1.333333 dts:120000 dts_time:1.333333 -> pts:120000 pts_time:1.333333 dts:120000 dts_time:1.333333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:126000 pts_time:1.4 dts:126000 dts_time:1.4 -> pts:126000 pts_time:1.4 dts:126000 dts_time:1.4
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:132000 pts_time:1.466667 dts:132000 dts_time:1.466667 -> pts:132000 pts_time:1.466667 dts:132000 dts_time:1.466667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:138000 pts_time:1.533333 dts:138000 dts_time:1.533333 -> pts:138000 pts_time:1.533333 dts:138000 dts_time:1.533333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:144000 pts_time:1.6 dts:144000 dts_time:1.6 -> pts:144000 pts_time:1.6 dts:144000 dts_time:1.6
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:150000 pts_time:1.666667 dts:150000 dts_time:1.666667 -> pts:150000 pts_time:1.666667 dts:150000 dts_time:1.666667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:156000 pts_time:1.733333 dts:156000 dts_time:1.733333 -> pts:156000 pts_time:1.733333 dts:156000 dts_time:1.733333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:162000 pts_time:1.8 dts:162000 dts_time:1.8 -> pts:162000 pts_time:1.8 dts:162000 dts_time:1.8
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:168000 pts_time:1.866667 dts:168000 dts_time:1.866667 -> pts:168000 pts_time:1.866667 dts:168000 dts_time:1.866667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:174000 pts_time:1.933333 dts:174000 dts_time:1.933333 -> pts:174000 pts_time:1.933333 dts:174000 dts_time:1.933333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:180000 pts_time:2 dts:180000 dts_time:2 -> pts:180000 pts_time:2 dts:180000 dts_time:2
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:186000 pts_time:2.066667 dts:186000 dts_time:2.066667 -> pts:186000 pts_time:2.066667 dts:186000 dts_time:2.066667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:192000 pts_time:2.133333 dts:192000 dts_time:2.133333 -> pts:192000 pts_time:2.133333 dts:192000 dts_time:2.133333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:198000 pts_time:2.2 dts:198000 dts_time:2.2 -> pts:198000 pts_time:2.2 dts:198000 dts_time:2.2
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:204000 pts_time:2.266667 dts:204000 dts_time:2.266667 -> pts:204000 pts_time:2.266667 dts:204000 dts_time:2.266667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:210000 pts_time:2.333333 dts:210000 dts_time:2.333333 -> pts:210000 pts_time:2.333333 dts:210000 dts_time:2.333333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:216000 pts_time:2.4 dts:216000 dts_time:2.4 -> pts:216000 pts_time:2.4 dts:216000 dts_time:2.4
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:222000 pts_time:2.466667 dts:222000 dts_time:2.466667 -> pts:222000 pts_time:2.466667 dts:222000 dts_time:2.466667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:228000 pts_time:2.533333 dts:228000 dts_time:2.533333 -> pts:228000 pts_time:2.533333 dts:228000 dts_time:2.533333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:234000 pts_time:2.6 dts:234000 dts_time:2.6 -> pts:234000 pts_time:2.6 dts:234000 dts_time:2.6
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:240000 pts_time:2.666667 dts:240000 dts_time:2.666667 -> pts:240000 pts_time:2.666667 dts:240000 dts_time:2.666667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:246000 pts_time:2.733333 dts:246000 dts_time:2.733333 -> pts:246000 pts_time:2.733333 dts:246000 dts_time:2.733333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:252000 pts_time:2.8 dts:252000 dts_time:2.8 -> pts:252000 pts_time:2.8 dts:252000 dts_time:2.8
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:258000 pts_time:2.866667 dts:258000 dts_time:2.866667 -> pts:258000 pts_time:2.866667 dts:258000 dts_time:2.866667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:264000 pts_time:2.933333 dts:264000 dts_time:2.933333 -> pts:264000 pts_time:2.933333 dts:264000 dts_time:2.933333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:270000 pts_time:3 dts:270000 dts_time:3 -> pts:270000 pts_time:3 dts:270000 dts_time:3
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:276000 pts_time:3.066667 dts:276000 dts_time:3.066667 -> pts:276000 pts_time:3.066667 dts:276000 dts_time:3.066667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:282000 pts_time:3.133333 dts:282000 dts_time:3.133333 -> pts:282000 pts_time:3.133333 dts:282000 dts_time:3.133333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:288000 pts_time:3.2 dts:288000 dts_time:3.2 -> pts:288000 pts_time:3.2 dts:288000 dts_time:3.2
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:294000 pts_time:3.266667 dts:294000 dts_time:3.266667 -> pts:294000 pts_time:3.266667 dts:294000 dts_time:3.266667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:300000 pts_time:3.333333 dts:300000 dts_time:3.333333 -> pts:300000 pts_time:3.333333 dts:300000 dts_time:3.333333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:306000 pts_time:3.4 dts:306000 dts_time:3.4 -> pts:306000 pts_time:3.4 dts:306000 dts_time:3.4
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:312000 pts_time:3.466667 dts:312000 dts_time:3.466667 -> pts:312000 pts_time:3.466667 dts:312000 dts_time:3.466667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:318000 pts_time:3.533333 dts:318000 dts_time:3.533333 -> pts:318000 pts_time:3.533333 dts:318000 dts_time:3.533333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:324000 pts_time:3.6 dts:324000 dts_time:3.6 -> pts:324000 pts_time:3.6 dts:324000 dts_time:3.6
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:330000 pts_time:3.666667 dts:330000 dts_time:3.666667 -> pts:330000 pts_time:3.666667 dts:330000 dts_time:3.666667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:336000 pts_time:3.733333 dts:336000 dts_time:3.733333 -> pts:336000 pts_time:3.733333 dts:336000 dts_time:3.733333
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:342000 pts_time:3.8 dts:342000 dts_time:3.8 -> pts:342000 pts_time:3.8 dts:342000 dts_time:3.8
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:348000 pts_time:3.866667 dts:348000 dts_time:3.866667 -> pts:348000 pts_time:3.866667 dts:348000 dts_time:3.866667
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:0 pts:354000 pts_time:3.933333 dts:354000 dts_time:3.933333 -> pts:354000 pts_time:3.933333 dts:354000 dts_time:3.933333
+  23.51 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000000.ts' count:0 ended
+  23.51 err [AVIOContext @ 000002095e2618c0] Statistics: 1179512 bytes written, 0 seeks, 60 writeouts
+  23.51 err [segment @ 000002095e212ac0] Opening '<scratch>\probe2\run\seg_000001.ts' for writing
+  23.51 err [file @ 000002095e20b440] Setting default whitelist 'file,crypto,data'
+  23.51 err [mpegts @ 0000020961701940] service 1 using PCR in pid=256, pcr_period=67ms
+  23.51 err [mpegts @ 0000020961701940] muxrate VBR, sdt every 500 ms, pat/pmt every 100 ms
+  23.51 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000001.ts' starts with packet stream:0 pts:360000 pts_time:4 frame:60
+  23.51 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:360000 pts_time:4 dts:360000 dts_time:4 -> pts:360000 pts_time:4 dts:360000 dts_time:4
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:366000 pts_time:4.066667 dts:366000 dts_time:4.066667 -> pts:366000 pts_time:4.066667 dts:366000 dts_time:4.066667
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:372000 pts_time:4.133333 dts:372000 dts_time:4.133333 -> pts:372000 pts_time:4.133333 dts:372000 dts_time:4.133333
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:378000 pts_time:4.2 dts:378000 dts_time:4.2 -> pts:378000 pts_time:4.2 dts:378000 dts_time:4.2
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:384000 pts_time:4.266667 dts:384000 dts_time:4.266667 -> pts:384000 pts_time:4.266667 dts:384000 dts_time:4.266667
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:390000 pts_time:4.333333 dts:390000 dts_time:4.333333 -> pts:390000 pts_time:4.333333 dts:390000 dts_time:4.333333
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:396000 pts_time:4.4 dts:396000 dts_time:4.4 -> pts:396000 pts_time:4.4 dts:396000 dts_time:4.4
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:402000 pts_time:4.466667 dts:402000 dts_time:4.466667 -> pts:402000 pts_time:4.466667 dts:402000 dts_time:4.466667
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:408000 pts_time:4.533333 dts:408000 dts_time:4.533333 -> pts:408000 pts_time:4.533333 dts:408000 dts_time:4.533333
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:414000 pts_time:4.6 dts:414000 dts_time:4.6 -> pts:414000 pts_time:4.6 dts:414000 dts_time:4.6
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:420000 pts_time:4.666667 dts:420000 dts_time:4.666667 -> pts:420000 pts_time:4.666667 dts:420000 dts_time:4.666667
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:426000 pts_time:4.733333 dts:426000 dts_time:4.733333 -> pts:426000 pts_time:4.733333 dts:426000 dts_time:4.733333
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:432000 pts_time:4.8 dts:432000 dts_time:4.8 -> pts:432000 pts_time:4.8 dts:432000 dts_time:4.8
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:438000 pts_time:4.866667 dts:438000 dts_time:4.866667 -> pts:438000 pts_time:4.866667 dts:438000 dts_time:4.866667
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:444000 pts_time:4.933333 dts:444000 dts_time:4.933333 -> pts:444000 pts_time:4.933333 dts:444000 dts_time:4.933333
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:450000 pts_time:5 dts:450000 dts_time:5 -> pts:450000 pts_time:5 dts:450000 dts_time:5
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:456000 pts_time:5.066667 dts:456000 dts_time:5.066667 -> pts:456000 pts_time:5.066667 dts:456000 dts_time:5.066667
+  23.52 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:462000 pts_time:5.133333 dts:462000 dts_time:5.133333 -> pts:462000 pts_time:5.133333 dts:462000 dts_time:5.133333
+  23.53 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:468000 pts_time:5.2 dts:468000 dts_time:5.2 -> pts:468000 pts_time:5.2 dts:468000 dts_time:5.2
+  23.60 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:474000 pts_time:5.266667 dts:474000 dts_time:5.266667 -> pts:474000 pts_time:5.266667 dts:474000 dts_time:5.266667
+  23.67 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:480000 pts_time:5.333333 dts:480000 dts_time:5.333333 -> pts:480000 pts_time:5.333333 dts:480000 dts_time:5.333333
+  23.73 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:486000 pts_time:5.4 dts:486000 dts_time:5.4 -> pts:486000 pts_time:5.4 dts:486000 dts_time:5.4
+  23.80 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:492000 pts_time:5.466667 dts:492000 dts_time:5.466667 -> pts:492000 pts_time:5.466667 dts:492000 dts_time:5.466667
+  23.87 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:498000 pts_time:5.533333 dts:498000 dts_time:5.533333 -> pts:498000 pts_time:5.533333 dts:498000 dts_time:5.533333
+  23.93 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:504000 pts_time:5.6 dts:504000 dts_time:5.6 -> pts:504000 pts_time:5.6 dts:504000 dts_time:5.6
+  24.00 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:510000 pts_time:5.666667 dts:510000 dts_time:5.666667 -> pts:510000 pts_time:5.666667 dts:510000 dts_time:5.666667
+  24.07 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:516000 pts_time:5.733333 dts:516000 dts_time:5.733333 -> pts:516000 pts_time:5.733333 dts:516000 dts_time:5.733333
+  24.08 files [('seg_000000.ts', 1179512), ('seg_000001.ts', 534672)]
+  24.13 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:522000 pts_time:5.8 dts:522000 dts_time:5.8 -> pts:522000 pts_time:5.8 dts:522000 dts_time:5.8
+  24.20 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:528000 pts_time:5.866667 dts:528000 dts_time:5.866667 -> pts:528000 pts_time:5.866667 dts:528000 dts_time:5.866667
+  24.27 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:534000 pts_time:5.933333 dts:534000 dts_time:5.933333 -> pts:534000 pts_time:5.933333 dts:534000 dts_time:5.933333
+  24.33 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:540000 pts_time:6 dts:540000 dts_time:6 -> pts:540000 pts_time:6 dts:540000 dts_time:6
+  24.40 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:546000 pts_time:6.066667 dts:546000 dts_time:6.066667 -> pts:546000 pts_time:6.066667 dts:546000 dts_time:6.066667
+  24.47 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:552000 pts_time:6.133333 dts:552000 dts_time:6.133333 -> pts:552000 pts_time:6.133333 dts:552000 dts_time:6.133333
+  24.50 out frame=93
+  24.50 out total_size=N/A
+  24.50 out out_time_us=6200000
+  24.50 out progress=continue
+  24.53 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:558000 pts_time:6.2 dts:558000 dts_time:6.2 -> pts:558000 pts_time:6.2 dts:558000 dts_time:6.2
+  24.60 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:564000 pts_time:6.266667 dts:564000 dts_time:6.266667 -> pts:564000 pts_time:6.266667 dts:564000 dts_time:6.266667
+  24.67 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:570000 pts_time:6.333333 dts:570000 dts_time:6.333333 -> pts:570000 pts_time:6.333333 dts:570000 dts_time:6.333333
+  24.73 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:576000 pts_time:6.4 dts:576000 dts_time:6.4 -> pts:576000 pts_time:6.4 dts:576000 dts_time:6.4
+  24.80 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:582000 pts_time:6.466667 dts:582000 dts_time:6.466667 -> pts:582000 pts_time:6.466667 dts:582000 dts_time:6.466667
+  24.87 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:588000 pts_time:6.533333 dts:588000 dts_time:6.533333 -> pts:588000 pts_time:6.533333 dts:588000 dts_time:6.533333
+  24.93 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:594000 pts_time:6.6 dts:594000 dts_time:6.6 -> pts:594000 pts_time:6.6 dts:594000 dts_time:6.6
+  25.00 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:600000 pts_time:6.666667 dts:600000 dts_time:6.666667 -> pts:600000 pts_time:6.666667 dts:600000 dts_time:6.666667
+  25.07 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:606000 pts_time:6.733333 dts:606000 dts_time:6.733333 -> pts:606000 pts_time:6.733333 dts:606000 dts_time:6.733333
+  25.08 files [('seg_000000.ts', 1179512), ('seg_000001.ts', 836600)]
+  25.13 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:612000 pts_time:6.8 dts:612000 dts_time:6.8 -> pts:612000 pts_time:6.8 dts:612000 dts_time:6.8
+  25.20 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:618000 pts_time:6.866667 dts:618000 dts_time:6.866667 -> pts:618000 pts_time:6.866667 dts:618000 dts_time:6.866667
+  25.27 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:624000 pts_time:6.933333 dts:624000 dts_time:6.933333 -> pts:624000 pts_time:6.933333 dts:624000 dts_time:6.933333
+  25.33 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:630000 pts_time:7 dts:630000 dts_time:7 -> pts:630000 pts_time:7 dts:630000 dts_time:7
+  25.40 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:636000 pts_time:7.066667 dts:636000 dts_time:7.066667 -> pts:636000 pts_time:7.066667 dts:636000 dts_time:7.066667
+  25.47 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:642000 pts_time:7.133333 dts:642000 dts_time:7.133333 -> pts:642000 pts_time:7.133333 dts:642000 dts_time:7.133333
+  25.50 out frame=108
+  25.50 out total_size=N/A
+  25.50 out out_time_us=7200000
+  25.50 out progress=continue
+  25.54 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:648000 pts_time:7.2 dts:648000 dts_time:7.2 -> pts:648000 pts_time:7.2 dts:648000 dts_time:7.2
+  25.60 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:654000 pts_time:7.266667 dts:654000 dts_time:7.266667 -> pts:654000 pts_time:7.266667 dts:654000 dts_time:7.266667
+  25.67 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:660000 pts_time:7.333333 dts:660000 dts_time:7.333333 -> pts:660000 pts_time:7.333333 dts:660000 dts_time:7.333333
+  25.73 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:666000 pts_time:7.4 dts:666000 dts_time:7.4 -> pts:666000 pts_time:7.4 dts:666000 dts_time:7.4
+  25.80 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:672000 pts_time:7.466667 dts:672000 dts_time:7.466667 -> pts:672000 pts_time:7.466667 dts:672000 dts_time:7.466667
+  25.87 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:678000 pts_time:7.533333 dts:678000 dts_time:7.533333 -> pts:678000 pts_time:7.533333 dts:678000 dts_time:7.533333
+  25.93 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:684000 pts_time:7.6 dts:684000 dts_time:7.6 -> pts:684000 pts_time:7.6 dts:684000 dts_time:7.6
+  26.00 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:690000 pts_time:7.666667 dts:690000 dts_time:7.666667 -> pts:690000 pts_time:7.666667 dts:690000 dts_time:7.666667
+  26.07 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:696000 pts_time:7.733333 dts:696000 dts_time:7.733333 -> pts:696000 pts_time:7.733333 dts:696000 dts_time:7.733333
+  26.08 files [('seg_000000.ts', 1179512), ('seg_000001.ts', 1132324)]
+  26.13 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:702000 pts_time:7.8 dts:702000 dts_time:7.8 -> pts:702000 pts_time:7.8 dts:702000 dts_time:7.8
+  26.20 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:708000 pts_time:7.866667 dts:708000 dts_time:7.866667 -> pts:708000 pts_time:7.866667 dts:708000 dts_time:7.866667
+  26.27 err [segment @ 000002095e212ac0] stream:0 start_pts_time:4 pts:714000 pts_time:7.933333 dts:714000 dts_time:7.933333 -> pts:714000 pts_time:7.933333 dts:714000 dts_time:7.933333
+  26.34 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000001.ts' count:1 ended
+  26.34 err [AVIOContext @ 000002095e2618c0] Statistics: 1190040 bytes written, 0 seeks, 60 writeouts
+  26.35 err [segment @ 000002095e212ac0] Opening '<scratch>\probe2\run\seg_000002.ts' for writing
+  26.35 err [file @ 000002095e20c480] Setting default whitelist 'file,crypto,data'
+  26.35 err [mpegts @ 0000020961701940] service 1 using PCR in pid=256, pcr_period=67ms
+  26.35 err [mpegts @ 0000020961701940] muxrate VBR, sdt every 500 ms, pat/pmt every 100 ms
+  26.35 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000002.ts' starts with packet stream:0 pts:720000 pts_time:8 frame:120
+  26.35 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:720000 pts_time:8 dts:720000 dts_time:8 -> pts:720000 pts_time:8 dts:720000 dts_time:8
+  26.40 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:726000 pts_time:8.066667 dts:726000 dts_time:8.066667 -> pts:726000 pts_time:8.066667 dts:726000 dts_time:8.066667
+  26.47 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:732000 pts_time:8.133333 dts:732000 dts_time:8.133333 -> pts:732000 pts_time:8.133333 dts:732000 dts_time:8.133333
+  26.51 out frame=123
+  26.51 out total_size=N/A
+  26.51 out out_time_us=8200000
+  26.51 out progress=continue
+  26.53 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:738000 pts_time:8.2 dts:738000 dts_time:8.2 -> pts:738000 pts_time:8.2 dts:738000 dts_time:8.2
+  26.60 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:744000 pts_time:8.266667 dts:744000 dts_time:8.266667 -> pts:744000 pts_time:8.266667 dts:744000 dts_time:8.266667
+  26.67 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:750000 pts_time:8.333333 dts:750000 dts_time:8.333333 -> pts:750000 pts_time:8.333333 dts:750000 dts_time:8.333333
+  26.73 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:756000 pts_time:8.4 dts:756000 dts_time:8.4 -> pts:756000 pts_time:8.4 dts:756000 dts_time:8.4
+  26.80 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:762000 pts_time:8.466667 dts:762000 dts_time:8.466667 -> pts:762000 pts_time:8.466667 dts:762000 dts_time:8.466667
+  26.87 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:768000 pts_time:8.533333 dts:768000 dts_time:8.533333 -> pts:768000 pts_time:8.533333 dts:768000 dts_time:8.533333
+  26.93 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:774000 pts_time:8.6 dts:774000 dts_time:8.6 -> pts:774000 pts_time:8.6 dts:774000 dts_time:8.6
+  27.00 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:780000 pts_time:8.666667 dts:780000 dts_time:8.666667 -> pts:780000 pts_time:8.666667 dts:780000 dts_time:8.666667
+  27.07 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:786000 pts_time:8.733333 dts:786000 dts_time:8.733333 -> pts:786000 pts_time:8.733333 dts:786000 dts_time:8.733333
+  27.09 files [('seg_000000.ts', 1179512), ('seg_000001.ts', 1190040), ('seg_000002.ts', 233308)]
+  27.13 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:792000 pts_time:8.8 dts:792000 dts_time:8.8 -> pts:792000 pts_time:8.8 dts:792000 dts_time:8.8
+  27.20 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:798000 pts_time:8.866667 dts:798000 dts_time:8.866667 -> pts:798000 pts_time:8.866667 dts:798000 dts_time:8.866667
+  27.27 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:804000 pts_time:8.933333 dts:804000 dts_time:8.933333 -> pts:804000 pts_time:8.933333 dts:804000 dts_time:8.933333
+  27.33 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:810000 pts_time:9 dts:810000 dts_time:9 -> pts:810000 pts_time:9 dts:810000 dts_time:9
+  27.40 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:816000 pts_time:9.066667 dts:816000 dts_time:9.066667 -> pts:816000 pts_time:9.066667 dts:816000 dts_time:9.066667
+  27.47 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:822000 pts_time:9.133333 dts:822000 dts_time:9.133333 -> pts:822000 pts_time:9.133333 dts:822000 dts_time:9.133333
+  27.52 out frame=138
+  27.52 out total_size=N/A
+  27.52 out out_time_us=9200000
+  27.52 out progress=continue
+  27.53 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:828000 pts_time:9.2 dts:828000 dts_time:9.2 -> pts:828000 pts_time:9.2 dts:828000 dts_time:9.2
+  27.60 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:834000 pts_time:9.266667 dts:834000 dts_time:9.266667 -> pts:834000 pts_time:9.266667 dts:834000 dts_time:9.266667
+  27.67 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:840000 pts_time:9.333333 dts:840000 dts_time:9.333333 -> pts:840000 pts_time:9.333333 dts:840000 dts_time:9.333333
+  27.73 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:846000 pts_time:9.4 dts:846000 dts_time:9.4 -> pts:846000 pts_time:9.4 dts:846000 dts_time:9.4
+  27.80 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:852000 pts_time:9.466667 dts:852000 dts_time:9.466667 -> pts:852000 pts_time:9.466667 dts:852000 dts_time:9.466667
+  27.87 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:858000 pts_time:9.533333 dts:858000 dts_time:9.533333 -> pts:858000 pts_time:9.533333 dts:858000 dts_time:9.533333
+  27.93 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:864000 pts_time:9.6 dts:864000 dts_time:9.6 -> pts:864000 pts_time:9.6 dts:864000 dts_time:9.6
+  28.00 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:870000 pts_time:9.666667 dts:870000 dts_time:9.666667 -> pts:870000 pts_time:9.666667 dts:870000 dts_time:9.666667
+  28.07 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:876000 pts_time:9.733333 dts:876000 dts_time:9.733333 -> pts:876000 pts_time:9.733333 dts:876000 dts_time:9.733333
+  28.09 files [('seg_000000.ts', 1179512), ('seg_000001.ts', 1190040), ('seg_000002.ts', 536364)]
+  28.14 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:882000 pts_time:9.8 dts:882000 dts_time:9.8 -> pts:882000 pts_time:9.8 dts:882000 dts_time:9.8
+  28.20 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:888000 pts_time:9.866667 dts:888000 dts_time:9.866667 -> pts:888000 pts_time:9.866667 dts:888000 dts_time:9.866667
+  28.27 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:894000 pts_time:9.933333 dts:894000 dts_time:9.933333 -> pts:894000 pts_time:9.933333 dts:894000 dts_time:9.933333
+  28.33 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:900000 pts_time:10 dts:900000 dts_time:10 -> pts:900000 pts_time:10 dts:900000 dts_time:10
+  28.40 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:906000 pts_time:10.066667 dts:906000 dts_time:10.066667 -> pts:906000 pts_time:10.066667 dts:906000 dts_time:10.066667
+  28.47 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:912000 pts_time:10.133333 dts:912000 dts_time:10.133333 -> pts:912000 pts_time:10.133333 dts:912000 dts_time:10.133333
+  28.53 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:918000 pts_time:10.2 dts:918000 dts_time:10.2 -> pts:918000 pts_time:10.2 dts:918000 dts_time:10.2
+  28.54 out frame=154
+  28.54 out total_size=N/A
+  28.54 out out_time_us=10266667
+  28.54 out progress=continue
+  28.60 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:924000 pts_time:10.266667 dts:924000 dts_time:10.266667 -> pts:924000 pts_time:10.266667 dts:924000 dts_time:10.266667
+  28.67 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:930000 pts_time:10.333333 dts:930000 dts_time:10.333333 -> pts:930000 pts_time:10.333333 dts:930000 dts_time:10.333333
+  28.73 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:936000 pts_time:10.4 dts:936000 dts_time:10.4 -> pts:936000 pts_time:10.4 dts:936000 dts_time:10.4
+  28.80 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:942000 pts_time:10.466667 dts:942000 dts_time:10.466667 -> pts:942000 pts_time:10.466667 dts:942000 dts_time:10.466667
+  28.87 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:948000 pts_time:10.533333 dts:948000 dts_time:10.533333 -> pts:948000 pts_time:10.533333 dts:948000 dts_time:10.533333
+  28.93 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:954000 pts_time:10.6 dts:954000 dts_time:10.6 -> pts:954000 pts_time:10.6 dts:954000 dts_time:10.6
+  29.00 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:960000 pts_time:10.666667 dts:960000 dts_time:10.666667 -> pts:960000 pts_time:10.666667 dts:960000 dts_time:10.666667
+  29.07 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:966000 pts_time:10.733333 dts:966000 dts_time:10.733333 -> pts:966000 pts_time:10.733333 dts:966000 dts_time:10.733333
+  29.09 files [('seg_000000.ts', 1179512), ('seg_000001.ts', 1190040), ('seg_000002.ts', 839608)]
+  29.13 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:972000 pts_time:10.8 dts:972000 dts_time:10.8 -> pts:972000 pts_time:10.8 dts:972000 dts_time:10.8
+  29.20 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:978000 pts_time:10.866667 dts:978000 dts_time:10.866667 -> pts:978000 pts_time:10.866667 dts:978000 dts_time:10.866667
+  29.27 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:984000 pts_time:10.933333 dts:984000 dts_time:10.933333 -> pts:984000 pts_time:10.933333 dts:984000 dts_time:10.933333
+  29.33 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:990000 pts_time:11 dts:990000 dts_time:11 -> pts:990000 pts_time:11 dts:990000 dts_time:11
+  29.40 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:996000 pts_time:11.066667 dts:996000 dts_time:11.066667 -> pts:996000 pts_time:11.066667 dts:996000 dts_time:11.066667
+  29.47 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1002000 pts_time:11.133333 dts:1002000 dts_time:11.133333 -> pts:1002000 pts_time:11.133333 dts:1002000 dts_time:11.133333
+  29.54 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1008000 pts_time:11.2 dts:1008000 dts_time:11.2 -> pts:1008000 pts_time:11.2 dts:1008000 dts_time:11.2
+  29.55 out frame=169
+  29.55 out total_size=N/A
+  29.55 out out_time_us=11266667
+  29.55 out progress=continue
+  29.60 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1014000 pts_time:11.266667 dts:1014000 dts_time:11.266667 -> pts:1014000 pts_time:11.266667 dts:1014000 dts_time:11.266667
+  29.67 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1020000 pts_time:11.333333 dts:1020000 dts_time:11.333333 -> pts:1020000 pts_time:11.333333 dts:1020000 dts_time:11.333333
+  29.73 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1026000 pts_time:11.4 dts:1026000 dts_time:11.4 -> pts:1026000 pts_time:11.4 dts:1026000 dts_time:11.4
+  29.80 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1032000 pts_time:11.466667 dts:1032000 dts_time:11.466667 -> pts:1032000 pts_time:11.466667 dts:1032000 dts_time:11.466667
+  29.87 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1038000 pts_time:11.533333 dts:1038000 dts_time:11.533333 -> pts:1038000 pts_time:11.533333 dts:1038000 dts_time:11.533333
+  29.93 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1044000 pts_time:11.6 dts:1044000 dts_time:11.6 -> pts:1044000 pts_time:11.6 dts:1044000 dts_time:11.6
+  30.00 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1050000 pts_time:11.666667 dts:1050000 dts_time:11.666667 -> pts:1050000 pts_time:11.666667 dts:1050000 dts_time:11.666667
+  30.07 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1056000 pts_time:11.733333 dts:1056000 dts_time:11.733333 -> pts:1056000 pts_time:11.733333 dts:1056000 dts_time:11.733333
+  30.10 files [('seg_000000.ts', 1179512), ('seg_000001.ts', 1190040), ('seg_000002.ts', 1147364)]
+  30.13 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1062000 pts_time:11.8 dts:1062000 dts_time:11.8 -> pts:1062000 pts_time:11.8 dts:1062000 dts_time:11.8
+  30.20 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1068000 pts_time:11.866667 dts:1068000 dts_time:11.866667 -> pts:1068000 pts_time:11.866667 dts:1068000 dts_time:11.866667
+  30.27 err [segment @ 000002095e212ac0] stream:0 start_pts_time:8 pts:1074000 pts_time:11.933333 dts:1074000 dts_time:11.933333 -> pts:1074000 pts_time:11.933333 dts:1074000 dts_time:11.933333
+  30.34 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000002.ts' count:2 ended
+  30.34 err [AVIOContext @ 000002095e2618c0] Statistics: 1210344 bytes written, 0 seeks, 60 writeouts
+  30.34 err [segment @ 000002095e212ac0] Opening '<scratch>\probe2\run\seg_000003.ts' for writing
+  30.34 err [file @ 000002095e20cc00] Setting default whitelist 'file,crypto,data'
+  30.35 err [mpegts @ 0000020961701940] service 1 using PCR in pid=256, pcr_period=67ms
+  30.35 err [mpegts @ 0000020961701940] muxrate VBR, sdt every 500 ms, pat/pmt every 100 ms
+  30.35 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000003.ts' starts with packet stream:0 pts:1080000 pts_time:12 frame:180
+  30.35 err [segment @ 000002095e212ac0] stream:0 start_pts_time:12 pts:1080000 pts_time:12 dts:1080000 dts_time:12 -> pts:1080000 pts_time:12 dts:1080000 dts_time:12
+  30.40 err [segment @ 000002095e212ac0] stream:0 start_pts_time:12 pts:1086000 pts_time:12.066667 dts:1086000 dts_time:12.066667 -> pts:1086000 pts_time:12.066667 dts:1086000 dts_time:12.066667
+  30.47 err [segment @ 000002095e212ac0] stream:0 start_pts_time:12 pts:1092000 pts_time:12.133333 dts:1092000 dts_time:12.133333 -> pts:1092000 pts_time:12.133333 dts:1092000 dts_time:12.133333
+  30.53 err [segment @ 000002095e212ac0] stream:0 start_pts_time:12 pts:1098000 pts_time:12.2 dts:1098000 dts_time:12.2 -> pts:1098000 pts_time:12.2 dts:1098000 dts_time:12.2
+  30.56 err 
+  30.56 err 
+  30.56 err [q] command received. Exiting.
+  30.56 err 
+  30.60 err [in#0/mpegts @ 000002095e1fe740] Terminating thread with return code 0 (success)
+  30.60 err [out#0/segment @ 000002095e1fbd80] All streams finished
+  30.60 err [out#0/segment @ 000002095e1fbd80] Terminating thread with return code 0 (success)
+  30.60 err [segment @ 000002095e212ac0] segment:'<scratch>\probe2\run\seg_000003.ts' count:3 ended
+  30.60 err [AVIOContext @ 000002095e2618c0] Statistics: 80276 bytes written, 0 seeks, 4 writeouts
+  30.61 err [AVIOContext @ 000002096151d180] Statistics: 131 bytes written, 0 seeks, 4 writeouts
+  30.61 err [out#0/segment @ 000002095e1fbd80] Output file #0 (<scratch>\probe2\run\seg_%06d.ts):
+  30.61 err [out#0/segment @ 000002095e1fbd80]   Output stream #0:0 (video): 184 packets muxed (3520661 bytes);
+  30.61 out frame=184
+  30.61 err [out#0/segment @ 000002095e1fbd80]   Total: 184 packets (3520661 bytes) muxed
+  30.61 out total_size=N/A
+  30.61 err [out#0/segment @ 000002095e1fbd80] video:3438KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+  30.61 out out_time_us=12266667
+  30.61 err frame=  184 fps= 26 q=-1.0 Lsize=N/A time=00:00:12.26 bitrate=N/A speed=1.72x elapsed=0:00:07.11
+  30.61 out progress=end
+  30.61 err [AVIOContext @ 000002095e1fe600] Statistics: 1309 bytes written, 0 seeks, 7 writeouts
+  30.61 err [in#0/mpegts @ 000002095e1fe740] Input file #0 (tcp://127.0.0.1:54527):
+  30.61 err [in#0/mpegts @ 000002095e1fe740]   Input stream #0:0 (video): 185 packets read (3540245 bytes);
+  30.61 err [in#0/mpegts @ 000002095e1fe740]   Total: 185 packets (3540245 bytes) demuxed
+  30.61 err [AVIOContext @ 000002095e21dfc0] Statistics: 3753796 bytes read, 0 seeks
+  30.61 err 
+  30.61 err Exiting with exit code 0
+  30.62 ffmpeg exit 0
+seg_000000.ts,0.000000,4.000000
+seg_000001.ts,4.000000,8.000000
+seg_000002.ts,8.000000,12.000000
+seg_000003.ts,12.000000,12.266667
+
+  30.63 camera quit

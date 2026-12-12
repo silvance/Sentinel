@@ -1,0 +1,200 @@
+[
+ {
+  "run": "stall_defaults_r1",
+  "verdicts": {
+   "VID01": "PASS",
+   "VID02": "PASS",
+   "VID03": "PASS",
+   "VID04": "FAIL",
+   "VID05": "PASS",
+   "VID06": "FAIL",
+   "TIME01": "FAIL"
+  },
+  "sent": 809,
+  "stored": 802,
+  "lost_startup": 0,
+  "lost_stop": 4,
+  "missing_between": 420,
+  "missing_sent_not_stored": 3,
+  "runs": 3,
+  "files": 15,
+  "time_min": 0.065963,
+  "time_max": 1.270507,
+  "time_mean": 0.17456026184538653,
+  "exceed": 60,
+  "worst_overlap": {
+   "segment_span": 0.0,
+   "assigned_picture": 0.0,
+   "send_time": 1.2701518535614014
+  },
+  "load": [
+   16.0,
+   29.0
+  ]
+ },
+ {
+  "run": "stall_defaults_r2",
+  "verdicts": {
+   "VID01": "PASS",
+   "VID02": "PASS",
+   "VID03": "PASS",
+   "VID04": "PASS",
+   "VID05": "PASS",
+   "VID06": "PASS",
+   "TIME01": "PASS"
+  },
+  "sent": 852,
+  "stored": 847,
+  "lost_startup": 0,
+  "lost_stop": 4,
+  "missing_between": 377,
+  "missing_sent_not_stored": 1,
+  "runs": 2,
+  "files": 15,
+  "time_min": 0.063589,
+  "time_max": 0.103706,
+  "time_mean": 0.08695284887839433,
+  "exceed": 0,
+  "worst_overlap": {
+   "segment_span": 0.0,
+   "assigned_picture": 0.0,
+   "send_time": 0.0909416675567627
+  },
+  "load": [
+   6.0,
+   23.0
+  ]
+ },
+ {
+  "run": "stall_defaults_r3",
+  "verdicts": {
+   "VID01": "PASS",
+   "VID02": "PASS",
+   "VID03": "PASS",
+   "VID04": "PASS",
+   "VID05": "PASS",
+   "VID06": "PASS",
+   "TIME01": "PASS"
+  },
+  "sent": 852,
+  "stored": 847,
+  "lost_startup": 0,
+  "lost_stop": 4,
+  "missing_between": 377,
+  "missing_sent_not_stored": 1,
+  "runs": 2,
+  "files": 15,
+  "time_min": 0.06798,
+  "time_max": 0.12595,
+  "time_mean": 0.08793553482880756,
+  "exceed": 0,
+  "worst_overlap": {
+   "segment_span": 0.0,
+   "assigned_picture": 0.0,
+   "send_time": 0.0855867862701416
+  },
+  "load": [
+   9.0,
+   42.0
+  ]
+ },
+ {
+  "run": "stall_r1",
+  "verdicts": {
+   "VID01": "PASS",
+   "VID02": "PASS",
+   "VID03": "PASS",
+   "VID04": "PASS",
+   "VID05": "PASS",
+   "VID06": "PASS",
+   "TIME01": "PASS"
+  },
+  "sent": 618,
+  "stored": 543,
+  "lost_startup": 0,
+  "lost_stop": 4,
+  "missing_between": 242,
+  "missing_sent_not_stored": 71,
+  "runs": 3,
+  "files": 10,
+  "time_min": 0.072197,
+  "time_max": 0.112101,
+  "time_mean": 0.08441151749539595,
+  "exceed": 0,
+  "worst_overlap": {
+   "segment_span": 0.0,
+   "assigned_picture": 0.0,
+   "send_time": 0.07284688949584961
+  },
+  "load": [
+   20.0,
+   1.0
+  ]
+ },
+ {
+  "run": "stall_r2",
+  "verdicts": {
+   "VID01": "PASS",
+   "VID02": "PASS",
+   "VID03": "PASS",
+   "VID04": "PASS",
+   "VID05": "PASS",
+   "VID06": "PASS",
+   "TIME01": "PASS"
+  },
+  "sent": 620,
+  "stored": 543,
+  "lost_startup": 0,
+  "lost_stop": 4,
+  "missing_between": 242,
+  "missing_sent_not_stored": 73,
+  "runs": 3,
+  "files": 10,
+  "time_min": 0.074596,
+  "time_max": 0.116884,
+  "time_mean": 0.08534016758747698,
+  "exceed": 0,
+  "worst_overlap": {
+   "segment_span": 0.0,
+   "assigned_picture": 0.0,
+   "send_time": 0.07510018348693848
+  },
+  "load": [
+   2.0,
+   32.0
+  ]
+ },
+ {
+  "run": "stall_r3",
+  "verdicts": {
+   "VID01": "PASS",
+   "VID02": "PASS",
+   "VID03": "PASS",
+   "VID04": "PASS",
+   "VID05": "PASS",
+   "VID06": "PASS",
+   "TIME01": "PASS"
+  },
+  "sent": 620,
+  "stored": 543,
+  "lost_startup": 0,
+  "lost_stop": 4,
+  "missing_between": 242,
+  "missing_sent_not_stored": 73,
+  "runs": 3,
+  "files": 10,
+  "time_min": 0.078451,
+  "time_max": 0.107575,
+  "time_mean": 0.08717424309392265,
+  "exceed": 0,
+  "worst_overlap": {
+   "segment_span": 0.0,
+   "assigned_picture": 0.0,
+   "send_time": 0.08695363998413086
+  },
+  "load": [
+   18.0,
+   23.0
+  ]
+ }
+]

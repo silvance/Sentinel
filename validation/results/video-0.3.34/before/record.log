@@ -1,0 +1,63 @@
+ffmpeg[20261212T132859Z-64220f14]: [in#0/mpegts @ 0000027a5315cd40] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:29:14.647266Z, reason source_ended
+ffmpeg[20261212T132925Z-603322b7]: [in#0 @ 000001c2750ad040] Could not detect TS packet size, defaulting to non-FEC/DVHS
+run 20261212T132925Z-603322b7: no media within 20s
+run ended (connect_timeout, exit 1, 0.0s media); retrying in 2.0s
+recording gap closed: 2026-12-12T13:29:14.647266Z -> 2026-12-12T13:29:40.960193Z (26.3 s, reason source_ended)
+recording gap open (gap 2) from 2026-12-12T13:29:45.889764Z, reason connect_timeout
+recording gap closed: 2026-12-12T13:29:45.889764Z -> 2026-12-12T13:29:48.762745Z (2.9 s, reason connect_timeout)
+run 20261212T132947Z-ed71a4e2: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.0294273223989876 s, applied 0.024 s); not followed
+recording gap open (gap 3) from 2026-12-12T13:30:21.241026Z, reason graceful_stop
+{"python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]", "platform": "Windows-11-10.0.26300-SP0", "cpu_count": 20, "SENTINEL_TEST_TOOLS_DIR_set": true}
+stall_defaults r1: done in 86 s; chain_ok=True load=16.0/29.0
+run 20261212T133025Z-fc509cdf: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.05101535840367433 s, applied 0.024 s); not followed
+ffmpeg[20261212T133025Z-fc509cdf]: [in#0/mpegts @ 000001f929adcb40] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:30:40.707063Z, reason source_ended
+ffmpeg[20261212T133045Z-82daa204]: [in#0 @ 000001716f94cd80] Could not detect TS packet size, defaulting to non-FEC/DVHS
+run 20261212T133045Z-82daa204: no media within 10s
+run ended (connect_timeout, exit 1, 0.0s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:30:40.707063Z, reason connect_timeout
+recording gap closed: 2026-12-12T13:30:40.707063Z -> 2026-12-12T13:30:56.818907Z (16.1 s, reason source_ended)
+run 20261212T133056Z-c0ba247e: measured reception time moved faster than 1000 ppm at stream time 16.0 s (measured 0.04748807351279538 s, applied 0.039 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:31:18.189955Z, reason graceful_stop
+stall r1: done in 57 s; chain_ok=True load=20.0/1.0
+ffmpeg[20261212T133121Z-a9e2af8d]: [in#0/mpegts @ 00000227acf2cd40] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:31:37.485861Z, reason source_ended
+ffmpeg[20261212T133148Z-69022e54]: [in#0 @ 0000018485ddd040] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:31:37.485861Z -> 2026-12-12T13:32:02.613870Z (25.1 s, reason source_ended)
+recording gap open (gap 2) from 2026-12-12T13:32:44.194878Z, reason graceful_stop
+stall_defaults r2: done in 86 s; chain_ok=True load=6.0/23.0
+ffmpeg[20261212T133247Z-33a3aa3e]: [in#0/mpegts @ 000001ffedcbcb40] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:33:03.464244Z, reason source_ended
+ffmpeg[20261212T133308Z-fc232be0]: [in#0 @ 000001b1dac4cd80] Could not detect TS packet size, defaulting to non-FEC/DVHS
+run 20261212T133308Z-fc232be0: no media within 10s
+run ended (connect_timeout, exit 1, 0.0s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:33:03.464244Z, reason connect_timeout
+recording gap closed: 2026-12-12T13:33:03.464244Z -> 2026-12-12T13:33:19.583180Z (16.1 s, reason source_ended)
+run 20261212T133319Z-fb8734e7: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.03415990658686496 s, applied 0.024 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:33:40.946126Z, reason graceful_stop
+stall r2: done in 57 s; chain_ok=True load=2.0/32.0
+run 20261212T133344Z-4f0a54e8: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.03078509823535569 s, applied 0.024 s); not followed
+ffmpeg[20261212T133344Z-4f0a54e8]: [in#0/mpegts @ 000001ffa9c3cd40] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:34:00.137129Z, reason source_ended
+ffmpeg[20261212T133411Z-bd584eb7]: [in#0 @ 000001baf398d040] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:34:00.137129Z -> 2026-12-12T13:34:25.263502Z (25.1 s, reason source_ended)
+run 20261212T133411Z-bd584eb7: measured reception time moved faster than 1000 ppm at stream time 16.0 s (measured 0.04171544143173378 s, applied 0.040 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:35:06.855415Z, reason graceful_stop
+stall_defaults r3: done in 86 s; chain_ok=True load=9.0/42.0
+ffmpeg[20261212T133510Z-7908a404]: [in#0/mpegts @ 000001ac7658cb40] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:35:26.169894Z, reason source_ended
+ffmpeg[20261212T133530Z-e6909a31]: [in#0 @ 000001dd2450cd80] Could not detect TS packet size, defaulting to non-FEC/DVHS
+run 20261212T133530Z-e6909a31: no media within 10s
+run ended (connect_timeout, exit 1, 0.0s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:35:26.169894Z, reason connect_timeout
+recording gap closed: 2026-12-12T13:35:26.169894Z -> 2026-12-12T13:35:42.301388Z (16.1 s, reason source_ended)
+run 20261212T133541Z-2a2dc8d6: measured reception time moved faster than 1000 ppm at stream time 16.0 s (measured 0.03649302323174197 s, applied 0.021 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:36:03.661114Z, reason graceful_stop
+stall r3: done in 57 s; chain_ok=True load=18.0/23.0

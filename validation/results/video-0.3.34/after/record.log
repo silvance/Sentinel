@@ -1,0 +1,106 @@
+ffmpeg[20261212T133741Z-2855bdb1]: [in#0/mpegts @ 00000152dcc6cc00] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:37:56.873521Z, reason source_ended
+ffmpeg[20261212T133807Z-104a811f]: [in#0 @ 000001f4cb45cf00] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:37:56.873521Z -> 2026-12-12T13:38:21.972653Z (25.1 s, reason source_ended)
+recording gap open (gap 2) from 2026-12-12T13:39:03.573606Z, reason graceful_stop
+{"python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]", "platform": "Windows-11-10.0.26300-SP0", "cpu_count": 20, "SENTINEL_TEST_TOOLS_DIR_set": true}
+stall_defaults r1: done in 87 s; chain_ok=True load=16.0/29.0
+run 20261212T133907Z-b606f0f4: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.025133448594715446 s, applied 0.024 s); not followed
+ffmpeg[20261212T133907Z-b606f0f4]: [in#0/mpegts @ 0000018c212dcac0] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:39:23.055845Z, reason source_ended
+ffmpeg[20261212T133927Z-5a131f7a]: [in#0 @ 000001fd85ebcd00] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:39:23.055845Z -> 2026-12-12T13:39:33.170642Z (10.1 s, reason source_ended)
+run 20261212T133927Z-5a131f7a: measured reception time moved faster than 1000 ppm at stream time 16.0 s (measured 0.03924690526037011 s, applied 0.023 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:40:00.579413Z, reason graceful_stop
+stall r1: done in 57 s; chain_ok=True load=46.0/34.0
+run 20261212T134004Z-5833c50f: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.03967917658155784 s, applied 0.024 s); not followed
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:40:20.011756Z, reason source_ended
+ffmpeg[20261212T134020Z-1e7f955d]: [tcp @ 000001e50f2fff00] Connection to tcp://127.0.0.1:58393 failed: Error number -138 occurred
+ffmpeg[20261212T134020Z-1e7f955d]: [in#0 @ 000001e50f37cac0] Error opening input: Error number -138 occurred
+ffmpeg[20261212T134020Z-1e7f955d]: Error opening input file tcp://127.0.0.1:58393.
+ffmpeg[20261212T134020Z-1e7f955d]: Error opening input files: Error number -138 occurred
+run ended (ffmpeg_error, exit 4294967158, 0.0s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:40:20.011756Z, reason ffmpeg_error
+recording gap closed: 2026-12-12T13:40:20.011756Z -> 2026-12-12T13:40:29.147505Z (9.1 s, reason source_ended)
+run 20261212T134027Z-2059cf85: measured reception time moved faster than 1000 ppm at stream time 16.0 s (measured 0.03945455084613059 s, applied 0.029 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:40:55.585596Z, reason graceful_stop
+outage r1: done in 55 s; chain_ok=True load=32.0/34.0
+run 20261212T134059Z-a7a9420f: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.03060103303869255 s, applied 0.024 s); not followed
+ffmpeg[20261212T134059Z-a7a9420f]: [in#0/mpegts @ 0000019a5779cc00] Packet corrupt (stream = 0, dts = 1638000).
+ffmpeg[20261212T134059Z-a7a9420f]: [in#0/mpegts @ 0000019a5779c9c0] corrupt input packet in stream 0
+recording gap open (gap 2) from 2026-12-12T13:41:54.671058Z, reason graceful_stop
+freeze r1: done in 59 s; chain_ok=True load=25.0/31.0
+run 20261212T134158Z-e4fa3448: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.029262712065246888 s, applied 0.024 s); not followed
+ffmpeg[20261212T134158Z-e4fa3448]: [in#0/mpegts @ 00000240e84acc00] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:42:14.119626Z, reason source_ended
+ffmpeg[20261212T134225Z-17494ac8]: [in#0 @ 0000021eae68cf00] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:42:14.119626Z -> 2026-12-12T13:42:39.243911Z (25.1 s, reason source_ended)
+run 20261212T134225Z-17494ac8: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.04496854516037274 s, applied 0.024 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:43:20.783150Z, reason graceful_stop
+stall_defaults r2: done in 86 s; chain_ok=True load=40.0/9.0
+run 20261212T134324Z-d8a19281: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.04174574775970541 s, applied 0.024 s); not followed
+ffmpeg[20261212T134324Z-d8a19281]: [in#0/mpegts @ 0000017a5b14cac0] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:43:40.085618Z, reason source_ended
+ffmpeg[20261212T134344Z-06b5aec6]: [in#0 @ 0000027ed502cd00] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:43:40.085618Z -> 2026-12-12T13:43:50.197873Z (10.1 s, reason source_ended)
+recording gap open (gap 2) from 2026-12-12T13:44:17.598329Z, reason graceful_stop
+stall r2: done in 57 s; chain_ok=True load=17.0/9.0
+run 20261212T134421Z-64ebc641: measured reception time moved faster than 1000 ppm at stream time 14.9 s (measured -0.023491274565458298 s, applied -0.019 s); not followed
+run 20261212T134421Z-64ebc641: measured reception time moved faster than 1000 ppm at stream time 14.9 s (measured -0.023491274565458298 s, applied -0.019 s); not followed
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:44:37.040449Z, reason source_ended
+ffmpeg[20261212T134437Z-413bf77b]: [tcp @ 0000023837eb00c0] Connection to tcp://127.0.0.1:61514 failed: Error number -138 occurred
+ffmpeg[20261212T134437Z-413bf77b]: [in#0 @ 0000023837f2cac0] Error opening input: Error number -138 occurred
+ffmpeg[20261212T134437Z-413bf77b]: Error opening input file tcp://127.0.0.1:61514.
+ffmpeg[20261212T134437Z-413bf77b]: Error opening input files: Error number -138 occurred
+run ended (ffmpeg_error, exit 4294967158, 0.0s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:44:37.040449Z, reason ffmpeg_error
+recording gap closed: 2026-12-12T13:44:37.040449Z -> 2026-12-12T13:44:45.190530Z (8.2 s, reason source_ended)
+run 20261212T134444Z-2eb473bc: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.04142849656636827 s, applied 0.024 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:45:12.663481Z, reason graceful_stop
+outage r2: done in 55 s; chain_ok=True load=19.0/24.0
+ffmpeg[20261212T134516Z-21cf2227]: [in#0/mpegts @ 000002980f1bcc00] Packet corrupt (stream = 0, dts = 1638000).
+ffmpeg[20261212T134516Z-21cf2227]: [in#0/mpegts @ 000002980f1bc9c0] corrupt input packet in stream 0
+recording gap open (gap 2) from 2026-12-12T13:46:11.984867Z, reason graceful_stop
+freeze r2: done in 59 s; chain_ok=True load=31.0/18.0
+ffmpeg[20261212T134615Z-1245e681]: [in#0/mpegts @ 000001c5f850cc00] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:46:31.380272Z, reason source_ended
+ffmpeg[20261212T134642Z-07fc6b0e]: [in#0 @ 00000239adf1cf00] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:46:31.380272Z -> 2026-12-12T13:46:56.506889Z (25.1 s, reason source_ended)
+run 20261212T134642Z-07fc6b0e: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.039828715001931414 s, applied 0.024 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:47:38.103195Z, reason graceful_stop
+stall_defaults r3: done in 86 s; chain_ok=True load=18.0/17.0
+run 20261212T134741Z-a0376f19: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.05700445508409757 s, applied 0.024 s); not followed
+ffmpeg[20261212T134741Z-a0376f19]: [in#0/mpegts @ 0000017fa448cac0] Error during demuxing: Error number -138 occurred
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:47:57.272602Z, reason source_ended
+ffmpeg[20261212T134801Z-8f8e8155]: [in#0 @ 000001a2527ecd00] Could not detect TS packet size, defaulting to non-FEC/DVHS
+recording gap closed: 2026-12-12T13:47:57.272602Z -> 2026-12-12T13:48:07.392669Z (10.1 s, reason source_ended)
+run 20261212T134801Z-8f8e8155: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.030486819479847327 s, applied 0.024 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:48:34.806852Z, reason graceful_stop
+stall r3: done in 57 s; chain_ok=True load=10.0/0.0
+run 20261212T134838Z-8cc879b0: measured reception time moved faster than 1000 ppm at stream time 14.9 s (measured -0.0378504884429276 s, applied -0.033 s); not followed
+run 20261212T134838Z-8cc879b0: measured reception time moved faster than 1000 ppm at stream time 14.9 s (measured -0.0378504884429276 s, applied -0.033 s); not followed
+run ended (source_ended, exit 0, 14.9s media); retrying in 0.5s
+recording gap open (gap 1) from 2026-12-12T13:48:53.974690Z, reason source_ended
+ffmpeg[20261212T134854Z-f0e89920]: [tcp @ 0000029a544dfbc0] Connection to tcp://127.0.0.1:53468 failed: Error number -138 occurred
+ffmpeg[20261212T134854Z-f0e89920]: [in#0 @ 0000029a5455cac0] Error opening input: Error number -138 occurred
+ffmpeg[20261212T134854Z-f0e89920]: Error opening input file tcp://127.0.0.1:53468.
+ffmpeg[20261212T134854Z-f0e89920]: Error opening input files: Error number -138 occurred
+run ended (ffmpeg_error, exit 4294967158, 0.0s media); retrying in 1.0s
+recording gap open (gap 1) from 2026-12-12T13:48:53.974690Z, reason ffmpeg_error
+recording gap closed: 2026-12-12T13:48:53.974690Z -> 2026-12-12T13:49:03.135903Z (9.2 s, reason source_ended)
+run 20261212T134901Z-7afbb64f: measured reception time moved faster than 1000 ppm at stream time 16.0 s (measured 0.04021604225272313 s, applied 0.029 s); not followed
+recording gap open (gap 2) from 2026-12-12T13:49:29.553423Z, reason graceful_stop
+outage r3: done in 55 s; chain_ok=True load=2.0/7.0
+run 20261212T134932Z-d6ae7ac3: measured reception time moved faster than 1000 ppm at stream time 12.0 s (measured 0.05113221508509014 s, applied 0.024 s); not followed
+ffmpeg[20261212T134932Z-d6ae7ac3]: [in#0/mpegts @ 000001d92de2cc00] Packet corrupt (stream = 0, dts = 1638000).
+ffmpeg[20261212T134932Z-d6ae7ac3]: [in#0/mpegts @ 000001d92de2c9c0] corrupt input packet in stream 0
+recording gap open (gap 2) from 2026-12-12T13:50:28.509099Z, reason graceful_stop
+freeze r3: done in 59 s; chain_ok=True load=0.0/7.0

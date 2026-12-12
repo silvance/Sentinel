@@ -104,7 +104,9 @@ def test_camera_never_reachable_is_r001(tmp_path: Path) -> None:
                      what="R-001 escalated")
         assert a["message"].startswith("Recording stopped. Error R-001: Cannot connect to camera.")
         assert h.status()["camera_link"] == "disconnected"
-        time.sleep(3)
+        # Each attempt lasts until FFmpeg itself gives up connecting (about 5 s on Windows loopback): since
+        # F-VID-1 the 2 s connect timeout no longer cuts an attempt short before connect_timeout_s + 10 s.
+        wait_for(lambda: len(h.runs()) >= 3, 40, what="three attempts")
     finally:
         h.stop()
     # Days of retries must not litter the spool: failed attempts leave no empty run folders.
