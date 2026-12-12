@@ -385,8 +385,8 @@ files by hand leaves a log that lists every one of them; the recorder then repor
 **`Sentinel.exe new-recording-log`** (`sentinel.newlog`; administrator; `START-A-NEW-RECORDING-LOG.cmd` in the
 hand-carry folder runs it). In order: stop the recorder and the copier and hold both instance locks; write
 `recording_log_closed` into the log in use; copy that log to `<data>/previous-recording-logs/<UTC>/`, compare
-the copy by SHA-256, and only then empty the log file in place; move the copier's state and the diagnostic
-reports there too; delete the storage folder's contents; empty Sentinel's own folders on every archive drive
+the copy by SHA-256, move the copier's state and the diagnostic reports there too, and only then empty the log
+file in place (the exact order, and what a cut-off leaves, since 2026-12-11: section 13.2); delete the storage folder's contents; empty Sentinel's own folders on every archive drive
 that is plugged in (the marker, and so the drive's name, stays); start the new log with `recording_log_started`
 (who, why, what was removed, the earlier log's folder and chain head) and one `drive_name_carried_over` per
 drive name used so far, which `next_label` reads; remove the stale `status.json` and ledger snapshot. Settings,
@@ -482,6 +482,42 @@ a limit of the recorder itself (docs/03_RECORDING_STORAGE_MODEL.md section 3, "A
 stopped before its question; the question was tried from the source); in Windows Terminal with nobody at the
 PC (console windows opened on the desktop there took the key presses of the person using it, which is how the
 first trials misled: their "Press any key" seemed to go on by itself); the laptop.
+
+### 13.2 Cut off at any moment (hardening 2026-12-11)
+
+**Review 2026-12-10.** A run cut off (killed, power loss) after the log file had been emptied but before
+`chain_heads.log` was moved left the old fingerprints beside an empty log; the recorder's next start then made the
+new log ALTERED for good (`chain_restarted`, `log_truncated`). The same happened without a crash when
+`chain_heads.log` could be neither moved nor removed: the step noted it and went on. And with a hand-edited
+`spool_dir = data_dir`, deleting the recordings deleted the log just set aside.
+
+The set-aside step (`_set_log_aside`) now runs in this order, and the log is emptied last:
+
+1. copy the log into `previous-recording-logs/<UTC>.partial/` and compare the copy by SHA-256;
+2. move `chain_heads.log`, `archive_status.json`, `archive_control/` and `diagnostics/` into it. If any of these
+   but `diagnostics/` cannot be moved, everything is put back and the step stops with nothing emptied (as when the
+   log is open in a window: `recording_log_close_abandoned`, recording started again);
+3. write `ABOUT THIS FOLDER.txt` and rename the folder to `<UTC>/`: a folder without `.partial` is always complete;
+4. write `new-recording-log.pending.json` in the data folder (the earlier log's folder, chain and head), remove the
+   stale `status.json` and ledger snapshot, then empty the log.
+
+What a cut-off leaves:
+
+| Cut off | Log in use | Next start of the recorder | Next run of the step |
+|---|---|---|---|
+| Before 3 | Whole; some state files in the `.partial` folder | Normal; verify INTACT | Puts them back, removes the unfinished copy, does the step |
+| Between 3 and 4 | Whole (it ends with `recording_log_closed`); its fingerprint file is in the set-aside folder | Normal; verify INTACT | Sets the log aside again; the folder of the first try is one more earlier log |
+| After 4 | Empty; no fingerprint file and no status file left beside it | A new chain, verify INTACT. Against an archive drive: NOT CONFIRMED, because the new log does not yet say which log it replaced | Says "An earlier run of this step ... was cut off ... This run finishes it", asks for `NEW LOG` (nothing was recorded since it was confirmed), deletes the recordings and empties the drives, and writes `recording_log_started` with that run's log as `previous_log` and `finishes_run_cut_off_at`. If the recorder has started a log in between, that log is set aside too and the earlier one is listed in `earlier_logs`, so its fingerprints on a drive still count |
+
+The note is removed once the first entry of the new log is written.
+
+The step refuses when the data, log or status folder is the recordings folder or lies inside it
+(`inside_recordings_folder`), and the settings refuse such a layout (`[storage]`: the data and log folders may not be
+`spool_dir` or lie inside it; empty folder names are refused too). The recordings folder inside the data folder is
+still accepted: nothing removes the data folder's contents wholesale.
+
+Tests: `tests/unit/test_hardening_privileged.py` (the reviewer's experiment `exp3_newlog.py`, both parts; a cut-off
+after emptying, with and without a recorder start in between; a fingerprint file that cannot be moved).
 
 ## 14. Notes (0.3.27)
 

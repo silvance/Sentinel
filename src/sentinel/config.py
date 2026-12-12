@@ -6,6 +6,7 @@ silently fall back to defaults. Credentials are never stored here; see ``credent
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
@@ -252,6 +253,10 @@ def _build(cls: type, section: str, raw: dict[str, Any] | None, base_dir: Path) 
             value = float(value)
         if expected.startswith("float") and not isinstance(value, float):
             raise ConfigError(f"[{section}] {name} must be a number")
+        if "float" in expected and isinstance(value, float) and not math.isfinite(value):
+            # Hardening 2026-12-11 (review #131): TOML allows nan and inf; "free space < nan" is never true, so a
+            # nan threshold silently switched a check off.
+            raise ConfigError(f"[{section}] {name} must be a finite number (not nan or inf)")
         if expected.startswith("bool") and not isinstance(value, bool):
             raise ConfigError(f"[{section}] {name} must be true or false")
         if expected.startswith("int") and (not isinstance(value, int) or isinstance(value, bool)):

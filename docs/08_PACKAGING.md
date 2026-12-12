@@ -513,19 +513,19 @@ the last result.
 
 | Step | What happens | If it fails |
 |---|---|---|
+| Where | Only SYSTEM, Administrators and TrustedInstaller may change the folder that holds the program folder, the program folder and every file in it, and `<app>.previous` (hardening 2026-12-11) | Refused; nothing changed |
 | Check | Signature (Ed25519, release key in `src/sentinel/update/keys.py`), product, platform, newer than installed, installed ≥ `min_version`, file list and payload consistent, paths safe | Refused; nothing changed |
-| Stage | Complete new folder `<app>.update-<version>` built next to the program folder from unchanged installed files + carried files; every file hash-checked against the signed list; files someone added to the program folder (e.g. a portable `sentinel.toml`) carried over. Recording continues | Refused; staging removed |
+| Stage | Complete new folder `<app>.update-<version>` built next to the program folder from unchanged installed files + carried files; every file hash-checked against the signed list; files someone added to the program folder (e.g. a portable `sentinel.toml`) carried over; added files that could run as program code stop the update. The folder is created private to administrators. Recording continues | Refused; staging removed |
 | Stop | Recorder and archive copier stopped gracefully (services or background processes; current segment closed) | Cancelled; recording restarted |
 | Swap | A PowerShell window outside the program folder waits until nothing runs from it, copies the folder's permissions, renames `<app>` → `<app>.previous` and the new folder → `<app>` | Folders put back; old version restarts recording |
-| Check | The **new** version: every file matches its build manifest, the version matches, the settings load, FFmpeg runs, the recorder starts again | Folders swapped back; old version restarts recording and records why |
+| Check | The **new** version: every file matches its build manifest, no file that could run as program code is missing from it, the version matches, the settings load, FFmpeg runs, the recorder starts again | Folders swapped back; old version restarts recording and records why |
 | Watch | The reopened window checks the recorder for 3 minutes (as after a settings change) | Recorder not running or settings unreadable → goes back to the previous version by itself; camera or drive problems → reported, going back offered |
 
 Every update, rollback and failure is an `audit` event (category `software`) in the recording log,
 with the versions and the update file's SHA-256, so the log shows which version recorded what.
 `<app>.previous` keeps the version before; *Go back to the previous version…* (or
 `Sentinel.exe update rollback`) swaps back the same way, and the newer version becomes the previous
-one. Work files (state, swap script, log, last result) are in `<app>.updates`; next to the program
-folder they get its permissions (under Program Files: only administrators may change them).
+one. Work files (state, swap script, log, last result) are in `<app>.updates`, next to the program folder.
 A version that failed its check is left as `<app>.failed-<version>` for technical support (delete it
 when done); the version kept from before an update is set aside and restored if the update fails.
 
@@ -535,6 +535,44 @@ are swapped back. Every way out of the swap window removes the state file (`pend
 (`finisher.pid`); the window shows "Updating…" only while that PowerShell window still runs. Any failure after
 recording was stopped (not only a refusal) starts recording again and is written to `last_update.json`, which
 PowerShell now writes without a byte-order mark.
+
+**Who may change the update folders (hardening 2026-12-11).** Review 2026-12-10: the work and staging folders took
+the permissions of the folder above the program folder. Under `C:\Program Files` only administrators may change
+them. Installed as `C:\Sentinel`, any signed-in user could have replaced the staged `Sentinel.exe`, edited
+`pending.json` or the swap script, or added a `version.dll`, and the swap then ran them as administrator. Now:
+
+* `<app>.updates` and `<app>.update-<version>` are created with their own permissions (SYSTEM and Administrators
+  full control, Users read and execute, nothing inherited). A `<app>.updates` left by an earlier version with other
+  permissions is removed and made again (its last result and `update.log` go with it).
+* `update apply`, `update rollback` and `update install` are refused, before anything is stopped, when anyone other
+  than SYSTEM, Administrators and TrustedInstaller may change the folder that holds the program folder (they could
+  create the folders the swap renames into), the program folder or a file in it, or `<app>.previous`; the owner
+  counts too. This is the rule the service applies to its own program files at every start. The fix is to install
+  under `C:\Program Files`, or to let only administrators change that folder, for example for `C:\Sentinel` placed
+  in `C:\SentinelProgram`: `icacls C:\SentinelProgram /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F
+  *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX` and `icacls C:\SentinelProgram /setowner *S-1-5-32-544 /T`.
+  `--unprotected-folder-ok` lets an administrator go on anyway, with a warning, on a test bench (a scratch folder
+  under a user profile is such a folder); the window and `INSTALL-FULL-FOLDER.cmd` never pass it.
+* Files in the program folder that are not in its build manifest and could run as program code (`.exe`, `.dll`,
+  `.pyd`, `.py`, `.pyc`, `.pth`, `.zip`, scripts, `.manifest`, `.local`, `qt.conf` and similar; `apply.CODE_SUFFIXES`)
+  stop the update before staging, and fail the new version's check after the swap. A planted `version.dll` next to
+  `Sentinel.exe` and a `.pth` file in `_internal` used to pass. Other added files (a portable `sentinel.toml`,
+  `camera.secret`) are carried over as before.
+
+**A power loss in the middle of the swap (hardening 2026-12-11).** The swap is two renames: `<app>` → `<app>.previous`,
+then `<app>.swap-hold` → `<app>`. Each rename is atomic on NTFS, but between the two there is no program folder; a
+power loss at that moment (a fraction of a second) leaves the services failing at boot and no window to start. Nothing
+recovers it at start-up. The administrator runs, from an elevated Command Prompt,
+`"<app>.previous\Sentinel.exe" update recover` (for example `"C:\Program Files\Sentinel.previous\Sentinel.exe"
+update recover`) and types `RECOVER`. In a PowerShell window, after that Sentinel.exe has ended, it renames
+`<app>.previous` back to `<app>` and `<app>.previous-old` back to `<app>.previous`, then the version put back runs
+`update restart`: recording starts again and the recording log says the update was cancelled because the swap was
+cut off. The new version, never checked, stays in `<app>.swap-hold`; the next update removes it. By hand, the same
+is: `ren "<app>.previous" <name>`, then `ren "<app>.previous-old" <name>.previous` if it exists, then
+`sc start SentinelRecorder` and `sc start SentinelArchive`, and delete `<app>.updates\pending.json`. A power loss at
+any other moment leaves a program folder: before the renames the installed version, after them the new one, which
+has not passed its check (its services start at boot); `update status` then says an update "is in progress or was
+interrupted", and `update rollback` goes back.
 
 **An update file changes program files only, never permissions or the service registration.** When a release
 changes the install plan, the administrator runs System › Service › *Install / repair service…* once after the

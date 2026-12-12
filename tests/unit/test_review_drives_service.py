@@ -158,7 +158,10 @@ def test_recorder_service_reports_an_unreadable_config(tmp_path: Path, monkeypat
 
 
 def test_archive_service_reports_an_unreadable_config(tmp_path: Path) -> None:
-    from sentinel.winsvc.__main__ import run_archive_in_host
+    from sentinel.winsvc.__main__ import run_archive_in_host as _run_archive
+
+    def run_archive_in_host(*a, **k):  # noqa: ANN002, ANN003, ANN202 - program files of a test checkout
+        return _run_archive(*a, **{"code_check": lambda *_a: [], **k})
 
     cfg = tmp_path / "sentinel.toml"
     cfg.mkdir()
@@ -179,7 +182,10 @@ def test_archive_service_exits_nonzero_when_the_worker_ends_by_itself(tmp_path: 
     from conftest import base_config_dict
     from gui_support import write_toml
 
-    from sentinel.winsvc.__main__ import run_archive_in_host
+    from sentinel.winsvc.__main__ import run_archive_in_host as _run_archive
+
+    def run_archive_in_host(*a, **k):  # noqa: ANN002, ANN003, ANN202 - program files of a test checkout
+        return _run_archive(*a, **{"code_check": lambda *_a: [], **k})
 
     class Host:
         def on_stop(self, cb) -> None:  # noqa: ANN001

@@ -551,3 +551,50 @@ def test_recovery_puts_the_earlier_version_back_after_a_power_loss_mid_swap(tmp_
     assert ap.folder_version(folders.app) == "0.3.0" and ap.folder_version(folders.previous) == "0.2.9"
     assert ap.folder_version(tmp_path / "Sentinel.swap-hold") == "9.9.9"
     assert not folders.state.exists() and not script.exists()
+
+
+# ---------------------------------------------------------------------- other open findings in this area
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_nan_and_infinite_numbers_are_refused_in_the_settings(tmp_path: Path, value: float) -> None:
+    """Listed open since review 2026-11-12 (#131): critical_free_gb = nan made the low-space check never fire."""
+    d = base_config_dict(tmp_path)
+    d["storage"]["critical_free_gb"] = value
+    with pytest.raises(ConfigError, match="finite"):
+        load_config_dict(d, base_dir=tmp_path)
+
+
+def test_the_archive_service_refuses_program_files_others_may_change(tmp_path: Path) -> None:
+    """Listed open since review 2026-11-12 (#172): the archive copy service had no program-file write check."""
+    from gui_support import write_toml
+
+    from sentinel.winsvc.__main__ import run_archive_in_host
+
+    d = base_config_dict(tmp_path, archive={"enabled": True})
+    events: list[str] = []
+    made: list[Any] = []
+    rc = run_archive_in_host(SimpleNamespace(), str(write_toml(tmp_path / "c.toml", d)),
+                             worker_factory=lambda c: made.append(c), event_log=events.append,
+                             code_check=lambda *_a: [r"C:\Sentinel\_internal is writable by Users"])
+    assert rc == 2 and not made and any("non-administrators" in e for e in events)
+
+
+def test_a_run_cut_off_after_the_log_was_set_aside_but_before_it_was_emptied_leaves_it_whole(
+        tmp_path: Path, monkeypatch) -> None:
+    """Between the rename of the set-aside folder and the emptying: the log in use is whole; only its fingerprint
+    file has moved (docs/branches/req-operator-gui.md 13.2)."""
+    cfg, db, _ = _site(tmp_path)
+
+    def cut(*_a: Any) -> None:
+        raise KeyboardInterrupt("power lost here (simulated)")
+
+    with monkeypatch.context() as m:
+        m.setattr(newlog, "_write_pending", cut)
+        with pytest.raises(KeyboardInterrupt):
+            _run(tmp_path, cfg)
+    assert db.stat().st_size > 0 and not (cfg.data_path / lc.ANCHOR_LOG_NAME).exists()
+    _recorder_starts(db)
+    assert lc.verify_ledger(db).ok
+    res = _run(tmp_path, cfg)
+    assert len(list((cfg.data_path / newlog.SET_ASIDE_DIR).iterdir())) == 2 and _started_entry(db)
+    _recorder_starts(db)
+    assert lc.verify_ledger(db).ok and res.set_aside

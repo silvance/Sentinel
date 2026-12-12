@@ -12,7 +12,9 @@ no way to clear them.
    ``<data>/previous-recording-logs/<UTC time>/`` with the copier's state and the diagnostic reports. It is
    never deleted: every recording that existed stays listed there, and its fingerprint (chain head) is written
    into the new log. If the log cannot be moved (a Sentinel window still has it open) nothing else has been
-   touched: the log says so, recording is started again and the command stops;
+   touched: the log says so, recording is started again and the command stops. (Hardening 2026-12-11) The log
+   file is emptied only after the folder it is set aside in is complete, and a run cut off after that is
+   finished by the next run (:func:`_set_log_aside`, ``PENDING_NAME``);
 3. deletes the recordings on this computer (the storage folder);
 4. empties the archive drives that are plugged in: Sentinel's own folders on them. The drive's marker, and
    with it its name (SSD_1), stays, so it is still a set-up archive drive. (Review 2026-12-10) A drive that

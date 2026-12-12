@@ -772,7 +772,8 @@ def setup_archive_logging(log_dir: Path, level: str) -> None:
 
 
 def run_archive_in_host(host: object, config: str, worker_factory: Callable | None = None,
-                        event_log: Callable[[str], object] = _default_event_log) -> int:
+                        event_log: Callable[[str], object] = _default_event_log,
+                        code_check: Callable[[object, str], list[str]] | None = None) -> int:
     """Body of ServiceMain for the ``SentinelArchive`` service (integration of design/archive-drive
     with this host): load configuration, log to file only, run the archive worker until the SCM
     stops it. A configuration error exits 2 (the SCM restarts it, each attempt visible in the
@@ -799,6 +800,21 @@ def run_archive_in_host(host: object, config: str, worker_factory: Callable | No
         setup_archive_logging(cfg.log_path, cfg.service.log_level)
     except OSError as exc:
         event_log(f"Sentinel archive cannot start: the log folder {cfg.log_path} cannot be used: {exc}")
+        return EXIT_CONFIG
+    # Hardening 2026-12-11 (review 2026-11-12 #172, still open on 2026-12-10): the archive service runs the same
+    # program files as the recorder, with write access to the recording log; it refuses the same way.
+    try:
+        unsafe = (code_check or _running_code_problems)(cfg, config)
+    except Exception as exc:  # noqa: BLE001 - a broken check must not silently pass
+        unsafe = [f"the program-file permission check failed: {exc}"]
+    if unsafe:
+        import logging
+
+        for p in unsafe:
+            logging.getLogger("sentinel.winsvc").critical(
+                "archive copy refusing to start: code could be changed by a non-administrator: %s", p)
+        event_log("Sentinel archive cannot start: program files can be changed by non-administrators "
+                  f"(see {ARCHIVE_LOG_NAME})")
         return EXIT_CONFIG
     if worker_factory is None:
         from ..archive.worker import ArchiveWorker as worker_factory  # noqa: N813

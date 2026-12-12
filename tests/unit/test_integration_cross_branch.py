@@ -324,7 +324,10 @@ def test_archive_service_body_runs_worker_until_stopped_and_stops_cleanly_when_d
     from conftest import base_config_dict
     from gui_support import write_toml
 
-    from sentinel.winsvc.__main__ import run_archive_in_host
+    from sentinel.winsvc.__main__ import run_archive_in_host as _run_archive
+
+    def run_archive_in_host(*a, **k):  # noqa: ANN002, ANN003, ANN202 - program files of a test checkout
+        return _run_archive(*a, **{"code_check": lambda *_a: [], **k})
 
     class Host:
         def __init__(self) -> None:
