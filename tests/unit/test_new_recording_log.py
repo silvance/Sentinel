@@ -380,13 +380,13 @@ def test_a_second_new_log_on_the_same_computer_needs_words_that_name_what_is_los
     lines that cannot be overlooked, and NEW LOG is told it is not enough."""
     monkeypatch.setattr(newlog, "run", lambda *a, **k: _run(*a, **{**k, "same_volume_ok": True, "sleep": lambda _s: None}))
     site.cfg.log_path.mkdir(parents=True, exist_ok=True)
-    first = iter(["NEW LOG", "J. Laney"])
+    first = iter(["NEW LOG", "J. Tester"])
     code, out = _main(site, monkeypatch, capsys, admin=lambda: True, interactive=True, reader=lambda _p: next(first))
     assert code == newlog.EXIT_OK and "ALREADY DONE" not in out          # the first time: as it always was
 
     # Nothing recorded since: nothing to lose, so nothing more is asked than the first time.
     plan = _survey(site.cfg, locator=site.locator, same_volume_ok=True)
-    assert plan.earlier_start_utc and plan.earlier_start_who == "J. Laney" and plan.earlier_logs_set_aside == 1
+    assert plan.earlier_start_utc and plan.earlier_start_who == "J. Tester" and plan.earlier_logs_set_aside == 1
     assert plan.recordings == 0 and not newlog.done_before(plan) and newlog.confirm_words(plan) == "NEW LOG"
 
     # Real use: recordings again, copied to the drive.
@@ -407,19 +407,19 @@ def test_a_second_new_log_on_the_same_computer_needs_words_that_name_what_is_los
 
     code, out = _main(site, monkeypatch, capsys, admin=lambda: True, interactive=True, reader=habit)
     assert code == newlog.EXIT_REFUSED
-    assert "THIS WAS ALREADY DONE ON THIS COMPUTER on " in out and " by J. Laney." in out and "REAL" in out
+    assert "THIS WAS ALREADY DONE ON THIS COMPUTER on " in out and " by J. Tester." in out and "REAL" in out
     assert "type DELETE 4 RECORDINGS and press Enter" in prompts[0]
     assert "NEW LOG is not enough here" in out and "Not confirmed. Nothing was changed." in out
     assert site.spool_files() == spool and site.drive_files() == on_drive and site.control.calls[-1] == "start"
     code, out = _main(site, monkeypatch, capsys, admin=lambda: True, yes=True, confirm="NEW LOG")    # nor a script's
     assert code == newlog.EXIT_REFUSED and site.spool_files() == spool
 
-    again = iter(["delete 4  recordings", "J. Laney"])                  # case and spacing do not matter
+    again = iter(["delete 4  recordings", "J. Tester"])                  # case and spacing do not matter
     code, out = _main(site, monkeypatch, capsys, admin=lambda: True, interactive=True, reader=lambda _p: next(again))
     assert code == newlog.EXIT_OK, out
     assert site.spool_files() == []
     started = site.events(site.db, "recording_log_started")[0]
-    assert started["done_before_on_this_computer"]["earlier_start_who"] == "J. Laney"
+    assert started["done_before_on_this_computer"]["earlier_start_who"] == "J. Tester"
     assert started["done_before_on_this_computer"]["earlier_logs_set_aside"] == 1
     said = "\n".join(_attempts(site))
     assert "a new recording log was started here before" in said and "asking for 'DELETE 4 RECORDINGS'" in said

@@ -85,7 +85,7 @@ Tests: `tests/unit/test_drives_{classify,prepare,commands,cli_eject,review_fixes
 Not changed: `platform/windows.py`, `platform/posix.py`, `db.py`, `src/sentinel/export/`.
 
 ## 4. Tests run (development host, Windows 11 Home 10.0.26200, Python 3.14, non-elevated)
-* `"C:\Users\silva\Documents\Proc 6 Build\.venv\Scripts\python.exe" -m pytest tests/unit -q -p no:cacheprovider`
+* `"<repository>\.venv\Scripts\python.exe" -m pytest tests/unit -q -p no:cacheprovider`
   → **227 passed** (50 pre-existing + 177 new, 12 of them for the erase gate), 0 failed, 0 skipped
   (after the erase gate was added, 2026-11-10).
 * `... -m pytest tests/integration -q -p no:cacheprovider` (run because `config.py` changed)

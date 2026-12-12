@@ -116,7 +116,7 @@ implemented — the "not implemented" message is gone; `clock_synchronized` + `w
 
 Commands (worktree root, main repo venv, Python 3.14.3, FFmpeg 9.0.1):
 
-* `"C:\Users\silva\Documents\Proc 6 Build\.venv\Scripts\python.exe" -m pytest tests/unit -q -p no:cacheprovider`
+* `"<repository>\.venv\Scripts\python.exe" -m pytest tests/unit -q -p no:cacheprovider`
   → **115 passed** (baseline `main`: 50 passed).
 * `… -m pytest tests/integration/test_windows_service.py -q -p no:cacheprovider` → **2 passed**
   (run 3 times, all passed).
