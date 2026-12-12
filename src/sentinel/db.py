@@ -223,7 +223,7 @@ CREATE TABLE IF NOT EXISTS export_items (
 CREATE INDEX IF NOT EXISTS ix_export_items_seg ON export_items(segment_id, state);
 """
 
-# Tamper-evidence hash chain (sentinel/ledgerchain.py; format in its docstring and docs/07).
+# Tamper-evidence hash chain (sentinel/ledgerchain.py; format: docs/12_LEDGER_CHAIN_SPEC.md, limits: docs/07).
 # Append-only: one entry per change to a covered row, written in the SAME transaction as the
 # change. Kept as its own block so other schema additions do not interleave with it.
 CHAIN_DDL = """
@@ -414,7 +414,6 @@ class Ledger:
         self._lock = threading.RLock()
         self.chain_discrepancies = 0     # rows found changed outside the recorder (this process)
         self.chain_failures = 0          # chain entries that could not be written (this process)
-        self._pending_maybe = False      # ledger_chain_pending may hold rows to re-record
         if readonly:
             self._conn = self._retry_read(self._open_readonly)
         else:
@@ -518,7 +517,6 @@ class Ledger:
             chain.ensure_genesis(self._conn, self.path.parent / chain.ANCHOR_LOG_NAME)
             # WAL is reset (and truncated to this size) after checkpoints; see checkpoint().
             self._conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT}")
-            self._pending_maybe = self._conn.execute("SELECT 1 FROM ledger_chain_pending LIMIT 1").fetchone() is not None
 
     # ------------------------------------------------------------------ hash chain
     def chain_head(self) -> chain.ChainHead | None:
@@ -553,7 +551,6 @@ class Ledger:
             for table, key in keys:
                 c.execute("INSERT OR REPLACE INTO ledger_chain_pending(ref_table, ref_key, failed_utc, error) "
                           "VALUES (?,?,?,?)", (table, str(key), _now_iso(), msg))
-            self._pending_maybe = True
         except Exception:
             log.critical("could not remember rows left without a chain entry", exc_info=True)
             if not c.in_transaction:
@@ -570,14 +567,20 @@ class Ledger:
             c.execute("RELEASE chain_entry")
 
     def _repair_if_pending(self, c: sqlite3.Connection) -> None:
-        if not self._pending_maybe:
+        # (hardening 2026-12-11; review 2026-12-10 finding 7) Looked up inside this write transaction every
+        # time, not remembered from when this Ledger was opened: another process (archive worker, Return to
+        # service) may have left a row pending since. Writing that row before its repair recorded a false
+        # "changed outside the recording software" (permanently ALTERED). The table is almost always empty.
+        try:
+            pending = c.execute("SELECT 1 FROM ledger_chain_pending LIMIT 1").fetchone() is not None
+        except sqlite3.Error:
+            pending = True          # the guarded repair below meets the same fault and handles it
+        if not pending:
             return
         done: list[int] = []
         self._chain_guard(c, "repair", lambda: done.append(chain.repair_pending(c, _now_iso())), [])
-        if done:
-            self._pending_maybe = False
-            if done[0]:
-                log.warning("re-recorded %d ledger row(s) whose chain entry had failed (protection gap)", done[0])
+        if done and done[0]:
+            log.warning("re-recorded %d ledger row(s) whose chain entry had failed (protection gap)", done[0])
 
     @contextmanager
     def _chained(self, c: sqlite3.Connection, table: str, keys: Iterable[Any]) -> Iterator[None]:

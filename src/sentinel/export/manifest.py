@@ -124,6 +124,12 @@ WHAT THE OTHER FOLDERS ARE
               (SHA256SUMS.txt) form. A Content_Verification file, if present, records a later
               picture-by-picture check of the videos.
 
+CHAIN OF CUSTODY
+  Each export also puts a form named Chain_of_Custody_<date>_<id>.txt at the top of
+  this drive. Print it and fill in one block each time the drive is handed over. It is
+  a form, not one of the checked files, and is not listed in SHA256SUMS.txt. An agency
+  may use its own custody form instead.
+
 HOW TO CHECK THAT A FILE IS UNCHANGED (WINDOWS)
   1. Click Start, type PowerShell, and open "Windows PowerShell".
   2. Type the following, replacing the path with the file you want to check, then press Enter:
@@ -320,8 +326,16 @@ class ManifestBuilder:
     def _gaps(self) -> list[dict[str, Any]]:
         out = []
         for g in self.plan.get("gaps", []):
-            out.append(dict(g, start_local=self._local(g.get("start_utc")), end_local=self._local(g.get("end_utc")),
-                            reason_text=GAP_REASONS.get(g.get("reason") or "", f"Recording interrupted ({g.get('reason')})")))
+            d = dict(g, start_local=self._local(g.get("start_utc")), end_local=self._local(g.get("end_utc")),
+                     reason_text=GAP_REASONS.get(g.get("reason") or "", f"Recording interrupted ({g.get('reason')})"))
+            dur = g.get("duration_s")
+            if isinstance(dur, (int, float)) and dur < 0:
+                # (hardening 2026-12-11; review 2026-12-10 finding 5) the log keeps the row as written (a closed
+                # gap is final in the hash chain); the export says what it means
+                d["duration_note"] = (f"The recorded end is {round(-dur, 3)} s before the recorded start: the "
+                                      "recordings on either side of this gap overlap in time. This is a clock or "
+                                      "timing problem, not a period without recording.")
+            out.append(d)
         return out
 
     # ------------------------------------------------------------------ documents
@@ -394,6 +408,71 @@ class ManifestBuilder:
         # Plain "<hash>  <path>" lines, paths relative to the drive root, LF endings, no comment
         # lines, so the file also works with `sha256sum -c` run from the drive root.
         return ("\n".join(lines) + "\n").encode("utf-8")
+
+    def custody_sheet(self, sums_sha256: str, sums_rel: str, documents: list[dict[str, Any]]) -> bytes:
+        """Chain-of-custody form for this export (hardening 2026-12-11, docs/11 G7): what the drive holds, then
+        blank blocks for each hand-over, to print and fill in by hand. Written after SHA256SUMS.txt, whose
+        SHA-256 it carries, so it is not in that list and changes nothing that is. Made only from frozen inputs
+        (batch row, frozen document inputs, the generated SHA256SUMS.txt): the same bytes on every attempt.
+        ``documents``: the documents listed in SHA256SUMS.txt (as passed to :meth:`sums`)."""
+        b = self.batch
+        kinds = [i["kind"] for i in self.items]
+        total = len(self.items) + len(documents)
+        videos, originals, damaged = kinds.count("mp4"), kinds.count("original"), kinds.count("quarantine")
+        parts = [_count(videos, "video"), _count(originals, "original recording"),
+                 _count(damaged, "damaged recording"), _count(total - videos - originals - damaged, "other file")]
+
+        def when(iso: str | None) -> list[str]:
+            return [self._local(iso) or "", f"({iso})"] if iso else ["not recorded"]
+
+        def field(label: str, values: list[str]) -> list[str]:
+            return [f"  {label:<20}{values[0]}"] + [f"  {'':<20}{v}" for v in values[1:]]
+
+        sums_win = sums_rel.replace("/", "\\")
+        head = self.log_head
+        lines = ["CHAIN OF CUSTODY - SENTINEL REVIEW DRIVE",
+                 "========================================",
+                 "Print this sheet and keep it with the drive. Fill in one block each time the",
+                 "drive passes from one person to another.",
+                 "",
+                 "This sheet is a form. It is not listed in SHA256SUMS.txt and is not one of",
+                 "the checked files, because it is written on after the export. Your agency",
+                 "may use its own custody form instead (for example DA Form 4137); if so,",
+                 "copy the details below onto that form.",
+                 "",
+                 "WHAT THIS DRIVE HOLDS (filled in by Sentinel when the export was made)"]
+        lines += field("Export ID:", [str(b["batch_id"])])
+        lines += field("Camera:", [str(b["camera_id"])])
+        if self.organization:
+            lines += field("Organisation:", [self.organization])
+        lines += field("Recordings from:", when(b["interval_start_utc"]))
+        lines += field("Recordings to:", when(b["interval_end_utc"]))
+        lines += field("Prepared:", when(b["manifest_generated_utc"]))
+        lines += field("Operator:", [str(b["operator_id"] or "not recorded")])
+        lines += field("Drive:", [" ".join(x for x in (str(self.drive.get("label") or ""), str(b["drive_id"])) if x)])
+        lines += [f"  Files listed in SHA256SUMS.txt: {total} ({', '.join(parts)})",
+                  "  SHA256SUMS.txt is the file", f"      {sums_win}",
+                  "  SHA-256 of SHA256SUMS.txt (also written in the recording computer's log",
+                  "  when the export completed):", f"      {sums_sha256}",
+                  "  Recording log fingerprint when the drive was made:"]
+        lines += ([f"      entry {head['seq']}, written {head.get('utc') or 'time not recorded'}", f"      {head['hash']}"]
+                  if head else ["      not available"])
+        lines += ["",
+                  "TO CHECK THE DRIVE AGAINST THIS SHEET",
+                  "  Open PowerShell and type (E: is the drive letter):",
+                  f"    Get-FileHash -Algorithm SHA256 -LiteralPath \"E:\\{sums_win}\"",
+                  "  The Hash shown must equal the SHA-256 of SHA256SUMS.txt above. Then check",
+                  "  the files against SHA256SUMS.txt as README_FIRST.txt explains.",
+                  ""]
+        for n in range(1, 7):
+            lines += [f"HAND-OVER {n}",
+                      "  Released by (name, organisation): ______________________________________",
+                      "  Signature: ____________________________",
+                      "  Received by (name, organisation): ______________________________________",
+                      "  Signature: ____________________________",
+                      "  Date and time: _________________________  Reason: ________________________",
+                      ""]
+        return "\r\n".join(lines).encode("utf-8")
 
     def html(self) -> bytes:
         b = self.batch
@@ -475,6 +554,7 @@ parts were compared. "Pictures not yet checked": only the bytes were checked so 
 <tr><th>Time zone used for names</th><td>{e(b['display_timezone'])}</td></tr>
 <tr><th>Drive</th><td>{e(self.drive.get('label') or '')} <small class="path">{e(b['drive_id'])}</small></td></tr>
 <tr><th>Software</th><td>Sentinel {e(b['app_version'])}; {e(b['ffmpeg_version'] or 'FFmpeg version unknown')}</td></tr>
+{('<tr><th>Chain of custody</th><td>A form to print and fill in at each hand-over: <span class="path">' + e(layout.custody_rel_path(b['stamp'], b['batch_id'])) + '</span> at the top of the drive (not one of the checked files).</td></tr>') if b.get('stamp') else ''}
 </table>
 <h2>Checking files</h2>
 <p>The <b>Manifests</b> folder lists the SHA-256 fingerprint of every file. To check a file on Windows, open PowerShell and run
@@ -493,6 +573,10 @@ MOTION_NOTE = ("Motion times show where Sentinel's motion detector saw the pictu
                "seconds into each video, to help find activity. They are approximate (start watching a few "
                "seconds earlier) and are not evidence that nothing happened at other times: watch the whole "
                "video where it matters.")
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" + ("" if n == 1 else "s")
 
 
 def _clock(seconds: float) -> str:
@@ -515,6 +599,16 @@ def _content_of(i: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
 def _dur(seconds: float | None) -> str:
     if seconds is None:
         return ""
+    if seconds < 0:
+        # (hardening 2026-12-11; review 2026-12-10 finding 5) An end recorded before the start is not a length.
+        # Rounding and divmod used to print -0.6 s as "-1 h 59 min", which reads as a gap of two hours.
+        by = "under 1 s" if round(-seconds) == 0 else _length(-seconds)
+        return f"none: the end is recorded {by} before the start (clock problem)"
+    return _length(seconds)
+
+
+def _length(seconds: float) -> str:
+    """A length of zero or more seconds."""
     s = int(round(seconds))
     h, rem = divmod(s, 3600)
     m, sec = divmod(rem, 60)

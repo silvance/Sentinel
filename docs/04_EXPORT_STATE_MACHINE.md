@@ -244,7 +244,8 @@ serial — risk C2), model, size, partition and filesystem UUIDs, plus `drive_uu
  PLANNING ─► COPYING     originals + MP4 derivatives (remux -c copy +faststart) via .partial/rename
  COPYING  ─► VERIFYING   read-back SHA-256 (cache-bypassing) of every file; MP4 content hash must
                          equal the original's content hash (decoded-frame SHA-256)
- VERIFYING ─► MANIFEST   Export_Manifest.json, SHA256SUMS.txt, Export_Summary.html (+ read-back)
+ VERIFYING ─► MANIFEST   Export_Manifest.json, SHA256SUMS.txt, Export_Summary.html (+ read-back),
+                         then Chain_of_Custody_<stamp>_<id8>.txt (+ read-back; not in SHA256SUMS.txt)
  MANIFEST ─► EJECTING    sync; Unmount; PowerOff
  EJECTING ─► COMPLETE    "SAFE TO REMOVE DRIVE"
  any ─ error ─► FAILED_ATTENTION ("Error E-0xx: … Do not remove the drive. Contact technical support…")
@@ -258,3 +259,11 @@ Existing destination files are never overwritten (same hash → re-verify and re
 hash → explicit conflict). Local sources are never deleted by export. Reviewer MP4s are grouped
 only from contiguous segments (no gap row between them, same codec parameters); a gap always
 starts a new file and is named in the manifest.
+
+Chain of custody (hardening 2026-12-11, docs/11 G7): each export also writes a plain-text form to print,
+`Chain_of_Custody_<stamp>_<id8>.txt`, at the top of the drive. It is pre-filled with the batch ID, the SHA-256
+of the export's `SHA256SUMS.txt`, the number of files, the interval, the camera, the operator and the
+recording-log head, followed by blank hand-over blocks (from, to, date and time, reason, signatures). It is
+written last and is not in the checked set: it says so, and it says that an agency may use its own form (for
+example DA Form 4137). It is generated deterministically like the other documents, read back, and recorded as
+a document item. There is no new step for the operator. Details: docs/branches/req-review-drive-export.md.

@@ -27,6 +27,7 @@ from harness import Harness, wait_for
 from sentinel.clock import add_seconds_iso, iso_utc, parse_iso_utc
 from sentinel.config import AppConfig
 from sentinel.db import InternalGap, Ledger
+from sentinel.export import layout
 from sentinel.export.engine import ExportResult, ReviewExporter
 from sentinel.export.fileio import M_WIN_UNBUFFERED, PARTIAL, TargetIO
 from sentinel.export.target import ExportTarget, RemovalResult
@@ -292,9 +293,18 @@ def _check_drive(env: Env, target: ExportTarget, res: ExportResult) -> dict[str,
         h, rel = line.split("  ", 1)
         listed[rel] = h
         assert hashlib.sha256((root / rel).read_bytes()).hexdigest() == h, rel
+    custody_rel = layout.custody_rel_path(b["stamp"], b["batch_id"])
     assert {i["dest_rel_path"] for i in items if i["dest_rel_path"] != "Manifests/SHA256SUMS.txt"} - set(listed) <= {
-        i["dest_rel_path"] for i in items if i["dest_rel_path"].endswith("SHA256SUMS.txt")}
+        i["dest_rel_path"] for i in items if i["dest_rel_path"].endswith("SHA256SUMS.txt")} | {custody_rel}
     assert {f["path"] for f in man["files"]} <= set(listed)
+
+    # (hardening 2026-12-11, docs/11 G7) the chain-of-custody form: written, read back and recorded like every
+    # document, pre-filled with the batch ID and the SHA-256 of SHA256SUMS.txt, and outside the checked set.
+    assert custody_rel not in listed and custody_rel not in {d["path"] for d in man["documents"]}
+    assert [i["kind"] for i in items if i["dest_rel_path"] == custody_rel] == ["document"]
+    sheet = (root / custody_rel).read_text("utf-8")
+    assert b["batch_id"] in sheet and sha256_file(mpath.parent / "SHA256SUMS.txt")[0] == b["sums_sha256"]
+    assert b["sums_sha256"] in sheet and f"Files listed in SHA256SUMS.txt: {len(listed)} (" in sheet
 
     # CSV has one row per evidence file
     mcsv = list(csv.DictReader((mpath.parent / "Export_Manifest.csv").read_text("utf-8-sig").splitlines()))

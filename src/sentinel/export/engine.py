@@ -940,6 +940,10 @@ class ReviewExporter:
         manifest = self._document(f"{mdir}/Export_Manifest.json", mb.manifest(list(docs)))
         docs.append(manifest)
         sums = self._document(f"{mdir}/SHA256SUMS.txt", mb.sums(docs))
+        # (hardening 2026-12-11, docs/11 G7) A chain-of-custody form to print, pre-filled with the batch ID and
+        # the SHA-256 of SHA256SUMS.txt. Written last and listed nowhere, so the checked set is unchanged; it is
+        # still written, read back and recorded like every document, and is the same on every attempt.
+        self._document(layout.custody_rel_path(b["stamp"], bid), mb.custody_sheet(sums["sha256"], sums["path"], docs))
         self.xl.update_batch(bid, manifest_rel_path=manifest["path"], manifest_sha256=manifest["sha256"],
                              sums_sha256=sums["sha256"])
         return manifest["path"]

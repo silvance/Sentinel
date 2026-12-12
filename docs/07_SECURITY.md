@@ -21,7 +21,7 @@ network. Approval is the deploying organisation's decision.
 | Service never runs code non-administrators can change: `install` refuses if any file/folder of the interpreter, PYTHONPATH, Sentinel package, FFmpeg folders, or the configuration (it names the FFmpeg path) grants write/delete/re-permission rights to anyone but SYSTEM, Administrators, TrustedInstaller, or is owned by someone else; every service start re-checks the top-level paths (C-001 otherwise) | `winsvc/codeacl.py`, `winsvc/__main__.py` | DACL fixtures (captured Program Files, generated `C:\<folder>` default with Authenticated Users Modify), real scan |
 | Sealed originals read-only; rolling audit re-hashes them and alerts V-001 on change | `finalizer.py`, `integrity.py` | `test_audit_detects_modified_original` |
 | Integrity fields write-once in the ledger | `db.py` | `test_sealed_integrity_fields_are_immutable` |
-| Ledger tamper evidence: SHA-256 hash chain over runs, sealed segments, gaps and events; head anchored to `chain_heads.log`, `status.json`, diagnostic reports, every archive drive and every review export; periodic verification raises V-003 (see below) | `ledgerchain.py`, `db.py`, `recorder/integrity.py` | `tests/unit/test_ledgerchain.py`, `tests/integration/test_ledger_chain.py` |
+| Ledger tamper evidence: SHA-256 hash chain over runs, sealed segments, gaps, events, clock observations, archive copies and problems, archive drive presence and local removals (specification: docs/12); head anchored to `chain_heads.log`, `status.json`, diagnostic reports, every archive drive and every review export; periodic verification raises V-003 (see below) | `ledgerchain.py`, `db.py`, `recorder/integrity.py` | `tests/unit/test_ledgerchain.py`, `tests/integration/test_ledger_chain.py` |
 | Audit events: service start/stop, configuration change (config file SHA-256), recovery, integrity failures | `service.py`, `db.events` | integration tests |
 | FFmpeg ≥ 6.0 enforced | `service.py` | — (dev host has 9.0.1) |
 | Single instance (no double recording) | `platform.acquire_instance_lock` | process test |
@@ -64,14 +64,20 @@ it. Now the edit is **detectable**; it is not **prevented**.
 Every change the recorder makes to a covered row appends an entry to table `ledger_chain`
 **in the same SQLite transaction as the change** (sealing a segment is still exactly one
 transaction: state + file SHA-256 + times + its gap rows + closing the outage gap + events +
-their chain entries). Covered rows and columns (`ledgerchain.COVERED`):
+their chain entries). Covered rows and columns (`ledgerchain.COVERED`; the exact column lists are in
+docs/12 section 5):
 
 | Table | Covered | Not covered (bookkeeping) |
 |---|---|---|
-| `recording_runs` | identity, launch, anchor, timeline shift, end time/reason/exit code, clock anomaly, versions, redacted command; `last_stream_time_s` once the run has ended | `gap_recorded`; `last_stream_time_s` while the run is still recording |
-| `segments` | once sealed (FINALIZED/INTERRUPTED/CORRUPT): path, state, stream and UTC times, time source, size, file SHA-256, content hash, frame-hash sidecar hash, codec facts, warnings, validation detail, sealed time, audit status | retry counters, last error, `last_audit_utc`, `updated_utc`; segments still being written (ACTIVE/CLOSED) |
-| `recording_gaps` | every column, when opened, updated (retry count) and closed | — |
-| `events` | every column (service start/stop, config change, integrity, audit, errors) | — |
+| `recording_runs` | identity, launch, anchor, timeline shift, end time/reason/exit code, clock anomaly, versions, host, redacted command, time method and measured drift; `last_stream_time_s` once the run has ended | `gap_recorded`; `last_stream_time_s` while the run is still recording |
+| `segments` | once sealed (FINALIZED/INTERRUPTED/CORRUPT): path, state, stream and UTC times, time source and time correction, size, file SHA-256, content hash, frame-hash sidecar hash, codec facts, warnings, validation detail, sealed time, audit status, local removal time | retry counters, last error, `last_audit_utc`, `updated_utc`; segments still being written (ACTIVE/CLOSED) |
+| `recording_gaps` | every column, when opened, updated (retry count, reason, ending note) and closed | — |
+| `events` | every column (service start/stop, config change, integrity, audit, errors, exports) | — |
+| `clock_observations` | every column (how accurate the PC clock was) | — |
+| `archive_copies` | every column: which segment is on which archive drive, its hash, when it was lost or transferred | — |
+| `archive_problems` | every column, and when and by whom a problem was acknowledged | — |
+| `archive_drive_sessions` | when an archive drive was seen and when and how it left | — |
+| `retention_deletions` | every local removal by the retention rule: what, why, the archive copies it relied on, when done | — |
 
 Entry `n` holds a canonical JSON record (snapshot of the covered columns) and
 `h_n = SHA-256(h_{n-1} || record_n)`. Before every write the recorder also compares the row with
@@ -85,7 +91,9 @@ still committed (a savepoint isolates the chain write). The affected rows are re
 protected against changes"** (warning) is raised. This is a system fault, not V-003. At the next
 ledger write (also after a restart) each pending row gets a `protection_gap` entry (when and why
 the entry failed) and a `chain_repair` snapshot. Its next update is therefore not mistaken for an
-outside change. If SQLite has aborted the whole transaction, or the savepoint cannot be undone, the
+outside change. (Hardening 2026-12-11: every write reads `ledger_chain_pending` inside its own transaction.
+Before, a second process that had opened the log earlier, for example the archive worker, could write the
+row first and record a false "changed outside the recording software", which stayed ALTERED.) If SQLite has aborted the whole transaction, or the savepoint cannot be undone, the
 complete transaction is rolled back (`ChainTransactionAborted`). Nothing half-written is committed,
 and the finaliser retries the seal as it does any other failed seal. The chain must never be a
 reason to lose or corrupt a recording.
@@ -154,16 +162,24 @@ head of this log to compare (wrong folder, empty or foreign drive) makes the res
 `chain_verify_interval_s` (default 1 h; the first run is about 90 s after start):
 1. recompute every entry hash and link; first missing / reordered / edited entry is reported;
 2. **recorder rules across each row's entries** (review finding C1, below): a later entry may only
-   make changes the recorder makes. Rejected:
+   make changes the recorder makes (docs/12 section 7 is the complete list). Rejected:
    * sealed segments: any change to state or to a write-once column (`db.WRITE_ONCE`: hashes, size,
-     path, times, duration; these may only go from empty to a value), and any change to the other
-     covered columns. The exceptions are `audit_status`, and `clock_anomaly` going from 0 to 1.
-   * events: changed at all;
-   * gaps: any change once closed, or a change to their start, reason, kind or detail, or the retry
-     count going down;
+     path, times, duration, time correction; these may only go from empty to a value), and any change to
+     the other covered columns. The exceptions are `audit_status`, `local_deleted_utc` going from empty to
+     a time once (retention), and `clock_anomaly` going from 0 to 1.
+   * events and clock observations: changed at all;
+   * gaps: any change once closed (except `clock_anomaly` going from 0 to 1). While open, only the
+     end, duration, next segment, ending run and closing time may change; the retry count may only go
+     up; the reason may change only from the placeholder `resuming` to the failure's own reason; the
+     detail may only gain one of the ending notes `ended_by` / `planned_period_ended_by`;
    * runs: any change to their identity or launch columns, write-once anchor and timeline values
-     that are changed, or end columns changed after the run ended;
-   * `genesis` / `adopted` entries anywhere except the start of the log, and unknown kinds;
+     that are changed, or end columns changed after the run ended (except `clock_anomaly` 0 to 1);
+   * archive copies, archive problems, archive drive presence and local removals: only their own
+     columns that are filled in once (lost/acknowledged/gone/done time and reason) and the state changes
+     VERIFIED → LOST or TRANSFERRED (archive copies) and DELETING → DONE (local removals);
+   * `genesis` / `adopted` entries anywhere except the start of the log, unknown kinds, a kind for a
+     table it is never written for, and (hardening 2026-12-11) a row entry whose values are not exactly
+     that table's covered columns;
 3. compare each covered row with its latest entry (edited, deleted, un-sealed, or never-logged rows);
 4. compare with every saved head found (`chain_heads.log`, `status.json`, `--expect-head`);
 5. `--check-files`: re-hash every sealed recording file against the SHA-256 in the chain
@@ -279,34 +295,18 @@ verification reports it as a failure: wiping the chain cannot silently restart i
   export manifest and in the drive custody form.
 
 ### Chain format 1 — specification for independent verification
-Normative text: the docstring of `src/sentinel/ledgerchain.py`; summarised here.
-* Table `ledger_chain(seq INTEGER PRIMARY KEY, kind, ref_table, ref_key, record, prev_hash,
-  entry_hash)`. Only `record`, `prev_hash`, `entry_hash` are evidence; the other columns are
-  look-up copies of values inside `record`.
-* `seq` starts at 0 and increases by 1. Entry 0 has `kind = "genesis"` and `prev_hash` = 64 ASCII
-  `0`; for n > 0, `prev_hash_n = entry_hash_{n-1}`.
-* `entry_hash_n = lowercase hex SHA-256( ASCII bytes of prev_hash_n (64 hex chars) followed by the
-  UTF-8 bytes of record_n )`. Example: `printf '%s%s' "$prev" "$record" | sha256sum`.
-* `record` = canonical JSON of `{"v":1,"seq":n,"utc":"<ISO-8601 Z>","kind":"…","table":"<table>"|null,
-  "key":"<primary key as string>"|null,"data":{…}|null}`.
-* Canonical JSON = **RFC 8785 (JCS)**: no whitespace; keys sorted (by UTF-16 code units; all keys
-  are ASCII); strings escaped exactly as RFC 8785; numbers in ECMAScript shortest round-trip form
-  (`2.0`→`2`, `0.5`, `1e-7`, `1e+21`, `-0`→`0`). Deviations, unreachable from Sentinel's own writes:
-  integers beyond 2^53 are exact decimal digits; NaN/±Infinity are the strings `"NaN"`,
-  `"Infinity"`, `"-Infinity"`; BLOBs are the string `x'<hex>'`.
-* `data` of a row entry = the covered columns (table above / `ledgerchain.COVERED`) with SQLite
-  values (NULL→null, INTEGER→integer, REAL→number, TEXT→string — JSON-in-TEXT columns are hashed as
-  the stored text). The current row must equal `data` of the latest entry with that table/key.
-* Kinds: `genesis`, `adopted`, `run_started`, `run_updated`, `run_ended`, `segment_sealed`,
-  `segment_updated`, `gap_opened`, `gap_recorded`, `gap_updated`, `gap_closed`, `event`,
-  `chain_repair`, `discrepancy` (table/key null; data = `{table, key, expected_entry, expected, found}`),
-  `protection_gap` (table/key null; data = `{table, key, failed_utc, error}`).
-* Between two consecutive entries of the same row, only the recorder's own transitions are
-  allowed (Verification step 2; normative code `ledgerchain.illegal_changes`). `genesis` only at
-  0; `adopted` only directly after genesis.
-* Anchor log line: `<anchored UTC> seq=<n> hash=<64 hex> entry_utc=<UTC> reason=<word>`.
+The normative specification is **docs/12_LEDGER_CHAIN_SPEC.md**: the record format and canonical JSON, the
+covered tables and columns, every entry kind and the tables it is written for, the changes the recorder makes
+between two entries of a row, the anchors and their line formats, how heads on a drive are told apart, and
+what each verification result means. An examiner can re-implement verification from it alone.
+`tests/unit/test_ledgerchain_spec_conformance.py` fails when the code and docs/12 drift apart, and
 `tests/unit/test_ledgerchain.py::test_an_examiner_can_verify_from_the_written_specification`
-re-implements this with only `sqlite3`, `hashlib` and `json` and agrees with the recorder.
+re-implements the hash links with only `sqlite3`, `hashlib` and `json`.
+
+(Hardening 2026-12-11: the summary that used to be here, and the module docstring of `ledgerchain.py`, had
+fallen behind the code. They listed four covered tables instead of nine, missed nine kinds and the
+`chain=` field, and said a gap's reason or detail never changes. An examiner following them would have
+called a genuine log altered.)
 
 ## Deployment checklist (draft)
 

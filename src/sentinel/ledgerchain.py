@@ -3,66 +3,31 @@
     python -m sentinel.ledgerchain verify --config sentinel.toml [--check-files] [--expect-head SEQ:HASH]
     python -m sentinel.ledgerchain head   --config sentinel.toml
 
-What it does (docs/07 "Ledger tamper evidence" is the full statement, including limits):
+The written specification is docs/12_LEDGER_CHAIN_SPEC.md ("Chain format 1"). It is NORMATIVE: an examiner
+re-implements verification from it alone, and tests/unit/test_ledgerchain_spec_conformance.py fails when this
+module and the document drift apart (covered tables and columns, kinds, allowed changes, finding codes, anchor
+line format). Change both together. docs/07 "Ledger tamper evidence" says why the chain exists and its limits.
 
-* Every change the recorder makes to a security-relevant ledger row (recording runs, sealed
-  segments, recording gaps, events) appends an entry to the table ``ledger_chain`` in the SAME
-  transaction as the change. Entry ``n`` stores a canonical JSON *record* holding a snapshot of
-  the covered columns, and ``h_n = SHA-256(hex(h_{n-1}) || record_n)``.
-* Before each write the recorder also compares the row's current values with the latest chain
-  entry for that row. A difference means the row was changed outside the recorder; the recorder
-  then appends a ``discrepancy`` entry (so the finding itself becomes part of the chain and cannot
-  be laundered by a later legitimate update) before recording the new values.
-* The chain head (sequence, hash, UTC) is copied out ("anchored") to ``chain_heads.log``,
-  ``status.json``, every diagnostic report and (via :func:`current_chain_head`) export manifests.
-* :func:`verify_ledger` recomputes the chain, compares every covered row with its latest entry,
-  compares the chain with every anchored head it can find, and optionally re-hashes the
-  segment files. It reports the first position at which the log cannot be confirmed.
+In short (docs/12 has the rules):
 
-This makes tampering DETECTABLE, not impossible: anyone who can rewrite the database can
-recompute a consistent chain. Only a comparison with a head copied off the machine earlier
-(review drive manifest, diagnostic report sent to support, a head written down) exposes that.
+* Every change the recorder makes to a covered row (recording runs, sealed segments, gaps, events, clock
+  observations, archive copies and problems, archive drive presence, local removals; ``COVERED``) appends an
+  entry to ``ledger_chain`` in the SAME transaction as the change. Entry ``n`` stores a canonical JSON (RFC
+  8785) *record* holding a snapshot of the covered columns, and ``h_n = SHA-256(hex(h_{n-1}) || record_n)``.
+* Before each write the recorder compares the row with its latest entry. A difference means the row was
+  changed outside the recorder: a ``discrepancy`` entry is appended first, so the finding itself is chained
+  and cannot be laundered by a later legitimate update.
+* The chain head (sequence, hash, UTC, and the log's name ``chain`` = hash of entry 0) is copied out
+  ("anchored") to ``chain_heads.log``, ``status.json``, diagnostic reports, every archive drive and every
+  review export manifest.
+* :func:`verify_ledger` recomputes the chain, applies the recorder's own rules to each row's entries
+  (:func:`illegal_changes`), compares every covered row with its latest entry, compares the chain with every
+  saved head it is given (drive heads of another log: ``_Verifier.other_log_anchors``; links from
+  ``recording_log_started``: ``_Verifier._note_link``), and optionally re-hashes the recording files.
 
-Chain format 1 (normative; an examiner can re-implement verification from this alone)
--------------------------------------------------------------------------------------
-Table ``ledger_chain(seq, kind, ref_table, ref_key, record, prev_hash, entry_hash)``.
-``record`` is the exact text that was hashed. ``kind``/``ref_table``/``ref_key`` are lookup copies
-of values inside ``record``; only ``record``, ``prev_hash`` and ``entry_hash`` carry evidence.
-
-1. Sequence numbers start at 0 and increase by exactly 1. Entry 0 is ``kind = "genesis"``.
-2. ``prev_hash`` of entry 0 is 64 ASCII zeros; of entry n > 0 it is ``entry_hash`` of entry n-1.
-3. ``entry_hash = lowercase_hex(SHA-256(ASCII(prev_hash) || UTF-8(record)))`` where ``prev_hash``
-   is the 64-character lowercase hex string (not the raw 32 bytes).
-4. ``record`` is the canonical JSON of the object
-   ``{"v": 1, "seq": n, "utc": <ISO-8601 UTC of writing>, "kind": <kind>, "table": <table|null>,
-   "key": <primary key as a string|null>, "data": <object|null>}``.
-5. Canonical JSON = RFC 8785 (JSON Canonicalization Scheme): no whitespace; object members
-   sorted by key (UTF-16 code units; all Sentinel keys are ASCII); strings escaped as in
-   RFC 8785 (``\\" \\\\ \\b \\f \\n \\r \\t``, other U+0000..U+001F as ``\\u00xx`` lowercase, everything
-   else literal UTF-8); numbers in the ECMAScript Number-to-String form RFC 8785 mandates
-   (shortest round-trip digits; e.g. ``5.0 -> 5``, ``0.000001``, ``1e-7``, ``1e+21``; -0 -> ``0``).
-   Two documented deviations, neither reachable from Sentinel's own writes: integers are
-   written as exact decimal digits even beyond 2^53, and the non-finite floats are written as the
-   JSON strings ``"NaN"``, ``"Infinity"``, ``"-Infinity"``. SQLite BLOBs are written as the string
-   ``x'<lowercase hex>'``.
-6. ``data`` for a row entry is the row's *covered columns* (see ``COVERED``) with their SQLite
-   values (NULL -> null, INTEGER -> integer, REAL -> number, TEXT -> string). Columns that hold
-   JSON (``detail``, ``warnings``...) are hashed as the TEXT they are stored as.
-7. A row's current covered values must equal ``data`` of the latest entry naming that
-   ``table``/``key``. Kinds with ``table = null`` (``genesis``, ``discrepancy``, ``protection_gap``)
-   describe the log itself, not a row.
-8. Between consecutive entries of the same row only the recorder's own transitions are allowed
-   (:func:`illegal_changes`: sealed segments' integrity fields are write-once and their state is
-   final, events never change, closed gaps and ended runs never change). ``genesis`` appears only
-   at 0 and ``adopted`` only directly after it. This is what stops a well-formed APPENDED entry from
-   changing history the recorder treats as final; a key-less chain cannot stop rule-compliant
-   appends after the last head copied off the machine (docs/07).
-Anchor log line: ``<anchored UTC> seq=<n> hash=<64 hex> entry_utc=<UTC of entry n> reason=<word>
-[chain=<64 hex>]``. ``chain`` (written since review 2026-11-12; absent from older lines) is the
-``entry_hash`` of entry 0 of the log the head belongs to, so heads of another log on a shared or reused
-drive can be told apart. It is a label, not evidence: a head is only ever confirmed by its ``hash``.
-Review export manifests carry the same values in ``recording_log_head`` (``seq``, ``hash``, ``utc``,
-``chain``).
+This makes tampering DETECTABLE, not impossible: anyone who can rewrite the database can recompute a
+consistent chain. Only a comparison with a head copied off the machine earlier (review drive manifest,
+diagnostic report sent to support, a head written down) exposes that.
 """
 
 from __future__ import annotations
@@ -275,7 +240,7 @@ def _enc(v: Any, out: list[str]) -> None:
 
 
 def canonical_json(value: Any) -> str:
-    """RFC 8785 canonical JSON text (see module docstring for the two documented deviations)."""
+    """RFC 8785 canonical JSON text (docs/12 section 3.2, with its documented deviations)."""
     out: list[str] = []
     _enc(value, out)
     return "".join(out)
@@ -688,6 +653,7 @@ _GAP_WHILE_OPEN = frozenset({"ended_run_id", "end_utc", "duration_s", "next_segm
 # Review 2026-11-10 (planned gaps no longer absorb outages): when an open gap is ended without
 # footage, its detail gains one note saying why; a "resuming" gap takes the first failure's reason.
 _GAP_DETAIL_NOTES = frozenset({"ended_by", "planned_period_ended_by"})
+_GAP_NOTE_MAX = 64                       # characters in such a note
 _GAP_PLACEHOLDER_REASON = "resuming"
 
 
@@ -701,20 +667,53 @@ def _detail_adds_only_notes(a: Any, b: Any) -> bool:
     if not isinstance(old, dict) or not isinstance(new, dict):
         return False
     added = set(new) - set(old)
-    return (bool(added) and added <= _GAP_DETAIL_NOTES and all(new[k] == old[k] for k in old)
-            and all(isinstance(new[k], str) and len(new[k]) <= 64 for k in added))
+    # (hardening 2026-12-11) values compared as canonical JSON, as everywhere else (true is not 1), and a
+    # removed member is a change, not an error
+    return (bool(added) and added <= _GAP_DETAIL_NOTES and all(k in new and _same(new[k], old[k]) for k in old)
+            and all(isinstance(new[k], str) and len(new[k]) <= _GAP_NOTE_MAX for k in added))
 VALID_KINDS = frozenset({"genesis", "adopted", "run_started", "run_updated", "run_ended", "segment_sealed",
                          "segment_updated", "gap_opened", "gap_recorded", "gap_updated", "gap_closed", "event",
                          "clock_observation", "discrepancy", "protection_gap", "chain_repair",
                          *(k for pair in _TABLE_KINDS.values() for k in pair)})
+# (hardening 2026-12-11) the kinds an entry for each covered table can have (_derive_kind, plus "adopted" and
+# "chain_repair", which any table's rows can get). docs/12 lists them; verification rejects any other pairing.
+_ROW_KINDS: dict[str, tuple[str, ...]] = {
+    "recording_runs": ("run_started", "run_updated", "run_ended"), "segments": ("segment_sealed", "segment_updated"),
+    "recording_gaps": ("gap_opened", "gap_recorded", "gap_updated", "gap_closed"), "events": ("event",),
+    "clock_observations": ("clock_observation",), **_TABLE_KINDS}
+TABLE_KINDS: dict[str, frozenset[str]] = {t: frozenset({*_ROW_KINDS[t], "adopted", "chain_repair"}) for t in COVERED}
+
+
+def data_problem(table: str, data: Any) -> str | None:
+    """Why ``data`` is not a snapshot of ``table``'s covered columns as :func:`projection` makes it (None: it
+    is one). Exactly the covered columns (runs: plus ``RUN_END_FIELDS`` once ``ended_utc`` is set), and a
+    segment only in a sealed state (hardening 2026-12-11, docs/12)."""
+    if not isinstance(data, dict):
+        return "it holds no column values"
+    _, fields = COVERED[table]
+    want = set(fields)
+    if table == "recording_runs" and data.get("ended_utc") is not None:
+        want |= set(RUN_END_FIELDS)
+    if set(data) != want:
+        extra, missing = sorted(set(data) - want), sorted(want - set(data))
+        return "; ".join(x for x in (f"columns that are not recorded: {', '.join(extra)}" if extra else "",
+                                     f"recorded columns missing: {', '.join(missing)}" if missing else "") if x)
+    if table == "segments" and data.get("state") not in TERMINAL:
+        return f"a segment that is not sealed (state {_short(data.get('state'))})"
+    return None
 
 
 def _same(a: Any, b: Any) -> bool:
     return canonical_json(a) == canonical_json(b)
 
 
+def _num(x: Any, n: int) -> bool:
+    """``x`` is the JSON number ``n`` (true/false are not numbers; hardening 2026-12-11)."""
+    return type(x) in (int, float) and x == n
+
+
 def _raised(a: Any, b: Any) -> bool:
-    return a in (0, None) and b == 1
+    return (a is None or _num(a, 0)) and _num(b, 1)
 
 
 def illegal_changes(table: str, prev: dict[str, Any], cur: dict[str, Any]) -> list[str]:
@@ -739,7 +738,7 @@ def illegal_changes(table: str, prev: dict[str, Any], cur: dict[str, Any]) -> li
             when = "after it was recorded"
         elif table == "recording_gaps":
             if prev.get("closed_utc") is None and (f in _GAP_WHILE_OPEN or (
-                    f == "attempts" and isinstance(a, int) and isinstance(b, int) and b >= a)
+                    f == "attempts" and type(a) is int and type(b) is int and b >= a)
                     or (f == "detail" and _detail_adds_only_notes(a, b))
                     or (f == "reason" and a == _GAP_PLACEHOLDER_REASON and isinstance(b, str) and b)):
                 continue
@@ -928,6 +927,11 @@ def status_anchor(status_path: Path) -> Anchor | None:
 
 
 MAX_MARKERS = 10_000            # bound on remembered discrepancy / protection-gap positions
+
+
+def _counts(pre: Any) -> bool:
+    """``pre_existing_rows`` of a genesis entry: absent/null, or an object of integer counts (docs/12)."""
+    return pre is None or (isinstance(pre, dict) and all(type(v) is int for v in pre.values()))
 
 
 def _well_typed(rec: Any) -> bool:
@@ -1278,13 +1282,25 @@ class _Verifier:
 
     def kind_rules(self, seq: int, kind: str, table: Any, key: Any, data: Any, prev_kind: str | None,
                    utc: Any) -> None:
-        if kind not in VALID_KINDS or (kind in STRUCTURAL_KINDS) != (table is None):
+        if kind not in VALID_KINDS or (kind in STRUCTURAL_KINDS) != (table is None) or (table is None) != (key is None):
             self.find(seq, "illegal_entry", f"Log entry {seq} is of a kind the recording software never writes.")
+        elif table is not None and (table not in COVERED or kind not in TABLE_KINDS[table]):
+            # (hardening 2026-12-11) docs/12: such an entry was never checked against any row
+            self.find(seq, "illegal_entry", f"Log entry {seq} ({kind}) names a table the recording software never "
+                                            f"writes such entries for ({_short(table)}).")
         elif (kind == "genesis") != (seq == 0) or (kind == "adopted" and prev_kind not in ("genesis", "adopted")):
             self.find(seq, "illegal_entry", f"Log entry {seq} ({kind}) is out of place: such entries are written only "
                                             "when the log is first started.")
+        elif kind in STRUCTURAL_KINDS and not isinstance(data, dict):
+            self.find(seq, "illegal_entry", f"Log entry {seq} ({kind}) holds no details, which the recording software "
+                                            "never writes.")
+        elif kind == "genesis" and not _counts(data.get("pre_existing_rows")):
+            self.find(seq, "illegal_entry", f"Log entry {seq} (genesis) does not hold its row counts in the recorded "
+                                            "form.")
         elif kind == "genesis" and isinstance(data, dict):
-            if data.get("previous_chain_missing"):
+            # (hardening 2026-12-11) docs/12: anything but absent, null or false means the chain was restarted
+            missing = data.get("previous_chain_missing")
+            if not (missing is None or missing is False):
                 self.find(seq, "chain_restarted", f"The log's tamper-evidence chain was missing when the recorder "
                                                   f"started at {utc} and had to be started again; what happened "
                                                   "before that cannot be checked.")
@@ -1307,9 +1323,13 @@ class _Verifier:
                        f"The log entry for the {_NOUN.get(t, t)} #{data.get('key')} could not be written at "
                        f"{data.get('failed_utc')} ({_short(data.get('error'))}); it was recorded again at entry "
                        f"{seq + 1}. Only changes the recording software would make were found across the gap.")
-        elif kind == "row_uncovered" or (table in COVERED and data is None):
+        elif table in COVERED and data is None:
             self.find(seq, "illegal_entry", f"Log entry {seq} removes a record from protection, which the recording "
                                             "software never does.")
+        elif table in COVERED and (why := data_problem(table, data)) is not None:
+            # (hardening 2026-12-11) docs/12: data is exactly the covered columns, in every entry, not only the latest
+            self.find(seq, "illegal_entry", f"Log entry {seq} does not hold what the recording software records for "
+                                            f"the {_NOUN[table]} #{key}: {why}.")
 
     def key_pass(self, table: str, files: list[tuple[int, str, str, int | None, bool]] | None,
                  spool_path: Path | None) -> None:
