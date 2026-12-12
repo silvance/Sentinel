@@ -21,6 +21,8 @@ Sentinel\                      copy this whole folder (e.g. to C:\Program Files\
     ffmpeg\ffprobe.exe
     ffmpeg\LICENSE.txt ...     FFmpeg licence text, build readme, FFMPEG-LICENCE-NOTE.txt
     licences\                  LGPL/GPL texts, THIRD-PARTY-NOTICES.txt, SOURCE-OFFER.txt, third-party\ (§8.7)
+    tools\sentinel_verify.py   the independent verifier for examiners (docs/13); runs with any Python 3.8+,
+                               not by Sentinel itself; listed in BUILD-MANIFEST.json like every other file
     BUILD-MANIFEST.json        what was built, from which commit, with SHA-256 of every file
     SHA256SUMS.txt             the same hashes in `sha256sum -c` format
 ```

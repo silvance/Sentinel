@@ -13,7 +13,8 @@ Steps (docs/08_PACKAGING.md):
    ``dist/Sentinel/licences/`` (LGPL/GPL texts, Python and package notices, the source offer for
    FFmpeg, the libraries linked into it and Qt/PySide6, and the third-party notices kept by
    ``packaging/fetch_sources.py``; ``packaging/licences_bundle.py``).
-5. Write ``BUILD-MANIFEST.json`` (versions, FFmpeg facts, SHA-256 of every file) and
+5. Copy the independent verifier ``tools/sentinel_verify.py`` (docs/13) into ``tools/``.
+6. Write ``BUILD-MANIFEST.json`` (versions, FFmpeg facts, SHA-256 of every file) and
    ``SHA256SUMS.txt``; ``Sentinel about --verify`` checks an installed copy against it.
 
 Run it with the interpreter of the build virtualenv (requirements/build.txt); the wrappers
@@ -329,6 +330,21 @@ be given to anyone outside the organisation. See docs/08_PACKAGING.md section 8.
 """
 
 
+VERIFIER = ROOT / "tools" / "sentinel_verify.py"
+
+
+def copy_independent_verifier(app: Path) -> Path:
+    """The independent verifier (docs/13) in the program folder, as ``tools/sentinel_verify.py``: an
+    examiner runs it with any Python 3.8+ to cross-check drives and the recording log without Sentinel
+    (hardening 2026-12-11). Copied unchanged; write_tree_manifest lists it with its SHA-256."""
+    dest = app / "tools" / VERIFIER.name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(VERIFIER, dest)
+    if sha256(dest) != sha256(VERIFIER):
+        raise BuildError(f"copy of {VERIFIER} does not match the original")
+    return dest
+
+
 def write_tree_manifest(app: Path, meta: dict) -> dict:
     files = {}
     for p in sorted(app.rglob("*")):
@@ -413,6 +429,7 @@ def build(ffmpeg_dir: Path, dist_root: Path, work: Path, allow_dirty: bool,
     if stale:
         raise BuildError("the user guide is not up to date:\n  " + "\n  ".join(stale))
     shutil.copy2(userguide.PDF, app / userguide.PDF.name)
+    copy_independent_verifier(app)
     try:
         licences = licences_bundle.write_licences(app, ff["version"], ffmpeg_source_ref(ff["version"]),
                                                   btbn, source_offer_contact, ffmpeg_licence=ff["license"],
