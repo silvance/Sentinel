@@ -122,6 +122,20 @@ def test_alert_text_is_shown_exactly_and_links_to_its_page(app: QApplication, tm
     w.close()
 
 
+def test_a_malformed_status_document_does_not_freeze_the_headline(app: QApplication, tmp_path: Path) -> None:
+    """Review 2026-12-10 (window finding 3): every refresh raised, and "Recording normally" stayed on screen."""
+    w = _window(app, tmp_path, admin=False)
+    assert w.view.headline == "Recording normally"
+    doc = status_doc(base_measurements(ffmpeg_running=False, media_seen_this_run=False,
+                                       seconds_since_media_advance=None, seconds_since_last_seal=900, in_backoff=True,
+                                       outage_seconds=600.0, last_end_reason="ffmpeg_error", attempts=20), time.time())
+    doc["alerts"] = list(doc["alerts"]) + ["unexpected"]
+    write_doc(w.ctx.cfg.status_path, doc)
+    w.refresh()
+    assert w.view.headline == "System error" and "Recording normally" not in w.state_label.text()
+    w.close()
+
+
 def test_test_camera_is_always_flagged(app: QApplication, tmp_path: Path) -> None:
     doc = status_doc(base_measurements(), time.time())
     z = make_alert("Z-001", Severity.WARNING).to_dict()
@@ -197,6 +211,300 @@ def test_unlock_asks_windows_and_closes_only_if_approved(app: QApplication, tmp_
     monkeypatch.setattr(winmod, "relaunch_elevated", lambda extra: True)
     w.unlock()
     assert not w.isVisible()
+
+
+# ---------------------------------------------------------------------- administrator mode ends (hardening 2026-12-11)
+def _admin_window(app: QApplication, tmp: Path, *, exits: bool = True, prefs: Path | None = None):  # noqa: ANN202
+    """An administrator window with a clock to move and its process exit recorded instead of done."""
+    path = _setup(tmp)
+    cfg = load_config(path)
+    write_doc(cfg.status_path, status_doc(base_measurements(), time.time(), last_segment_end=time.time()))
+    t = [1000.0]
+    w = AppWindow(cfg, path, admin=True, appearance="light", auto_refresh=False, prefs_path=prefs or tmp / "prefs.json",
+                  idle_clock=lambda: t[0], relock_exits=exits)
+    exited: list[int] = []
+    w._exit_app = exited.append
+    w.resize(1280, 800)
+    w.show()
+    app.processEvents()
+    return w, t, exited
+
+
+def _read_only_everywhere(w: AppWindow) -> None:
+    assert "(read-only)" in w.windowTitle() and not w.ctx.admin
+    assert w.unlock_btn.isVisible() and not w.lock_btn.isVisible()
+    for key in ("general", "camera", "schedule", "motion", "storage"):
+        page = w.pages[key]
+        assert not page.save_btn.isEnabled() and all(not e.isEnabled() for e in page.editors)
+    assert not w.pages["drives"].erase_btn.isEnabled()
+    assert not w.pages["system"].b_install.isEnabled()
+
+
+def test_administrator_mode_ends_after_15_minutes_without_use(app: QApplication, tmp_path: Path) -> None:
+    """Review 2026-12-10 (window finding 1): after Unlock settings the window stayed in administrator mode until it
+    was closed, so the next person at the laptop had every administrator control."""
+    from sentinel.gui.app import window as winmod
+
+    w, t, exited = _admin_window(app, tmp_path)
+    assert w.ctx.admin and w.lock_btn.isVisible() and not w.unlock_btn.isVisible()
+    assert w.idle_timer.isActive()
+    t[0] += winmod.ADMIN_IDLE_S - 30
+    w._idle_tick()
+    assert "ends in" in w.statusBar().currentMessage() and not exited
+    w._used()                                                   # a key or a click: the time starts again
+    t[0] += winmod.ADMIN_IDLE_S - 1
+    w._idle_tick()
+    assert not exited and w.ctx.admin
+    t[0] += 2
+    w._idle_tick()
+    assert exited == [winmod.EXIT_RELOCKED] and not w.isVisible()
+
+
+def test_use_of_the_window_counts_but_a_made_up_mouse_move_does_not(app: QApplication, tmp_path: Path) -> None:
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QKeyEvent, QMouseEvent
+
+    w, t, _exited = _admin_window(app, tmp_path)
+    t[0] += 100
+    QApplication.sendEvent(w.nav, QMouseEvent(QEvent.Type.MouseMove, QPointF(5, 5), QPointF(5, 5),
+                                              Qt.MouseButton.NoButton, Qt.MouseButton.NoButton,
+                                              Qt.KeyboardModifier.NoModifier))
+    assert w._last_use == 1000.0                                 # not spontaneous: Qt's own
+    QApplication.sendEvent(w.nav, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Down, Qt.KeyboardModifier.NoModifier))
+    assert w._last_use == 1100.0
+    w.close()
+
+
+def test_an_always_administrator_account_gets_the_read_only_window_in_place(app: QApplication,
+                                                                            tmp_path: Path) -> None:
+    """No separate read-only window waits (an account that is administrator without UAC): the window itself turns
+    read-only, and no administrator control is left enabled."""
+    from sentinel.gui.app import window as winmod
+
+    w, t, exited = _admin_window(app, tmp_path, exits=False)
+    t[0] += winmod.ADMIN_IDLE_S + 1
+    w._idle_tick()
+    app.processEvents()
+    assert not exited and w.isVisible()
+    _read_only_everywhere(w)
+    assert not w.idle_timer.isActive() and not w.elevated
+    w.close()
+
+
+def test_lock_settings_asks_once_about_changes_not_saved(app: QApplication, tmp_path: Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    from sentinel.gui.app import window as winmod
+
+    w, _t, exited = _admin_window(app, tmp_path)
+    assert w.unsaved_changes() == []                             # what is shown is what is saved
+    page = w.pages["motion"]
+    page.keep.setValue(page.keep.value() + 60)
+    assert w.unsaved_changes() == ["Motion"]
+    asked: list[str] = []
+    monkeypatch.setattr(winmod.QMessageBox, "question",
+                        lambda _w, _t, text, *a: asked.append(text) or winmod.QMessageBox.StandardButton.No)
+    w.lock_btn.click()
+    assert len(asked) == 1 and "Motion" in asked[0] and not exited and w.ctx.admin
+    monkeypatch.setattr(winmod.QMessageBox, "question", lambda *a: winmod.QMessageBox.StandardButton.Yes)
+    w.lock_btn.click()
+    assert exited == [winmod.EXIT_RELOCKED]
+    assert winmod.load_pref("relock_note", None, tmp_path / "prefs.json") is None   # asked: nothing to tell later
+
+
+def test_changes_discarded_when_it_ends_by_itself_are_told_at_the_next_unlock(app: QApplication, tmp_path: Path,
+                                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    from sentinel.gui.app import window as winmod
+
+    prefs = tmp_path / "prefs.json"
+    w, t, exited = _admin_window(app, tmp_path / "a", prefs=prefs)
+    w.pages["camera"].password.setText("typed-not-saved")
+    assert "Camera" in w.unsaved_changes()
+    t[0] += winmod.ADMIN_IDLE_S + 1
+    w._idle_tick()
+    assert exited == [winmod.EXIT_RELOCKED]
+    note = winmod.load_pref("relock_note", None, prefs)
+    assert isinstance(note, str) and "Camera" in note and "discarded" in note and "typed-not-saved" not in note
+    # An operator's window does not show it ...
+    shown: list[str] = []
+    monkeypatch.setattr(winmod.AppWindow, "_notice", lambda self, text, warning=False: shown.append(text))
+    r = AppWindow(load_config(w.ctx.cfg_path), w.ctx.cfg_path, admin=False, appearance="light", auto_refresh=False,
+                  prefs_path=prefs)
+    _drain(app, 0.9)
+    assert shown == []
+    r.close()
+    # ... the next administrator window does, once.
+    w2 = AppWindow(load_config(w.ctx.cfg_path), w.ctx.cfg_path, admin=True, appearance="light", auto_refresh=False,
+                   prefs_path=prefs, relock_exits=True)
+    _drain(app, 0.9)
+    assert shown == [note] and winmod.load_pref("relock_note", None, prefs) is None
+    w2._exit_app = lambda _c: None
+    w2.end_admin("test")
+
+
+def test_windows_locked_or_user_switched_ends_administrator_mode(app: QApplication, tmp_path: Path) -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    from sentinel.gui.app import window as winmod
+
+    w, _t, exited = _admin_window(app, tmp_path)
+    msg = wintypes.MSG()
+    msg.message = winmod.WM_WTSSESSION_CHANGE
+    msg.wParam = 0x8                                              # WTS_SESSION_UNLOCK: nothing to do
+    w._session_watch.nativeEventFilter(b"windows_generic_MSG", ctypes.addressof(msg))
+    _drain(app, 0.1)
+    assert not exited
+    msg.wParam = 0x7                                              # WTS_SESSION_LOCK
+    w._session_watch.nativeEventFilter(b"windows_generic_MSG", ctypes.addressof(msg))
+    _drain(app, 0.1)
+    assert exited == [winmod.EXIT_RELOCKED]
+
+
+def test_lock_this_computer_also_ends_administrator_mode(app: QApplication, tmp_path: Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    from sentinel import power
+    from sentinel.gui.app import window as winmod
+
+    w, _t, exited = _admin_window(app, tmp_path)
+    monkeypatch.setattr(power, "lock_workstation", lambda: True)
+    w.lock_computer()
+    assert exited == [winmod.EXIT_RELOCKED]
+
+
+def test_work_under_way_finishes_first_and_the_window_takes_no_input_meanwhile(app: QApplication, tmp_path: Path,
+                                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    from sentinel.gui.app import window as winmod
+
+    w, t, exited = _admin_window(app, tmp_path)
+    busy = ["restarting the recorder"]
+    monkeypatch.setattr(w, "busy_work", lambda: list(busy))
+    t[0] += winmod.ADMIN_IDLE_S + 1
+    w._idle_tick()
+    assert not exited and not w.centralWidget().isEnabled() and not w.menuBar().isEnabled()
+    assert "Administrator mode is ending" in w.statusBar().currentMessage()
+    busy.clear()
+    _drain(app, 2.3)
+    assert exited == [winmod.EXIT_RELOCKED]
+
+
+def test_unlock_waits_for_the_administrator_window_and_comes_back_when_it_is_locked(
+        app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from sentinel.gui.app import elevation
+    from sentinel.gui.app import window as winmod
+
+    class Child:
+        def __init__(self) -> None:
+            self.code: int | None = None
+            self.closed = False
+
+        def exit_code(self) -> int | None:
+            return self.code
+
+        def close(self) -> None:
+            self.closed = True
+
+    for code, back in ((elevation.EXIT_RELOCKED, True), (0, False)):
+        w = _window(app, tmp_path / str(code), admin=False)
+        exited: list[int] = []
+        w._exit_app = exited.append
+        child = Child()
+        monkeypatch.setattr(winmod, "relaunch_elevated", lambda extra, c=child: c)
+        w.unlock()
+        assert not w.isVisible() and w.child_timer.isActive()
+        w._child_tick()
+        assert not w.isVisible()                                  # still running
+        child.code = code
+        w._child_tick()
+        assert child.closed and not w.child_timer.isActive()
+        if back:                                                  # locked: the read-only window again
+            assert w.isVisible() and not exited and not w.ctx.admin
+            w.close()
+        else:                                                     # closed by the administrator: as before
+            assert not w.isVisible() and exited == [0]
+
+
+def test_a_setup_window_that_comes_back_shows_the_computer_as_set_up(app: QApplication, tmp_path: Path,
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    from sentinel.gui.app import elevation
+    from sentinel.gui.app import window as winmod
+
+    target = _layout(tmp_path).config_file
+    started: list[object] = []
+    w = AppWindow(None, None, admin=False, appearance="light", auto_refresh=False, prefs_path=tmp_path / "p.json",
+                  setup_target=target, on_configured=lambda c, p: started.append(p))
+    w.show()
+
+    class Child:
+        code: int | None = None
+
+        def exit_code(self) -> int | None:
+            return self.code
+
+    child = Child()
+    monkeypatch.setattr(winmod, "relaunch_elevated", lambda extra: child)
+    w.unlock()
+    assert not w.isVisible()
+    path = _setup(tmp_path)                                       # the administrator window set the computer up
+    assert path == target
+    write_doc(load_config(path).status_path, status_doc(base_measurements(), time.time(), last_segment_end=time.time()))
+    child.code = elevation.EXIT_RELOCKED
+    w._child_tick()
+    assert w.isVisible() and w.ctx.cfg is not None and "Status" in w.section_names()
+    assert started == []                                          # that window started the recorder, not this one
+    w.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows process handles")
+def test_the_hidden_window_reads_the_administrator_windows_exit_code() -> None:
+    import ctypes
+    import subprocess
+
+    from sentinel.gui.app import elevation
+
+    p = subprocess.Popen([sys.executable, "-c", "import sys, time; time.sleep(0.5); sys.exit(75)"])
+    k32 = ctypes.WinDLL("kernel32")
+    k32.OpenProcess.restype = ctypes.c_void_p
+    child = elevation.ElevatedWindow(k32.OpenProcess(0x00100000 | 0x1000, False, p.pid))
+    assert child.exit_code() is None                              # still running
+    p.wait()
+    assert child.exit_code() == elevation.EXIT_RELOCKED
+    child.close()
+    assert elevation.ElevatedWindow(0).exit_code() == 1            # no usable handle: do not stay hidden
+    assert elevation.uac_elevated() in (True, False)
+    assert elevation.close_native_dialogs() == 0                  # none open
+
+
+def test_a_diagnostic_report_being_saved_is_not_called_starting_the_recorder(app: QApplication, tmp_path: Path,
+                                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review 2026-12-10 (window finding 7): closing was refused with "Wait until the recorder has been restarted"."""
+    import threading
+
+    from sentinel.gui import report
+    from sentinel.gui.app import window as winmod
+
+    w = _window(app, tmp_path, admin=False)
+    go = threading.Event()
+    monkeypatch.setattr(report, "save_diagnostic_report", lambda *a: go.wait(5))
+    monkeypatch.setattr(winmod.QFileDialog, "getExistingDirectory", lambda *a: str(tmp_path))
+    told: list[str] = []
+    monkeypatch.setattr(winmod.QMessageBox, "information", lambda _w, _t, text: told.append(text))
+    monkeypatch.setattr(winmod.QMessageBox, "question",
+                        lambda _w, _t, text, *a: told.append(text) or winmod.QMessageBox.StandardButton.No)
+    w.save_report()
+    assert w.busy_work() == ["saving the diagnostic report"]
+    w.close()
+    assert len(told) == 1 and "saving the diagnostic report" in told[0] and "restarted" not in told[0]
+    go.set()
+    _drain(app, 0.3)
+    w.close()
+
+
+def test_launch_accepts_the_flag_unlock_adds() -> None:
+    from sentinel.gui.app import elevation
+    from sentinel.launcher import cli
+
+    assert cli.build_parser().parse_args(["launch", "--no-start", elevation.FROM_WINDOW_ARG]).from_window
+    assert not cli.build_parser().parse_args(["launch"]).from_window
 
 
 # ---------------------------------------------------------------------- saving settings
@@ -838,8 +1146,9 @@ def test_a_change_that_breaks_the_recorder_is_rolled_back(app: QApplication, tmp
     monkeypatch.setattr(winmod, "admin_config_problem", lambda _p, _c: "")
     monkeypatch.setattr(base, "restart_recorder", lambda p, c: "Restarted.")
     told: list[str] = []
-    monkeypatch.setattr(winmod.QMessageBox, "information", lambda _w, _t, text: told.append(text))
     w = _window(app, tmp_path, admin=True)
+    # Review 2026-12-10: no modal box any more; the check of the restored settings starts before the message.
+    monkeypatch.setattr(w, "_notice", lambda text, warning=False: told.append(text) or w.watching())
     assert w.check_now(require_saved_file=False).ok          # healthy: remembered as known good
     good = good_path(w.ctx.cfg_path)
     assert good.is_file()
@@ -856,6 +1165,7 @@ def test_a_change_that_breaks_the_recorder_is_rolled_back(app: QApplication, tmp
     assert w.ctx.cfg_path.read_bytes() == good.read_bytes()  # last working settings are back
     assert load_config(w.ctx.cfg_path).motion.keep_recording_s != 600
     assert told and "put back" in told[0]
+    assert w.watching() and w._watch["mode"] == "settings"   # the restored settings are being checked
     w.watch_timer.stop()
     w._watch = None
     w.close()
@@ -878,6 +1188,68 @@ def test_a_working_change_becomes_the_new_known_good(app: QApplication, tmp_path
         w._watch_tick()
     assert not w.watching()
     assert load_config(good_path(w.ctx.cfg_path)).motion.keep_recording_s == 600
+    w.close()
+
+
+def test_a_change_made_while_the_camera_is_offline_is_kept_but_not_called_known_good(
+        app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review 2026-12-10 (window finding 2): with the camera already offline before the save, the check could never
+    pass; 3 minutes later the old settings were put back and the recorder restarted once more."""
+    from sentinel.gui.app import window as winmod
+    from sentinel.selfcheck import good_path
+
+    monkeypatch.undo()
+    monkeypatch.setattr(winmod, "admin_config_problem", lambda _p, _c: "")
+    monkeypatch.setattr(base, "restart_recorder", lambda p, c: "Restarted.")
+    w = _window(app, tmp_path, admin=True)
+    assert w.check_now(require_saved_file=False).ok
+    good_before = good_path(w.ctx.cfg_path).read_bytes()
+    offline = status_doc(base_measurements(ffmpeg_running=False, media_seen_this_run=False,
+                                           seconds_since_media_advance=None, seconds_since_last_seal=900,
+                                           in_backoff=True, outage_seconds=600.0, last_end_reason="ffmpeg_error",
+                                           attempts=20), time.time())
+    assert offline["overall"] == "INTERRUPTED"
+    write_doc(w.ctx.cfg.status_path, offline)
+    notices: list[str] = []
+    monkeypatch.setattr(w, "_notice", lambda text, warning=False: notices.append(text))
+    page = w.pages["motion"]
+    page.keep.setValue(600)
+    page.save()
+    _drain(app, 0.3)
+    assert w.watching()
+    write_doc(w.ctx.cfg.status_path, dict(offline, heartbeat_epoch=time.time()))   # still offline, as before
+    for _ in range(3):
+        w._watch_tick()
+    assert not w.watching() and not notices                      # nothing put back, nothing restarted again
+    assert load_config(w.ctx.cfg_path).motion.keep_recording_s == 600
+    assert good_path(w.ctx.cfg_path).read_bytes() == good_before  # not proof that they work
+    assert "already so before" in w.statusBar().currentMessage()
+    w.close()
+
+
+def test_settings_the_running_recorder_does_not_use_are_not_called_known_good(
+        app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review 2026-12-10 (window finding 4): the restart could not stop the recorder that runs; the check then passed
+    on that recorder and saved the settings it does not use as the last known good settings."""
+    from sentinel.gui.app import window as winmod
+    from sentinel.selfcheck import good_path
+
+    monkeypatch.undo()
+    monkeypatch.setattr(winmod, "admin_config_problem", lambda _p, _c: "")
+    w = _window(app, tmp_path, admin=True)
+    assert w.check_now(require_saved_file=False).ok
+    good_before = good_path(w.ctx.cfg_path).read_bytes()
+    monkeypatch.setattr(base, "restart_recorder", lambda p, c: "The recorder was not restarted: a recorder that "
+                        "this window cannot stop is still running, with the settings it started with.")
+    page = w.pages["motion"]
+    page.keep.setValue(600)
+    page.save()
+    _drain(app, 0.5)
+    assert not w.watching()
+    assert "not in use yet" in w.statusBar().currentMessage()
+    for _ in range(3):
+        w._watch_tick()
+    assert good_path(w.ctx.cfg_path).read_bytes() == good_before
     w.close()
 
 
@@ -947,7 +1319,7 @@ def test_after_an_update_the_window_reports_once_and_goes_back_if_the_recorder_d
     went_back: list[tuple[str, bool]] = []
     monkeypatch.setattr(w.pages["system"].updates, "go_back", lambda reason="", ask=True: went_back.append((reason, ask)))
     bad = Report([Check("Settings file", True, "valid"), Check("Recorder running", False, "no status")])
-    monkeypatch.setattr(w, "check_now", lambda require_saved_file=True, ignore_alerts=frozenset(): bad)
+    monkeypatch.setattr(w, "check_now", lambda require_saved_file=True, ignore_alerts=frozenset(), before=None: bad)
     t = [0.0]
     w.clock = lambda: t[0]
     w._watch["started"] = 0.0
@@ -1438,6 +1810,47 @@ def test_drives_list_hides_what_cannot_be_used_and_shows_only_actions_that_apply
     page._poll_drives()
     page._poll_drives()
     assert refreshed == [1]
+    w.close()
+
+
+def test_old_archive_status_is_not_shown_as_current_while_the_recorder_does_not_answer(
+        app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review 2026-12-10 (window finding 6): the Drives page showed the last drive lines, "ready to be taken out" and
+    Swap from a status that had stopped updating, on the screen used to decide what to unplug."""
+    from sentinel.gui.viewmodel import ReadKind, StatusRead
+
+    w = _window(app, tmp_path, admin=True)
+    page = w.pages["drives"]
+    monkeypatch.setattr(page.list, "refresh", lambda: None)
+    page.list.drives = [{"disk_id": "1", "class": "READY", "role": "archive", "label": "SENTINEL_4",
+                         "drive_uuid": "u4", "fingerprint": "fp4", "size_bytes": 2 * 10**12, "mount_paths": ["E:\\"]}]
+    page._show_drives()
+    arc = {"running": True, "state": "COPYING", "message": "SENTINEL_4 is ready to be taken out. Copying recordings.",
+           "drives": [{"label": "SENTINEL_5", "use": "in_use"}, {"label": "SENTINEL_4", "use": "take_out"}],
+           "removal": {"drive_id": "drive_uuid:u4", "safe": False, "text": "SENTINEL_4 is ready to be taken out"}}
+    doc = dict(status_doc(base_measurements(), time.time()), archive=arc)
+    page.on_status(StatusRead(doc, None, ReadKind.OK, 1.0))
+    assert "ready to be taken out" in page.arc_text.text() and not page.remove_btn.isHidden()
+    for kind in (ReadKind.STALE, ReadKind.UNREADABLE):
+        page.on_status(StatusRead(doc if kind is ReadKind.STALE else None, "old", kind, 900.0))
+        assert "not known now" in page.arc_text.text() and "ready to be taken out" not in page.arc_text.text()
+        assert page.remove_btn.isHidden() and page.swap_btn.isHidden() and page.arc_drives.isHidden()
+    w.close()
+
+
+def test_status_details_do_not_show_old_values_as_current(app: QApplication, tmp_path: Path) -> None:
+    """Review 2026-12-10 (window finding 6): Status › Details kept "Clock synchronised: yes" (green), the schedule,
+    motion and the storage figures from a document that had stopped updating."""
+    doc = status_doc(base_measurements(), time.time() - 3600, last_segment_end=time.time() - 3600)
+    w = _window(app, tmp_path, admin=False, doc=doc)
+    w.refresh()
+    page = w.pages["status"]
+    page.on_status(w.ctx.read)
+    assert w.view.headline == "System error"
+    unknown = page.STALE_UNKNOWN
+    for key in ("clock", "schedule", "motion", "quiet", "since"):
+        assert page.items[key].text(1) == unknown, key
+    assert page.items["storage"].text(1).endswith("when last reported")
     w.close()
 
 
@@ -2208,6 +2621,44 @@ def test_camera_page_plays_the_last_minute_and_forgets_the_clip(app: QApplicatio
     app.processEvents()
     assert not clip.exists() and page.lm_play.isHidden()
     w.close()
+
+def test_a_clip_still_being_made_when_the_page_is_left_is_not_kept_or_played(app: QApplication, tmp_path: Path,
+                                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review 2026-12-10 (window finding 5): the copy finished after the Camera page was left, was written again and
+    opened in the player while another page showed."""
+    import threading
+
+    from sentinel import avtest, lastminute
+
+    monkeypatch.setattr(lastminute.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    monkeypatch.setattr(avtest.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    go = threading.Event()
+
+    def slow(clip: Path) -> tuple[int, Path]:
+        go.wait(5)
+        clip.parent.mkdir(parents=True, exist_ok=True)
+        clip.write_bytes(b"clip")
+        return 0, clip
+
+    monkeypatch.setattr(lastminute, "last_minute", lambda *a: slow(lastminute.clip_path()))
+    monkeypatch.setattr(avtest, "av_test", lambda *a: slow(avtest.clip_path()))
+    opened: list[str] = []
+    monkeypatch.setattr(settings_pages, "open_with_its_program", lambda p: opened.append(str(p)) or True)
+    w = _window(app, tmp_path / "w", admin=True)
+    w.navigate("camera")
+    page = w.pages["camera"]
+    page.last_minute()
+    page.av_test()
+    w.navigate("status")                                      # left while both are still being made
+    go.set()
+    end = time.monotonic() + 5.0
+    while not (page.lm_btn.isEnabled() and page.av_btn.isEnabled()) and time.monotonic() < end:
+        _drain(app, 0.05)
+    _drain(app, 0.1)
+    assert opened == [] and not lastminute.clip_path().exists() and not avtest.clip_path().exists()
+    assert page.lm_play.isHidden() and page.av_play.isHidden() and "not kept" in page.lm_result.text()
+    w.close()
+
 
 # ---------------------------------------------------------------------- user guide (0.3.23)
 def test_help_opens_the_user_guide(app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

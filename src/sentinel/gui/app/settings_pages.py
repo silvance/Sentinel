@@ -48,6 +48,34 @@ class SettingsPage(Page):
 
     what = "these settings"
 
+    def __init_subclass__(cls, **kw: Any) -> None:
+        # Every load() (opening, Revert, after a save or a restore) marks what the fields show as "nothing to
+        # save", so has_unsaved() can tell edits apart (hardening 2026-12-11: locking must not lose them silently).
+        super().__init_subclass__(**kw)
+        inner = cls.__dict__.get("load")
+        if inner is None:
+            return
+
+        def load(self) -> None:  # noqa: ANN001 - no other arguments: also a button's slot
+            inner(self)
+            self._baseline = self._edit_state()
+
+        load.__doc__ = inner.__doc__
+        cls.load = load  # type: ignore[method-assign]
+
+    def _edit_state(self) -> str:
+        try:
+            return repr(self.tables())
+        except Exception as exc:  # noqa: BLE001 - a half-typed field: still something to save or lose
+            return f"cannot be read: {type(exc).__name__}: {exc}"
+
+    def has_unsaved(self) -> bool:
+        """The fields differ from the settings they were loaded from."""
+        if not self.ctx.admin:
+            return False
+        base = getattr(self, "_baseline", None)
+        return base is not None and self._edit_state() != base
+
     def __init__(self, ctx, parent=None) -> None:  # noqa: ANN001
         super().__init__(ctx, parent)
         self.body.addWidget(ReadOnlyBar(ctx, self.what))
@@ -243,6 +271,15 @@ class CameraPage(SettingsPage):
         lm.addWidget(self.lm_result, 1)
         self.body.addLayout(lm)
         self.lm_clip: Any = None
+        # Review 2026-12-10: a test or copy still running when the page was left wrote its clip afterwards and
+        # opened the player on another page. Each clip belongs to one visit of this page; a clip a player still
+        # holds is deleted again a little later.
+        self._visit = 0
+        from PySide6.QtCore import QTimer
+
+        self._forget_timer = QTimer(self)
+        self._forget_timer.setInterval(10000)
+        self._forget_timer.timeout.connect(self._av_forget)
         self._av_forget()                        # clips left by an earlier session go now
         from .liveview import LiveView
 
@@ -257,10 +294,16 @@ class CameraPage(SettingsPage):
         self.finish_layout()
 
     def on_show(self) -> None:
+        self._forget_timer.stop()                # a clip made on this visit is not deleted under the person
         self.live.start()
 
     def on_hide(self) -> None:
         self.live.stop()
+        self.forget_clips()
+
+    def forget_clips(self) -> None:
+        """Leaving the page, or closing the window: no clip stays, and none still being made is kept."""
+        self._visit += 1                         # what is still running belongs to a visit that has ended
         self._av_forget()
 
     def _av_forget(self) -> None:
@@ -269,14 +312,28 @@ class CameraPage(SettingsPage):
 
         from ... import lastminute
 
+        gone = True
         if self.av_clip is not None or avtest.clip_path().exists():
-            avtest.delete_clip()
+            gone = avtest.delete_clip() and gone
         self.av_clip = None
         self.av_play.setVisible(False)
         if self.lm_clip is not None or lastminute.clip_path().exists():
-            lastminute.delete_clip()
+            gone = lastminute.delete_clip() and gone
         self.lm_clip = None
         self.lm_play.setVisible(False)
+        if gone:
+            self._forget_timer.stop()
+        elif not self._forget_timer.isActive():
+            self._forget_timer.start()           # a player still holds it: again in 10 s
+
+    def _visit_ended(self, visit: int, result: QLabel) -> bool:
+        """The page was left while the clip was being made: it is deleted, never shown or played."""
+        if visit == self._visit:
+            return False
+        self._av_forget()
+        result.setText("The page was left before the clip was ready, so it was not kept.")
+        result.setObjectName("")
+        return True
 
     def av_test(self) -> None:
         cfg = self.cfg
@@ -296,12 +353,15 @@ class CameraPage(SettingsPage):
                                "front of it now…")
         transport = str(self.transport.currentData())
         lines: list[str] = []
+        visit = self._visit
         task = Task(lambda: avtest.av_test(cfg.tools.ffmpeg, cfg.tools.ffprobe, url_with_credentials(url, creds),
                                            transport, cfg.camera.input_format, avtest.DEFAULT_SECONDS, lines.append,
                                            self.audio.isChecked()), self)
 
         def done(res: object, err: object) -> None:
             self.av_btn.setEnabled(self.ctx.admin and not self.pending.isChecked())
+            if self._visit_ended(visit, self.av_result):
+                return
             if err is not None:
                 self.av_result.setText(f"The test could not run: {err}")
                 return
@@ -339,11 +399,14 @@ class CameraPage(SettingsPage):
         self.lm_result.setText("Copying the last minute of the recording…")
         lines: list[str] = []
         folder = cfg.spool_path / cfg.camera.id
+        visit = self._visit
         task = Task(lambda: lastminute.last_minute(cfg.tools.ffmpeg, cfg.tools.ffprobe, folder,
                                                    lastminute.DEFAULT_SECONDS, lines.append), self)
 
         def done(res: object, err: object) -> None:
             self.lm_btn.setEnabled(self.ctx.admin and not self.pending.isChecked())
+            if self._visit_ended(visit, self.lm_result):
+                return
             if err is not None:
                 self.lm_result.setText(f"The clip could not be made: {err}")
                 return
@@ -366,6 +429,9 @@ class CameraPage(SettingsPage):
             return
         if not open_with_its_program(self.lm_clip):
             self.lm_result.setText(self.lm_result.text() + f"\nNo program opened the clip. It is at {self.lm_clip}")
+
+    def has_unsaved(self) -> bool:
+        return super().has_unsaved() or (self.ctx.admin and bool(self.password.text()))
 
     def _pending_changed(self, on: bool) -> None:
         for w in (self.host, self.port, self.path, self.transport, self.user, self.password, self.test_btn,

@@ -89,7 +89,11 @@ def read_status_robust(path: Path, max_age_s: float = 15.0, attempts: int = 5,
     dead recorder's heartbeat lies in the future (negative age) and would look fresh forever, so
     here ``|age| > max_age_s`` is stale too. (A live recorder rewrites its heartbeat every ~2 s,
     so after such a clock change this can show X-001 for at most one refresh.) A heartbeat that
-    stops changing is caught independently of any wall clock by :class:`HeartbeatWatch`.
+    stops changing is caught independently of any wall clock by :class:`HeartbeatWatch`, which the
+    window applies to every read.
+
+    A document whose parts have the wrong type (a list where an object belongs) is UNREADABLE, never shown
+    (review 2026-12-10: every refresh raised, and the window kept its last "Recording normally" in green).
 
     A document that says the recorder shut down in an orderly way is never stale: see
     :func:`recorder_stopped`. It is returned as :attr:`ReadKind.STOPPED` whatever its age.
@@ -105,6 +109,8 @@ def read_status_robust(path: Path, max_age_s: float = 15.0, attempts: int = 5,
             break
         if i + 1 < attempts:
             time.sleep(retry_sleep_s * (i + 1))
+    if doc is not None and (bad := shape_problem(doc)):
+        doc, problem = None, f"status document malformed: {bad}"
     if doc is None:
         return StatusRead(None, problem, ReadKind.MISSING if not path.exists() else ReadKind.UNREADABLE, None)
     try:
@@ -126,6 +132,25 @@ def read_status_robust(path: Path, max_age_s: float = 15.0, attempts: int = 5,
     return StatusRead(doc, None, ReadKind.OK, age)
 
 
+_OBJECTS = ("alert", "storage", "archive", "recording", "last_segment", "service", "schedule", "motion", "retention")
+
+
+def shape_problem(doc: Any) -> str | None:
+    """Why the status document cannot be shown as it is ("" or None: it can). Only the types the window relies on
+    are checked; the values are the recorder's."""
+    if not isinstance(doc, dict):
+        return "not an object"
+    if not isinstance(doc.get("overall"), str):
+        return "overall is not text"
+    alerts = doc.get("alerts")
+    if alerts is not None and (not isinstance(alerts, list) or not all(isinstance(a, dict) for a in alerts)):
+        return "alerts is not a list of objects"
+    for key in _OBJECTS:
+        if doc.get(key) is not None and not isinstance(doc.get(key), dict):
+            return f"{key} is not an object"
+    return None
+
+
 class HeartbeatWatch:
     """Detects a heartbeat that has stopped CHANGING, measured on the GUI's own monotonic clock.
 
@@ -140,8 +165,8 @@ class HeartbeatWatch:
         self._changed_at: float | None = None
 
     def observe(self, read: StatusRead) -> StatusRead:
-        if read.doc is None:
-            return read
+        if read.doc is None or (read.doc.get("terminal") and read.doc.get("alert")):
+            return read          # a recorder that stopped for good leaves its last document on purpose
         now = self.mono()
         value = read.doc.get("heartbeat_epoch")
         if value != self._value or self._changed_at is None:

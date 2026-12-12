@@ -590,3 +590,26 @@ def test_recording_since_is_unknown_while_a_gap_is_open() -> None:
 
     assert recording_since(LedgerSnapshot(True, NOW, NOW - 600, NOW - 9000)) == NOW - 600
     assert recording_since(LedgerSnapshot(True, NOW, NOW - 600, NOW - 9000, open_gap_start_epoch=NOW - 200)) is None
+
+
+@pytest.mark.parametrize("change", [
+    {"alerts": ["unexpected"]}, {"alerts": "R-003"}, {"alert": "text"}, {"storage": []}, {"overall": 3},
+    {"archive": "on"}])
+def test_a_document_with_parts_of_the_wrong_type_is_unreadable_not_shown(tmp_path: Path, change: dict) -> None:
+    """Review 2026-12-10 (window finding 3): a non-object entry in ``alerts`` made every refresh raise, and the window
+    kept its previous "Recording normally" in green."""
+    p = tmp_path / "status.json"
+    write_doc(p, dict(status_doc(base_measurements(), time.time()), **change))
+    r = read_status_robust(p, retry_sleep_s=0.0)
+    assert r.kind is ReadKind.UNREADABLE and r.doc is None and "malformed" in (r.problem or "")
+    assert build_dashboard(r, tz=TZ).headline == "System error"
+
+
+def test_a_stopped_for_good_document_is_not_called_frozen() -> None:
+    t = [0.0]
+    watch = HeartbeatWatch(15.0, mono=lambda: t[0])
+    doc = dict(status_doc(base_measurements(), NOW), terminal=True,
+               alert={"code": "C-001", "message": "m", "severity": 3})
+    watch.observe(fresh(doc))
+    t[0] = 100.0
+    assert watch.observe(fresh(doc)).kind is ReadKind.OK

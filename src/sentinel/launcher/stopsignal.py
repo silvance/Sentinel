@@ -44,6 +44,9 @@ def event_name(data_dir: Path) -> str:
     return "Local\\SentinelRecorderStop-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
 
 
+ERROR_ACCESS_DENIED = 5
+
+
 def _kernel32():  # noqa: ANN202 - ctypes library object
     import ctypes
     from ctypes import wintypes
@@ -138,12 +141,16 @@ def recorder_alive(data_dir: Path) -> bool:
     """Non-intrusive "is a recorder running for ``data_dir``?" (never touches the instance lock).
 
     Windows: the recorder's stop event exists (it exists only while a recorder process holds
-    it). POSIX: the PID in ``recorder.lock`` is alive and is a recorder (see posix_recorder_pid)."""
+    it). An event this account may not open exists too (review 2026-12-10: access denied counted as "not
+    running", so a restart started a second recorder, which exited on the lock, and said it had restarted).
+    POSIX: the PID in ``recorder.lock`` is alive and is a recorder (see posix_recorder_pid)."""
     if sys.platform == "win32":
+        import ctypes
+
         k32 = _kernel32()
         handle = k32.OpenEventW(SYNCHRONIZE, False, event_name(data_dir))
         if not handle:
-            return False
+            return ctypes.get_last_error() == ERROR_ACCESS_DENIED
         k32.CloseHandle(handle)
         return True
     return posix_recorder_pid(Path(data_dir)) is not None

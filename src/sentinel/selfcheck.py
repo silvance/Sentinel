@@ -37,6 +37,7 @@ class Check:
     ok: bool | None           # None: not applicable now (e.g. no files are due while paused)
     detail: str = ""
     warning: bool = False     # ok, but worth knowing (e.g. clock not synchronised)
+    preexisting: bool = False  # not judged: the same problem was there before the settings change (ok is None)
 
 
 @dataclass
@@ -52,7 +53,16 @@ class Report:
     def failures(self) -> list[Check]:
         return [c for c in self.checks if c.ok is False]
 
+    @property
+    def preexisting(self) -> list[Check]:
+        """Checks not judged because the problem was already there before the change. A report with any of these
+        is not proof that the settings work: it is never remembered as the last known good settings."""
+        return [c for c in self.checks if c.preexisting]
+
     def summary(self) -> str:
+        if self.ok and self.preexisting:
+            return "No new problem since the change. Already so before it: " + "; ".join(
+                f"{c.name}: {c.detail}" for c in self.preexisting)
         if self.ok:
             return "Everything works." + (" Notes: " + "; ".join(f"{c.name}: {c.detail}" for c in self.checks
                                                                   if c.warning) if any(c.warning for c in self.checks)
@@ -63,16 +73,30 @@ class Report:
         return {"ok": self.ok, "checked_utc": self.checked_utc, "checks": [asdict(c) for c in self.checks]}
 
 
+@dataclass(frozen=True)
+class Before:
+    """What was already wrong before a settings change (see :func:`before_change`). The check after the change
+    does not blame the change for it."""
+    alerts: frozenset[str] = frozenset()     # critical alert codes open before, and every archive-drive alert
+    state: tuple[str, str] | None = None     # (overall state, its alert code) when the recorder was not healthy
+    camera_down: bool = False                # recording, but the camera link was not "connected"
+
+
 def run_checks(cfg_path: Path, read_status: Callable[[], tuple[dict[str, Any] | None, str | None]],
                now: float | None = None, require_saved_file: bool = True,
-               ignore_alerts: frozenset[str] = frozenset()) -> Report:
+               ignore_alerts: frozenset[str] = frozenset(), before: Before | None = None) -> Report:
     """``read_status`` returns (status document, problem) like ``sentinel.status.read_status``.
     ``require_saved_file``: also require a recording file saved recently (off right after a
     restart, when the first file of the new run is not due yet). ``ignore_alerts``: critical alert
-    codes that do not fail the check (the check after a settings change: alerts the change did not cause)."""
+    codes that do not fail the check (the check after a settings change: alerts the change did not cause).
+    ``before``: the check after a settings change: a problem that was already there before it, unchanged, is
+    not judged (hardening 2026-12-11). The settings file loading and the recorder answering are always judged:
+    the change restarts the recorder, so these are always its doing."""
     from .config import ConfigError, load_config
 
     now = time.time() if now is None else now
+    if before is not None:
+        ignore_alerts = ignore_alerts | before.alerts
     rep = Report(checked_utc=iso_utc(now))
     try:
         cfg = load_config(cfg_path)
@@ -91,14 +115,24 @@ def run_checks(cfg_path: Path, read_status: Callable[[], tuple[dict[str, Any] | 
     rep.checks.append(Check("Recorder running", True, "answering"))
     overall = str(doc.get("overall"))
     top = (doc.get("alert") or {}).get("message") or overall
-    rep.checks.append(Check("Recorder state", overall in HEALTHY, overall.replace("_", " ").lower()
-                            if overall in HEALTHY else top))
+    if overall not in HEALTHY and before is not None and before.state is not None \
+            and before.state == _state_of(doc):
+        # Review 2026-12-10: the camera offline (R-003) or storage full (S-002) before the save made this check
+        # fail for 3 minutes, then the old settings were put back and the recorder restarted once more.
+        rep.checks.append(Check("Recorder state", None, f"{top} (already so before the change)", preexisting=True))
+    else:
+        rep.checks.append(Check("Recorder state", overall in HEALTHY, overall.replace("_", " ").lower()
+                                if overall in HEALTHY else top))
     recording = overall in RECORDING_STATES
     if cfg.camera.pending:
         rep.checks.append(Check("Camera", None, "not added yet"))
     elif recording:
         link = str(doc.get("camera_link") or "")
-        rep.checks.append(Check("Camera sends video", link == "connected", link.replace("_", " ") or "unknown"))
+        if link != "connected" and before is not None and before.camera_down:
+            rep.checks.append(Check("Camera sends video", None, (link.replace("_", " ") or "unknown")
+                                    + " (already so before the change)", preexisting=True))
+        else:
+            rep.checks.append(Check("Camera sends video", link == "connected", link.replace("_", " ") or "unknown"))
     else:
         rep.checks.append(Check("Camera sends video", None, "not recording now (planned)" if overall in HEALTHY
                                 else "not recording"))
@@ -129,6 +163,28 @@ def run_checks(cfg_path: Path, read_status: Callable[[], tuple[dict[str, Any] | 
     if warns:
         rep.checks.append(Check("Warnings", True, ", ".join(str(a.get("code")) for a in warns), warning=True))
     return rep
+
+
+def _state_of(doc: dict[str, Any]) -> tuple[str, str]:
+    return str(doc.get("overall")), str((doc.get("alert") or {}).get("code") or "")
+
+
+def before_change(read_status: Callable[[], tuple[dict[str, Any] | None, str | None]]) -> Before:
+    """Read just before a settings change takes effect: what the check after it must not blame on it
+    (hardening 2026-12-11). Only a problem the recorder measured while it answered counts; a recorder that did not
+    answer before is no excuse for one that does not answer after."""
+    try:
+        doc, problem = read_status()
+    except Exception:  # noqa: BLE001 - no status: nothing known before
+        doc, problem = None, "unreadable"
+    alerts = unrelated_alerts(lambda: (doc, problem))
+    if doc is None or problem is not None:
+        return Before(alerts=alerts)
+    overall = str(doc.get("overall"))
+    # STARTING passes by itself; STOPPED cannot outlive the restart that follows every save.
+    state = _state_of(doc) if overall not in HEALTHY and overall not in ("STARTING", "STOPPED") else None
+    down = overall in RECORDING_STATES and str(doc.get("camera_link") or "") != "connected"
+    return Before(alerts=alerts, state=state, camera_down=down)
 
 
 def unrelated_alerts(read_status: Callable[[], tuple[dict[str, Any] | None, str | None]]) -> frozenset[str]:

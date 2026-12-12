@@ -137,6 +137,10 @@ class NotesPage(Page):
         w = self.inputs[key]
         return (w.toPlainText() if isinstance(w, QPlainTextEdit) else w.text()).strip()
 
+    def has_unsaved(self) -> bool:
+        """Something typed for a new note and not saved yet."""
+        return any(self._text(k) for k in self.inputs)
+
     def _changed(self) -> None:
         # Who and what are the least a note needs; the rest helps, and an empty answer is saved as empty.
         self.save_btn.setEnabled(bool(self._text("who")) and bool(self._text("what")))

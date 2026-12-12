@@ -14,7 +14,9 @@ Credentials are never printed or logged; FFprobe's error text is shown with them
 from __future__ import annotations
 
 import argparse
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -154,6 +156,21 @@ def write_credentials(path: Path, username: str, password: str, service_installe
             raise SetCameraError(str(exc)) from None
 
 
+def _put_back_secret(path: Path, data: bytes | None) -> str:
+    """Undo the account file write after the configuration could not be written; what to tell the person."""
+    try:
+        if data is None:
+            path.unlink(missing_ok=True)
+        else:
+            from ..selfcheck import write_secret_like     # its own permissions, not the folder's
+
+            write_secret_like(path, data, path if path.exists() else None)
+    except OSError as exc:
+        return (f"The previous camera account could not be put back ({exc}). Run set-camera again before the "
+                "recorder restarts.")
+    return "The camera account was not changed either."
+
+
 # ---------------------------------------------------------------------- command
 def set_camera(cfg_path: Path, ask: Callable[[str], str] = input, ask_secret: Callable[[str], str] | None = None,
                out: Callable[[str], None] = print, test: bool = True, restart: bool = True,
@@ -216,24 +233,31 @@ def set_camera(cfg_path: Path, ask: Callable[[str], str] = input, ask_secret: Ca
     # Hardening 2026-12-11 (review 2026-12-10): the configuration first, then the camera sign-in. The sign-in used to
     # be replaced first, so a configuration that could not be written left the new sign-in with the old address
     # while saying "not changed". A sign-in that cannot be written now puts the old configuration back; the old
-    # sign-in file is only ever replaced whole (it is written under another name and renamed).
+    # sign-in file is only ever replaced whole (it is written under another name and renamed). The configuration is
+    # backed up by a copy, so it is never missing, even for a moment.
+    old_secret: bytes | None = None          # the sign-in is written last: nothing of it to put back on a config error
+    secret_written = False
     backup = cfg_path.with_name(f"{cfg_path.name}.{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(clock()))}.bak")
     try:
         tmp = cfg_path.with_name(cfg_path.name + ".partial")
         tmp.write_text(new_text, encoding="utf-8")
-        cfg_path.replace(backup)
-        tmp.replace(cfg_path)
+        shutil.copy2(cfg_path, backup)
+        os.replace(tmp, cfg_path)
         if cred_path is not None:
             try:
                 write_credentials(cred_path, user, pw, service_installed)
-            except SetCameraError:
-                backup.replace(cfg_path)
+            except (SetCameraError, OSError):
+                os.replace(backup, cfg_path)
                 raise
     except SetCameraError as exc:
         out(f"{exc}\nThe configuration was not changed.")
         return EXIT_CONFIG
     except OSError as exc:
         out(f"Could not write the configuration: {exc}")
+        if secret_written and cred_path is not None:
+            out(_put_back_secret(cred_path, old_secret))
+        elif cred_path is not None:
+            out("The camera account was not changed.")
         if sys.platform == "win32":
             out("Changing the configuration of an installed service needs 'Run as administrator'.")
         return EXIT_CONFIG
@@ -251,6 +275,10 @@ def set_camera(cfg_path: Path, ask: Callable[[str], str] = input, ask_secret: Ca
             out("The recorder did not stop. Restart this computer, or run 'Sentinel stop' and start Sentinel.")
             return EXIT_RUNTIME
     result = control.start()
+    if getattr(result, "already_running", False):
+        out("A recorder that could not be stopped from here is still running with the previous camera settings. "
+            "Restart this computer so it uses the camera.")
+        return EXIT_RUNTIME
     if not getattr(result, "ok", False):
         out(f"The recorder could not be started ({getattr(result, 'code', '?')}). "
             "Start Sentinel, and run 'Sentinel check-config' if it still does not record.")

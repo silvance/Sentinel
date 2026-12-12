@@ -222,3 +222,26 @@ def test_cli_offers_both_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert cfg is not None
     assert cli.main(["set-camera", "--config", str(cfg_file), "--no-test"]) == 0
     assert seen == [(cfg_file, {"test": False, "restart": True})]
+
+
+def test_set_camera_puts_the_old_account_back_when_the_configuration_cannot_be_written(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review 2026-12-10 (window finding 9): the new account file was written first; when the configuration then could
+    not be written it said "not changed", but the next start used the new account with the old address."""
+    path = _pending_config(tmp_path)
+    ok = lambda *_a: (True, "The camera answered.")  # noqa: E731
+    assert setcamera.set_camera(path, ask=_answers("192.0.2.44", "s", "", "viewer", ""), ask_secret=lambda _p: "one",
+                                out=lambda _s: None, tester=ok, restart=False) == 0
+    secret = Path(load_config(path).camera.credentials_file)
+    before_secret, before_cfg = secret.read_bytes(), path.read_bytes()
+
+    def refuse(*_a: Any, **_k: Any) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(setcamera.shutil, "copy2", refuse)
+    out: list[str] = []
+    rc = setcamera.set_camera(path, ask=_answers("192.0.2.45", "s", "", "other", ""), ask_secret=lambda _p: "two",
+                              out=out.append, tester=ok, restart=False)
+    assert rc != 0 and path.read_bytes() == before_cfg
+    assert secret.read_bytes() == before_secret, out
+    assert any("account was not changed" in o for o in out)

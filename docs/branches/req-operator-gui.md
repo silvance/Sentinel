@@ -549,3 +549,64 @@ set, Save note pressed, "Saved. The note is in the list below.", the note listed
 **Not tried:** emptying a real archive drive (the unit tests use a folder; a marked volume on that PC would
 have been taken by the Sentinel installed there); the laptop; NEW LOG typed at a keyboard; the Windows
 service; Safely remove against a real drive and Windows' own removal.
+
+## 15. Hardening 2026-12-11: findings of the 2026-12-10 review of the window
+
+**Administrator mode ends (finding 1).** Before, "Unlock settings" opened an administrator window that stayed so
+until someone closed it; "Lock this computer" only minimised it. The next person at the laptop had every
+administrator control, administrator file dialogs and an administrator Notepad, and their notes were recorded
+under the administrator's account name. Now:
+* The read-only window that asked for the administrator window does not close. It hides and waits for it
+  (`ShellExecuteExW` gives it the process; `launch --from-window` tells the new window that it is waited for).
+* Administrator mode ends after 15 minutes without a key, click, wheel or real mouse move in the window
+  (`ADMIN_IDLE_S`; a fixed time, not a setting). One minute before, the status bar says so; any use starts the
+  time again.
+* It ends when Windows is locked or the user is switched (`WTSRegisterSessionNotification`), with **Lock
+  settings** (a button under the section list and in the File menu, administrator mode only), and with
+  **Lock this computer**.
+* Ending it: work under way (a restart, the 3-minute check after a save, a command) finishes first, and
+  meanwhile the window takes no input. Then the window closes open dialogs (Qt's and Windows' own) and Notepad
+  if it started it, and exits with code 75. The waiting read-only window comes back. When the administrator
+  closes the window instead, the read-only window closes too, as before.
+* An account that is administrator without UAC has no read-only window to go back to: its window turns
+  read-only in place. A window started with "Run as administrator" and no read-only window waiting just closes.
+* Changes not saved yet (a settings tab whose fields differ from what was loaded, a typed camera password, a
+  note being written): **Lock settings** and **Lock this computer** ask once. When administrator mode ends by
+  itself they are discarded, and the next administrator window says which pages they were on (a line in the
+  person's own preferences file, never the typed values). Operators see nothing new.
+
+**The check after a save (finding 2).** The check could not pass while the camera was offline (R-003) or storage
+was full (S-002), so 3 minutes later the old settings were put back and the recorder restarted once more,
+although the change had not caused the problem. Now the state just before the change is kept
+(`selfcheck.before_change`). The same unhealthy state with the same alert, or a camera link that was already
+down, is not judged; the settings stay, and the status bar says the check found no new problem. Such a result is
+never saved as the last known good settings: it does not show that the settings work. The settings file loading
+and the recorder answering are always judged. The restored settings are now checked first and told about after,
+in a box that does not wait for a click (before, a modal box held the check up until someone pressed OK).
+
+**Other findings.**
+* A status document with a part of the wrong type (a list where an object belongs) is unreadable: X-001, never
+  shown (finding 3; before, every refresh failed and the last green headline stayed). The heartbeat watch that
+  the code described but did not use now runs on every refresh; a recorder that stopped for good is not affected.
+* Restart without the service (finding 4): a stop event this account may not open now counts as a running
+  recorder, and a new recorder that finds one running (it exits on the lock) is reported as "not restarted",
+  not "restarted with the saved settings". The check after the save then stops: the saved settings are not in use
+  yet, so they are not checked and not saved as known good. `set-camera` says the same in that case.
+* The picture-and-sound clip and the last-minute copy belong to one visit of the Camera page (finding 5). One
+  that finishes after the page was left is deleted, not opened. A clip a player still holds is deleted again
+  every 10 seconds; closing the window deletes them too.
+* While the recorder does not answer, or is stopped, the Drives page does not show its last archive report
+  (drive lines, "ready to be taken out", Swap, Safely remove) and says not to take out a drive until it shows
+  what to do again. Status › Details shows "unknown (status not updating)" for the clock, schedule, motion,
+  quiet period and recording start, and the storage figures as "when last reported", uncoloured (finding 6).
+* "Still running: …" names each background task (finding 7): saving a diagnostic report was called "starting
+  the recorder", and closing the window was refused for it.
+* `set-camera` puts the previous camera account file back when the configuration cannot be written, and keeps
+  the old configuration as a copy rather than moving it away first (finding 9).
+
+**Not changed.** The recording-log reads on the window's main thread (finding 8); `set-camera` still writes
+`rtsp://` only; the user guide's "Not recording → Start recording" step (the guide is not part of this work).
+
+**Not tried.** A real UAC prompt and hand-over, a real Windows lock or user switch, and a Windows 11 Notepad that
+hands the file to another process (closing it is best effort). The tests run offscreen with a moved clock and a
+session-change message fed to the filter.

@@ -96,6 +96,10 @@ def _resolve(explicit: str | None) -> Path | None:
 # ---------------------------------------------------------------------- commands
 def cmd_launch(args: argparse.Namespace) -> int:
     set_console_title("Sentinel")
+    if getattr(args, "from_window", False):
+        from ..gui.app import elevation
+
+        elevation.returns_to_window = True
     layout = default_layout()
     cfg_path = _resolve(args.config)
     if cfg_path is None or not cfg_path.exists():
@@ -409,6 +413,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("launch", "set up if needed, start the recorder, show status (default)")
     p.add_argument("--once", action="store_true", help="show status once and exit (exit code 0 = healthy)")
     p.add_argument("--no-start", action="store_true", help="only show status; never start the recorder")
+    # Set by Unlock settings: a read-only window waits for this one and comes back when it is locked.
+    p.add_argument("--from-window", action="store_true", help=argparse.SUPPRESS)
     p = add("setup", "first-run setup (technician)")
     p.add_argument("--force", action="store_true", help="replace an existing configuration (kept as .bak)")
     p.add_argument("--simulated-camera", metavar="URL", help=argparse.SUPPRESS)  # developer use only
