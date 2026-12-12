@@ -239,6 +239,25 @@ versions.</p>
 
 <h2 style="page-break-before: always">8. What changed</h2>
 <p>Changes that matter to the people who use the recorder, newest first.</p>
+<h3>0.3.34</h3>
+<ul>
+<li>Nothing changes in how the recorder is used day to day.</li>
+<li><b>With sound on, the camera's own sound is now kept unchanged</b>, in a sound file (<code>aud_….mka</code>)
+    beside each video file. It is sealed and checked like the video, archived and exported with it, and plays in
+    VLC. The sound inside the videos is still there as a listening copy. It uses about 115 MB more per hour
+    (about 3 GB a day) for 16 kHz sound. The person who looks after the system can switch it off in
+    Settings &gt; Camera if sound does not matter or space is short. <b>Do not go back to 0.3.33 or older</b>
+    after recording with it: the older version would report the recording log as altered.</li>
+<li>For the person who looks after the system: Settings &gt; Storage shows how long the archive drive in use
+    lasts at the present rate, for example "full in about 30 days, around Sunday 14 February".</li>
+<li>After a camera freezes or drops out, recording resumes sooner, on the connection already made. A camera
+    that accepts the connection but sends nothing is reported about 10 seconds later than before.</li>
+<li>For the office: the recording log and the review drive now say what sound the camera sent, whether the
+    recorder converted it, and where the camera's own sound is. Pictures that could only be shown approximately
+    after a break in the camera's data are named, with their times, in the log and on the review drive.</li>
+<li>For the office: <code>tools\sentinel_verify.py</code> now checks every rule of the recording log's
+    written format (docs/12), as Sentinel does.</li>
+</ul>
 <h3>0.3.33</h3>
 <ul>
 <li>Nothing changes in how the recorder is used day to day. A review drive now also holds a
