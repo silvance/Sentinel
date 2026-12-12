@@ -103,6 +103,10 @@ system puts there on purpose, outside the lists:
 
 Some of these get a note in the report; none counts as a problem. Their contents are not checked.
 
+A review export that did not finish has no lists yet; its files are written last. Its videos and originals
+are therefore reported as not listed, and the result is ALTERED: nothing on the drive vouches for them.
+Sentinel finishes such an export when the drive is next connected to the recording computer.
+
 The SHA-256 of each list is printed. No list on the drive covers the lists themselves. Compare them with the
 values in Sentinel's log:
 
