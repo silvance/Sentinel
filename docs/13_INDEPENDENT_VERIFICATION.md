@@ -125,12 +125,19 @@ values in Sentinel's log:
 * Only the hash column is compared. The time stamps in the list depend on the container: a `.ts` original
   and its MP4 differ there, and their pictures do not.
 
-### `ledger` (chain format 1)
+### `ledger` (chain formats 1 and 2)
+
+Version 2 of the tool (branch `feature/native-audio`, 2026-12-11) reads chain format 2 (docs/12 section 3.1):
+the table `audio_files` (the camera's own sound files) is covered, its kinds are `audio_sealed` and
+`audio_updated`, and its only allowed change is `local_deleted_utc` set once. It was implemented from docs/12, not
+copied from Sentinel. Version 1 of the tool, like Sentinel 0.3.32, reports a log with format-2 entries ALTERED
+at the first one (measured: "not in the canonical record format", exit status 1), never CONSISTENT.
 
 1. Structure:
    * entries are numbered 0, 1, 2… with none missing;
    * each record is the canonical JSON (RFC 8785) of the seven members `v, seq, utc, kind, table, key, data`,
-     with the right types, written exactly as stored;
+     with the right types, written exactly as stored; `v` is 1 or 2, and it is 2 exactly for an entry whose
+     table is `audio_files` (otherwise the entry is a problem);
    * `seq` in the record equals the entry number;
    * the look-up columns (`kind`, `ref_table`, `ref_key`) equal the record.
 2. Links and hashes: `prev_hash` is the previous entry's hash (64 zeros for entry 0), and
@@ -214,7 +221,10 @@ the same with codes. Drive codes: `file_missing`, `file_altered`, `file_unlisted
     * the chain rebuilt: both are ALTERED against the head on the drive; both are CONSISTENT without one, which
       is the documented limit; and both are NOT CONFIRMED if it was rebuilt from a new entry 0;
     * a forged entry appended that breaks the recorder's rules;
-    * protection gaps, and a change made across one.
+    * protection gaps, and a change made across one;
+    * chain format 2 (`tests/unit/test_native_audio.py`): a log with native sound files as it is, with a sound
+      file's record changed in the database, and with an entry for a sound file marked format 1; an archive
+      drive with sound files on it.
 * Canonical JSON is compared with Sentinel's on fixed values and on 5 000 random doubles.
 * The per-picture lists and content SHA-256 are compared with Sentinel's own, for originals and for MP4s made
   from them.

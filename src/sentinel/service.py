@@ -758,6 +758,9 @@ class RecorderService:
                     stored = dict(lv.audio_stored) if lv.audio_stored is not None else None
                     live_d["audio"] = {"wanted": cfg.camera.audio_format, "action": lv.audio_action,
                                        "stored": stored, "suspended": lv.audio_suspended,
+                                       # native sound (2026-12-11): the camera's own sound is also kept unchanged
+                                       # in this run (status file only; the screen does not change)
+                                       "native": lv.audio_native,
                                        "text": audio_status_text(lv.audio_action, stored, lv.audio_suspended)}
                     audio_suspended = lv.audio_suspended
                     audio_missing = (lv.audio_action != "off" and lv.ffmpeg_running and stored is not None
