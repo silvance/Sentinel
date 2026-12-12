@@ -84,7 +84,8 @@ There are two chain formats. Each entry says which one it is written in: its `v`
 * **Format 1** is everything in this document that is not marked as format 2.
 * **Format 2** is format 1 plus one covered table, `audio_files` (the camera's own sound, kept unchanged in a
   file beside the video file; Sentinel's branch `feature/native-audio`), with its two kinds `audio_sealed` and
-  `audio_updated` and its one allowed change (section 7). Nothing else differs.
+  `audio_updated` and its one allowed change (section 7). Nothing else differs. The codec does not change the
+  format: an L16 file (`codec` `pcm_s16be`, 2026-12-12) is recorded exactly like a G.711 one.
 
 <!-- spec:format-2-tables -->
 | Format-2 table |

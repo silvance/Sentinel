@@ -117,7 +117,7 @@ WHAT THE OTHER FOLDERS ARE
   Originals   The recordings exactly as the recorder saved them (.ts files). These are the
               original evidence files. The MP4 videos were made from them without changing
               the pictures, only the file format.
-              Where sound was recorded, the camera's own sound is there too, unchanged, in
+              Where it was kept, the camera's own sound is there too, unchanged, in
               .mka files (aud_000000.mka and so on; VLC plays them). The sound in the MP4
               videos is a copy the recorder converted to AAC for listening with the picture.
   Quarantine  Recording files that were found to be damaged. Kept unchanged for examination.
@@ -289,11 +289,14 @@ class ManifestBuilder:
                           "made_by": {None: None, "copy": "copied unchanged (-c:a copy)",
                                       "aac": "converted to AAC (-c:a aac)"}[how],
                           # native sound (2026-12-11): the camera's own sound, exported unchanged beside the originals
-                          "native_sound_files": [f for sid in srcs for f in self._sound_of(sid)],
+                          "native_sound_files": (native := [f for sid in srcs for f in self._sound_of(sid)]),
                           "derived": how is not None,
+                          # native_audio off (2026-12-12): the list is empty and the note says so
                           "note": ("The sound in this video is the copy the recorder stored in the originals (AAC, "
-                                   "converted from what the camera sent); it is not the camera's own sound. That "
-                                   "is in native_sound_files, where it was kept.") if how is not None else None},
+                                   "converted from what the camera sent); it is not the camera's own sound. " +
+                                   ("That is in native_sound_files, where it was kept." if native else
+                                    "The camera's own sound was not kept for these recordings."))
+                          if how is not None else None},
                 "path": i["dest_rel_path"], "sha256": i["sha256"], "size_bytes": i["size_bytes"],
                 "content_sha256": i["content_sha256"], "frame_count": i["frame_count"],
                 "start_utc": d.get("start_utc"), "end_utc": d.get("end_utc"),

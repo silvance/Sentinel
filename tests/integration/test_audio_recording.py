@@ -160,3 +160,35 @@ def test_review_drive_videos_have_the_sound(tmp_path: Path) -> None:
     assert {o["exported_path"] for o in man["originals"] if o["native_sound_files"]}
     html = next(root.glob("Reports/*.html")).read_text("utf-8")
     assert "<b>Sound.</b>" in html and "with sound" in html
+
+
+def test_review_drive_with_native_sound_off_says_it_was_not_kept(tmp_path: Path) -> None:
+    """[camera] native_audio = false (2026-12-12): the 0.3.33 recording; the export has no .mka files and its
+    videos' sound note does not point at a native copy that does not exist."""
+    from sentinel.db import Ledger
+    from sentinel.export.engine import ReviewExporter
+    from sentinel.export.target import ExportTarget
+
+    with SimulatedCamera(fps=15, audio="mp2") as cam:
+        h = Harness(tmp_path, cam.url, camera={"include_audio": True, "native_audio": False}).start()
+        try:
+            h.wait_sealed(4, timeout=50)
+        finally:
+            h.stop()
+    assert "matroska" not in h.runs()[0]["command_redacted"] and not list(h.cfg.spool_path.rglob("*.mka"))
+    assert not h.q("SELECT 1 FROM audio_files") and len(h.events("audio_native_off")) == 1
+    led = Ledger(h.cfg.data_path / "sentinel.db")
+    try:
+        root = tmp_path / "drive"
+        root.mkdir()
+        res = ReviewExporter(h.cfg, ExportTarget(root, {"drive_uuid": "t-2", "label": "REVIEW"}), ledger=led,
+                             allow_same_volume=True, operator_id="op").run()
+        assert res.state == "COMPLETE", res
+    finally:
+        led.close()
+    man = json.loads(next(root.glob("Manifests/*/Export_Manifest.json")).read_text("utf-8"))
+    assert man["derivatives"] and not list(root.rglob("*.mka"))
+    for d in man["derivatives"]:
+        a = d["audio"]
+        assert a["included"] and a["native_sound_files"] == [] and "was not kept" in a["note"]
+        assert "native_sound_files, where it was kept" not in a["note"]

@@ -139,7 +139,9 @@ values in Sentinel's log:
 Version 2 of the tool (branch `feature/native-audio`, 2026-12-11) reads chain format 2 (docs/12 section 3.1):
 the table `audio_files` (the camera's own sound files) is covered, its kinds are `audio_sealed` and
 `audio_updated`, and its only allowed change is `local_deleted_utc` set once. It was implemented from docs/12, not
-copied from Sentinel. Version 1 of the tool, like Sentinel 0.3.32, reports a log with format-2 entries ALTERED
+copied from Sentinel. It checks a sound file's row and chain entry in the log, and on a drive or in an export the file
+against the lists like any other file; it does not read inside the Matroska file, so it needs nothing for a
+particular sound format (G.711, or L16 as the deployed camera sends it). Version 1 of the tool, like Sentinel 0.3.32, reports a log with format-2 entries ALTERED
 at the first one (measured: "not in the canonical record format", exit status 1), never CONSISTENT.
 
 1. Structure:

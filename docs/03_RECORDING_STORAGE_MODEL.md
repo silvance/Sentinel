@@ -52,6 +52,12 @@ MPEG-TS cannot carry G.711 (FFmpeg writes it as an unlabelled data stream) and M
 "Mostly (no cues)" for Matroska is answered by writing it live: one cluster per block, flushed at once
 (`cluster_time_limit=0`, `flush_packets=1`); a file cut off by a kill reads back byte for byte up to at most
 0.065 s before the kill (measured; docs/branches/audio-recording.md). The video stays MPEG-TS, unchanged.
+The deployed camera sends L16 (16-bit big-endian PCM, 16 kHz, mono, RTP `L16/16000/1`): it is kept as
+`A_PCM/INT/BIG`, each block the samples of one RTP packet exactly as received, with no resampling, conversion,
+filtering or change of level (2026-12-12; measured byte for byte against generated ground truth, 3 runs each of a
+clean run, an outage and a kill). Whatever the camera did to its sound before sending it (the SentinelCam filters
+it and reduces rumble) is outside Sentinel's scope. `[camera] native_audio = false` leaves the native files out
+(the 0.3.33 recording: the AAC copy only).
 
 ## 3. Segment lifecycle (states)
 
@@ -436,8 +442,9 @@ Gap rows: `camera_id`, `start_utc`, `end_utc` (NULL while open), `reason`, `prev
 Native sound files (branch `feature/native-audio`): table `audio_files`, one row per `aud_NNNNNN.mka`, inserted
 only once the file is sealed: `audio_id` (UUIDv4), `run_id`, `seq` (its own numbering), `rel_path`, `segment_id`
 (the video file it is kept, archived, removed and exported with), `state` (FINALIZED / INTERRUPTED / CORRUPT),
-`codec`, `sample_rate`, `channels`, `stream_start_s`, `stream_end_s`, `start_utc`, `end_utc`, `duration_s`,
-`block_count`, `payload_bytes`, `payload_sha256` (the sound bytes alone), `size_bytes`, `sha256`, `warnings`,
+`codec` (e.g. `pcm_s16be` for L16, `pcm_mulaw`), `sample_rate`, `channels`, `stream_start_s`, `stream_end_s`,
+`start_utc`, `end_utc`, `duration_s`, `block_count`, `payload_bytes`, `payload_sha256` (the sound bytes alone; for
+L16 the raw big-endian samples), `size_bytes`, `sha256`, `warnings`,
 `validation_detail`, `sealed_utc`, `local_deleted_utc`. Chained in chain format 2 (docs/12).
 
 Durability: WAL journal, `synchronous=FULL`, every state change in a transaction.
