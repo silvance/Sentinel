@@ -39,8 +39,11 @@ Settings › Camera › **Record the camera's sound with the video** (`[camera] 
   The converted sound in the video files is a lossy copy made by the recorder. From 0.3.34, with
   `[camera] native_audio` on (the default with sound), the camera's own sound is kept as well: see "The camera's
   own sound kept unchanged" at the end. With it off, there is no copy of the camera's own sound.
-* Advanced › **Sound format** › *Keep the camera's own format* (`audio_format = "copy"`) for a camera that sends
-  AAC. With any other format the check below reports that the recordings have no sound.
+* Settings › Camera › **Sound** group (0.3.35; before that the setting was under the camera's Advanced rows as
+  "Sound format"): Advanced › **Sound in the video files** › *The camera's own AAC, copied* (`audio_format =
+  "copy"`) for a camera that sends AAC. The group holds, in order: record sound; keep the camera's own sound
+  (`native_audio`, administrators only, with a note saying why it is greyed out when sound is off); the sound in
+  the video files. With any other format the check below reports that the recordings have no sound.
   The default is not written into the settings file, so 0.3.19 and earlier (which refuse a key they do not
   know) can still read it; `audio_format = "copy"` would have to be removed before going back to them.
 

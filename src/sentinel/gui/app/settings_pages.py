@@ -205,34 +205,44 @@ class CameraPage(SettingsPage):
         self.path = self.editor(QLineEdit())
         self.path.setPlaceholderText("from the camera documentation, e.g. Streaming/Channels/101")
         f.addRow("Stream path", self.path)
-        # Requirement change 2026-11-18: sound may be recorded. Off unless switched on here; whether it MAY be
-        # recorded is the deployment's decision (docs/00 R5), which is why saving asks once.
-        self.audio = self.editor(QCheckBox("Record the camera's sound with the video"))
-        f.addRow(self.audio)
-        self.audio_note = Note("Only where recording sound is authorised. The video is stored exactly as the camera "
-                               "sends it; the sound is stored as AAC. Test connection says whether the camera sends "
-                               "sound, and Status says whether it is being recorded.")
-        f.addRow("", self.audio_note)
-        # Native sound (2026-12-12): administrators only; an operator's window does not show it.
-        self.native = self.editor(QCheckBox(native_sound_label(None)))
-        self.native.setVisible(ctx.admin)
-        f.addRow(self.native)
-        self.audio.toggled.connect(lambda on: self.native.setEnabled(self.ctx.admin and on
-                                                                     and not self.pending.isChecked()))
-        self.audio_format = self.editor(QComboBox())
-        self.audio_format.addItem("Convert to AAC (works with every camera)", "aac")
-        self.audio_format.addItem("Keep the camera's own format (only cameras that send AAC)", "copy")
         self.transport = self.editor(QComboBox())
         self.transport.addItem("TCP (recommended)", "tcp")
         self.transport.addItem("UDP", "udp")
         self.secure = self.editor(QCheckBox("Encrypted stream (rtsps://; only if the camera supports it)"))
         # GUI review 2026-11-17: how the stream is carried is set once, if ever; opened by load() when it is not
         # the default, so a setting that matters is never out of sight.
-        self.advanced = AdvancedRows(f, "How the video is carried and the sound stored; the defaults suit most cameras.")
+        self.advanced = AdvancedRows(f, "How the video is carried; the defaults suit most cameras.")
         self.advanced.add("Transport", self.transport)
         self.advanced.add("", self.secure)
-        self.advanced.add("Sound format", self.audio_format)
         self.body.addWidget(capped(box))
+
+        # ---- Sound (0.3.35, owner 2026-12-12: the sound settings were in two places, and the note was out of date).
+        # All three sound settings in one group, in the order they depend on each other.
+        snd = QGroupBox("Sound")
+        fs = form(snd)
+        # Requirement change 2026-11-18: sound may be recorded. Off unless switched on here; whether it MAY be
+        # recorded is the deployment's decision (docs/00 R5), which is why saving asks once.
+        self.audio = self.editor(QCheckBox("Record the camera's sound with the video"))
+        fs.addRow(self.audio)
+        self.audio_note = Note("Only where recording sound is authorised. The video is always stored exactly as the "
+                               "camera sends it. Test connection says whether the camera sends sound, and Status "
+                               "says whether it is being recorded.")
+        fs.addRow("", self.audio_note)
+        # Native sound (0.3.34): administrators only; an operator's window does not show it.
+        self.native = self.editor(QCheckBox(native_sound_label(None)))
+        self.native.setVisible(ctx.admin)
+        fs.addRow(self.native)
+        self.native_note = Note()
+        self.native_note.setVisible(ctx.admin)
+        fs.addRow("", self.native_note)
+        self.audio.toggled.connect(lambda _on: self._sound_controls())
+        self.native.toggled.connect(lambda _on: self._sound_controls())
+        self.audio_format = self.editor(QComboBox())
+        self.audio_format.addItem("AAC listening copy, made by the recorder (works with every camera)", "aac")
+        self.audio_format.addItem("The camera's own AAC, copied (only for cameras that send AAC)", "copy")
+        self.sound_advanced = AdvancedRows(fs, "The sound inside the video files; the default suits every camera.")
+        self.sound_advanced.add("Sound in the video files", self.audio_format)
+        self.body.addWidget(capped(snd))
 
         acc = QGroupBox("Camera account (use a view-only account)")
         f2 = form(acc)
@@ -458,7 +468,23 @@ class CameraPage(SettingsPage):
         for w in (self.host, self.port, self.path, self.transport, self.user, self.password, self.test_btn,
                   self.audio, self.audio_format, self.av_btn, self.lm_btn):
             w.setEnabled(self.ctx.admin and not on)
-        self.native.setEnabled(self.ctx.admin and not on and self.audio.isChecked())
+        self._sound_controls()
+
+    def _sound_controls(self) -> None:
+        """The native sound check box is usable only while sound is recorded; the note under it says why when it
+        is not, and what each choice keeps (0.3.35)."""
+        sound_on = self.audio.isChecked()
+        self.native.setEnabled(self.ctx.admin and sound_on and not self.pending.isChecked())
+        if not sound_on:
+            text = "Available once \u201cRecord the camera's sound with the video\u201d is ticked."
+        elif self.native.isChecked():
+            text = ("The camera's sound is also kept exactly as it arrives, in a sound file (.mka) beside each video "
+                    "file, sealed and checked like the video. The videos keep a listening copy as well. After "
+                    "recording with this on, do not go back to Sentinel 0.3.33 or older.")
+        else:
+            text = ("Only the listening copy inside the video files is kept; the camera's own sound is not. Use this "
+                    "only where sound does not matter or storage is short.")
+        self.native_note.setText(text)
 
     def load(self) -> None:
         cfg = self.cfg
@@ -476,10 +502,9 @@ class CameraPage(SettingsPage):
         read = self.ctx.read
         snd = (((read.doc or {}).get("recording") or {}).get("audio") or {}) if read is not None else {}
         self.native.setText(native_sound_label(snd.get("camera") if isinstance(snd, dict) else None))
-        self.native.setEnabled(self.ctx.admin and cfg.camera.include_audio and not cfg.camera.pending)
         self.audio_format.setCurrentIndex(max(0, self.audio_format.findData(cfg.camera.audio_format)))
-        self.advanced.set_open(self.advanced.is_open() or scheme == "rtsps" or cfg.camera.transport != "tcp"
-                               or cfg.camera.audio_format != "aac")
+        self.advanced.set_open(self.advanced.is_open() or scheme == "rtsps" or cfg.camera.transport != "tcp")
+        self.sound_advanced.set_open(self.sound_advanced.is_open() or cfg.camera.audio_format != "aac")
         self.name.setText(cfg.camera.name)
         self.cam_id.setText(cfg.camera.id)
         self.host.setText(host)

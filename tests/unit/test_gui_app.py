@@ -2377,7 +2377,7 @@ def test_camera_page_switches_sound_on_only_after_asking(app: QApplication, tmp_
     assert page.audio.isChecked()
     save()                                                                  # already on: not asked again
     assert len(asked) == 2
-    page.advanced.set_open(True)
+    page.sound_advanced.set_open(True)
     page.audio_format.setCurrentIndex(page.audio_format.findData("copy"))
     save()
     assert raw_camera()["audio_format"] == "copy" and load_config(w.ctx.cfg_path).camera.audio_format == "copy"
@@ -2399,12 +2399,18 @@ def test_native_sound_setting_is_for_administrators_only(app: QApplication, tmp_
     op = _window(app, tmp_path / "op", admin=False)
     op.navigate("camera")
     assert op.pages["camera"].native.isHidden() and not op.pages["camera"].native.isEnabled()
+    assert op.pages["camera"].native_note.isHidden()
     op.close()
     w = _window(app, tmp_path / "adm", admin=True)
     w.navigate("camera")
     page = w.pages["camera"]
     assert not page.native.isHidden() and page.native.isChecked() and not page.native.isEnabled()   # sound is off
     assert "uses about 115 MB per hour" in page.native.text()
+    # 0.3.35 (owner 2026-12-12): all sound settings in one "Sound" group, and a greyed box says why
+    group = page.native.parentWidget()
+    assert group.title() == "Sound" and page.audio.parentWidget() is group and page.audio_format.parentWidget() is group
+    assert page.native.parentWidget() is not page.transport.parentWidget()
+    assert "Available once" in page.native_note.text() and "stored as AAC" not in page.audio_note.text()
 
     def raw_camera() -> dict:
         return tomllib.loads(Path(w.ctx.cfg_path).read_text(encoding="utf-8"))["camera"]
@@ -2415,11 +2421,12 @@ def test_native_sound_setting_is_for_administrators_only(app: QApplication, tmp_
         _drain(app, 0.3)
 
     page.audio.setChecked(True)
-    assert page.native.isEnabled()
+    assert page.native.isEnabled() and "kept exactly as it arrives" in page.native_note.text()
     save()
     assert raw_camera()["include_audio"] is True and "native_audio" not in raw_camera()
     assert load_config(w.ctx.cfg_path).camera.native_audio is True
     page.native.setChecked(False)
+    assert "the camera's own sound is not" in page.native_note.text()
     save()
     assert raw_camera()["native_audio"] is False and load_config(w.ctx.cfg_path).camera.native_audio is False
     assert not page.native.isChecked()                       # shown as saved
