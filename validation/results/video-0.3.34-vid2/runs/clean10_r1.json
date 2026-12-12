@@ -1,0 +1,629 @@
+{
+ "run": "clean10_r1",
+ "case": "clean10",
+ "rep": 1,
+ "cpu_load_before": 12.0,
+ "cpu_load_during": 23.0,
+ "chain_ok_final": true,
+ "chain_verified_after_stop": true,
+ "content_hash_completed_after_stop": 1,
+ "send_write_duration_s": {
+  "n": 689,
+  "min": 2.2649765014648438e-05,
+  "max": 0.0005412101745605469,
+  "mean": 0.00011897121700735327,
+  "median": 7.319450378417969e-05,
+  "stdev": 9.987596695070656e-05,
+  "max_abs": 0.0005412101745605469
+ },
+ "verdicts": {
+  "VID01": "PASS",
+  "VID02": "PASS",
+  "VID03": "PASS",
+  "VID04": "PASS",
+  "VID05": "PASS",
+  "VID06": "PASS",
+  "TIME01": "PASS"
+ },
+ "failures": {
+  "VID01": [],
+  "VID02": [],
+  "VID03": [],
+  "VID04": [],
+  "VID05": [],
+  "VID06": [],
+  "TIME01": []
+ },
+ "accounting": {
+  "sent_to_recorder": 689,
+  "stored": 685,
+  "stored_unique": 685,
+  "stored_not_sent": [],
+  "per_run": [
+   {
+    "run_id": "20261212T132923Z-d6f26f8a",
+    "end_reason": "graceful_stop",
+    "client": 0,
+    "sent": 689,
+    "stored": 685,
+    "first": 30,
+    "last": 714,
+    "lost_before_first": [],
+    "lost_inside": [],
+    "lost_after_last": [
+     715,
+     716,
+     717,
+     718
+    ]
+   }
+  ],
+  "lost_at_startup": 0,
+  "lost_at_stop": 4,
+  "missing_between_first_and_last": 0,
+  "missing_not_sent_by_camera": [],
+  "missing_sent_not_stored": [],
+  "camera_not_sent_status": {}
+ },
+ "time": {
+  "n": 685,
+  "min": 0.069328,
+  "max": 0.094337,
+  "mean": 0.08319688613138686,
+  "median": 0.078896,
+  "stdev": 0.0085532855080755,
+  "max_abs": 0.094337,
+  "exceed_0.5": 0,
+  "per_file": [
+   {
+    "run_id": "d6f26f8a",
+    "seq": 0,
+    "n": 150,
+    "min": 0.0693,
+    "max": 0.076,
+    "mean": 0.0755,
+    "median": 0.0755,
+    "stdev": 0.0006,
+    "max_abs": 0.076,
+    "flagged": false,
+    "warnings": []
+   },
+   {
+    "run_id": "d6f26f8a",
+    "seq": 1,
+    "n": 150,
+    "min": 0.0901,
+    "max": 0.0914,
+    "mean": 0.091,
+    "median": 0.091,
+    "stdev": 0.0002,
+    "max_abs": 0.0914,
+    "flagged": false,
+    "warnings": []
+   },
+   {
+    "run_id": "d6f26f8a",
+    "seq": 2,
+    "n": 150,
+    "min": 0.0936,
+    "max": 0.0943,
+    "mean": 0.0941,
+    "median": 0.0941,
+    "stdev": 0.0002,
+    "max_abs": 0.0943,
+    "flagged": false,
+    "warnings": []
+   },
+   {
+    "run_id": "d6f26f8a",
+    "seq": 3,
+    "n": 150,
+    "min": 0.073,
+    "max": 0.0791,
+    "mean": 0.0787,
+    "median": 0.0788,
+    "stdev": 0.0005,
+    "max_abs": 0.0791,
+    "flagged": false,
+    "warnings": []
+   },
+   {
+    "run_id": "d6f26f8a",
+    "seq": 4,
+    "n": 85,
+    "min": 0.0709,
+    "max": 0.0721,
+    "mean": 0.0717,
+    "median": 0.0718,
+    "stdev": 0.0002,
+    "max_abs": 0.0721,
+    "flagged": false,
+    "warnings": []
+   }
+  ]
+ },
+ "overlaps": {
+  "worst": {
+   "segment_span": 0.0,
+   "assigned_picture": 0.0,
+   "send_time": 0.0
+  },
+  "segment_span": [],
+  "assigned_picture": [],
+  "send_time": []
+ },
+ "coverage_holes": [],
+ "files": [
+  {
+   "run_id": "20261212T132923Z-d6f26f8a",
+   "seq": 0,
+   "state": "FINALIZED",
+   "file": "seg_000000.ts",
+   "exists": true,
+   "start_utc": "2026-12-12T13:29:24.123604Z",
+   "end_utc": "2026-12-12T13:29:34.139042Z",
+   "warnings": [],
+   "clock_anomaly": 0,
+   "ledger_packet_count": 150,
+   "ledger_decoded_frame_count": 150,
+   "sha256_file_ledger": "c211f606747d95a7129bdf83065db4d00b6721e5628485da8c62db70ce9ee74d",
+   "sha256_file_python": "c211f606747d95a7129bdf83065db4d00b6721e5628485da8c62db70ce9ee74d",
+   "sha256_file_match": true,
+   "pes": 150,
+   "decoded": 150,
+   "sidecar_lines": 150,
+   "ts_cc_errors": 0,
+   "time_error": {
+    "n": 150,
+    "min": 0.06932830810546875,
+    "max": 0.07597088813781738,
+    "mean": 0.07547818342844645,
+    "median": 0.07553911209106445,
+    "stdev": 0.00056724151611268,
+    "max_abs": 0.07597088813781738
+   },
+   "time_flagged": false,
+   "first_index": 30,
+   "last_index": 179
+  },
+  {
+   "run_id": "20261212T132923Z-d6f26f8a",
+   "seq": 1,
+   "state": "FINALIZED",
+   "file": "seg_000001.ts",
+   "exists": true,
+   "start_utc": "2026-12-12T13:29:34.139042Z",
+   "end_utc": "2026-12-12T13:29:44.141940Z",
+   "warnings": [],
+   "clock_anomaly": 0,
+   "ledger_packet_count": 150,
+   "ledger_decoded_frame_count": 150,
+   "sha256_file_ledger": "8cf4a5e190c412a31c661be81be50f89e4aa0dcf4876ad1dfacbf1e1a12a3d2b",
+   "sha256_file_python": "8cf4a5e190c412a31c661be81be50f89e4aa0dcf4876ad1dfacbf1e1a12a3d2b",
+   "sha256_file_match": true,
+   "pes": 150,
+   "decoded": 150,
+   "sidecar_lines": 150,
+   "ts_cc_errors": 0,
+   "time_error": {
+    "n": 150,
+    "min": 0.09010887145996094,
+    "max": 0.09144330024719238,
+    "mean": 0.09101898034413655,
+    "median": 0.09102487564086914,
+    "stdev": 0.00023050404879858784,
+    "max_abs": 0.09144330024719238
+   },
+   "time_flagged": false,
+   "first_index": 180,
+   "last_index": 329
+  },
+  {
+   "run_id": "20261212T132923Z-d6f26f8a",
+   "seq": 2,
+   "state": "FINALIZED",
+   "file": "seg_000002.ts",
+   "exists": true,
+   "start_utc": "2026-12-12T13:29:44.141940Z",
+   "end_utc": "2026-12-12T13:29:54.126772Z",
+   "warnings": [],
+   "clock_anomaly": 0,
+   "ledger_packet_count": 150,
+   "ledger_decoded_frame_count": 150,
+   "sha256_file_ledger": "c0276bf4287cd22239bc3c27dc56921756f52380785bfbc1f1644d32899c5d9f",
+   "sha256_file_python": "c0276bf4287cd22239bc3c27dc56921756f52380785bfbc1f1644d32899c5d9f",
+   "sha256_file_match": true,
+   "pes": 150,
+   "decoded": 150,
+   "sidecar_lines": 150,
+   "ts_cc_errors": 0,
+   "time_error": {
+    "n": 150,
+    "min": 0.09355902671813965,
+    "max": 0.09433746337890625,
+    "mean": 0.09406809647878012,
+    "median": 0.09407913684844971,
+    "stdev": 0.00015451848012429996,
+    "max_abs": 0.09433746337890625
+   },
+   "time_flagged": false,
+   "first_index": 330,
+   "last_index": 479
+  },
+  {
+   "run_id": "20261212T132923Z-d6f26f8a",
+   "seq": 3,
+   "state": "FINALIZED",
+   "file": "seg_000003.ts",
+   "exists": true,
+   "start_utc": "2026-12-12T13:29:54.126772Z",
+   "end_utc": "2026-12-12T13:30:04.119748Z",
+   "warnings": [],
+   "clock_anomaly": 0,
+   "ledger_packet_count": 150,
+   "ledger_decoded_frame_count": 150,
+   "sha256_file_ledger": "0c1d84a90b4436b9eeefcdb6cec05e8a8f2514574bfda60a4b796f64a27384d3",
+   "sha256_file_python": "0c1d84a90b4436b9eeefcdb6cec05e8a8f2514574bfda60a4b796f64a27384d3",
+   "sha256_file_match": true,
+   "pes": 150,
+   "decoded": 150,
+   "sidecar_lines": 150,
+   "ts_cc_errors": 0,
+   "time_error": {
+    "n": 150,
+    "min": 0.07302141189575195,
+    "max": 0.07912492752075195,
+    "mean": 0.07871183554331461,
+    "median": 0.07878172397613525,
+    "stdev": 0.0005273736639344979,
+    "max_abs": 0.07912492752075195
+   },
+   "time_flagged": false,
+   "first_index": 480,
+   "last_index": 629
+  },
+  {
+   "run_id": "20261212T132923Z-d6f26f8a",
+   "seq": 4,
+   "state": "FINALIZED",
+   "file": "seg_000004.ts",
+   "exists": true,
+   "start_utc": "2026-12-12T13:30:04.119748Z",
+   "end_utc": "2026-12-12T13:30:09.783102Z",
+   "warnings": [],
+   "clock_anomaly": 0,
+   "ledger_packet_count": 85,
+   "ledger_decoded_frame_count": 85,
+   "sha256_file_ledger": "34730c5bf89488e334567814c41438b65978e346fcfad72e1f7fadbd1aa63472",
+   "sha256_file_python": "34730c5bf89488e334567814c41438b65978e346fcfad72e1f7fadbd1aa63472",
+   "sha256_file_match": true,
+   "pes": 85,
+   "decoded": 85,
+   "sidecar_lines": 85,
+   "ts_cc_errors": 0,
+   "time_error": {
+    "n": 85,
+    "min": 0.07091045379638672,
+    "max": 0.07210326194763184,
+    "mean": 0.0717447421130012,
+    "median": 0.07178711891174316,
+    "stdev": 0.00024352560243156264,
+    "max_abs": 0.07210326194763184
+   },
+   "time_flagged": false,
+   "first_index": 630,
+   "last_index": 714
+  }
+ ],
+ "pts_offset_ref_minus_stored": {
+  "20261212T132923Z-d6f26f8a": [
+   180000
+  ]
+ },
+ "identity_sources": {
+  "barcode": 685,
+  "pts": 0,
+  "unknown": 0
+ },
+ "sidecar_equals_check_decoder": [
+  685,
+  685
+ ],
+ "ledger": {
+  "runs": [
+   {
+    "run_id": "20261212T132923Z-d6f26f8a",
+    "camera_id": "CAM01",
+    "directory": "CAM01/20261212T132923Z-d6f26f8a",
+    "launched_utc": "2026-12-12T13:29:23.448090Z",
+    "launch_mono": 115164.65422005,
+    "anchor_utc": "2026-12-12T13:29:24.123604Z",
+    "anchor_method": "progress_min",
+    "last_stream_time_s": 45.666667,
+    "timeline_break_stream_s": null,
+    "timeline_shift_s": null,
+    "display_timezone": "UTC",
+    "ended_utc": "2026-12-12T13:30:09.858720Z",
+    "end_reason": "graceful_stop",
+    "exit_code": 0,
+    "end_detail": null,
+    "clock_anomaly": 0,
+    "gap_recorded": 1,
+    "app_version": "0.3.33",
+    "ffmpeg_version": "ffmpeg version n9.0.2-48-gd4070a14ce-20261110 Copyright (c) 2000-2026 the FFmpeg developers",
+    "host": null,
+    "command_redacted": "\"<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe\" -hide_banner -nostats -loglevel warning -rw_timeout 4000000 -f mpegts -i tcp://127.0.0.1:54084 -map 0:v:0 -an -dn -sn -c copy -f segment -segment_format mpegts -segment_format_options flush_packets=1 -segment_time 10 -reset_timestamps 0 -segment_list <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\vid2\\after\\runs\\clean10_r1\\spool\\CAM01\\20261212T132923Z-d6f26f8a\\segments.csv -segment_list_type csv -progress pipe:1 -stats_period 1 <home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\vid2\\after\\runs\\clean10_r1\\spool\\CAM01\\20261212T132923Z-d6f26f8a\\seg_%06d.ts",
+    "time_method": "reception_tracking_v1",
+    "time_correction_s": -0.007169,
+    "camera_drift_ppm": null,
+    "host_clock_drift_ppm": null,
+    "drift_measured_over_s": 45.667,
+    "time_correction_limited_count": 0
+   }
+  ],
+  "gaps": [
+   {
+    "gap_id": 1,
+    "camera_id": "CAM01",
+    "kind": "between_runs",
+    "start_utc": "2026-12-12T13:30:09.783102Z",
+    "end_utc": null,
+    "duration_s": null,
+    "reason": "graceful_stop",
+    "prev_segment_id": "cf2545a3-8e6d-4724-b6d2-8c69e91e02f5",
+    "next_segment_id": null,
+    "ended_run_id": "20261212T132923Z-d6f26f8a",
+    "start_basis": "segment_end",
+    "attempts": 1,
+    "clock_anomaly": 0,
+    "detail": "{\"exit_code\": 0, \"last_message\": \"\"}",
+    "opened_utc": "2026-12-12T13:30:09.941398Z",
+    "closed_utc": null
+   }
+  ],
+  "segments": [
+   {
+    "run_id": "20261212T132923Z-d6f26f8a",
+    "seq": 0,
+    "state": "FINALIZED",
+    "stream_start_s": 0.0,
+    "stream_end_s": 10.0,
+    "start_utc": "2026-12-12T13:29:24.123604Z",
+    "end_utc": "2026-12-12T13:29:34.139042Z",
+    "duration_s": 10.0,
+    "observed_closed_utc": "2026-12-12T13:29:34.377218Z",
+    "packet_count": 150,
+    "decoded_frame_count": 150,
+    "warnings": "[]",
+    "clock_anomaly": 0,
+    "time_correction_start_s": 0.0,
+    "time_correction_end_s": 0.015438248155987822,
+    "content_hash_method": "sha256(per-frame-sha256-list);decoded=rawvideo;fps_mode=passthrough;pix_fmt=yuv420p;ffmpeg=n9.0.2-48-gd4070a14ce-20261110",
+    "sha256": "c211f606747d95a7129bdf83065db4d00b6721e5628485da8c62db70ce9ee74d",
+    "content_sha256": "ae16d202ed884ef209a14184bec7072d8e9f977ebc7bc09440760e81f6a720ca",
+    "framehash_sha256": "92632974a3ba00d3ef3e1061dcb8accf2de07afde6bd450a664209dac19dcd02"
+   },
+   {
+    "run_id": "20261212T132923Z-d6f26f8a",
+    "seq": 1,
+    "state": "FINALIZED",
+    "stream_start_s": 10.0,
+    "stream_end_s": 20.0,
+    "start_utc": "2026-12-12T13:29:34.139042Z",
+    "end_utc": "2026-12-12T13:29:44.141940Z",
+    "duration_s": 10.0,
+    "observed_closed_utc": "2026-12-12T13:29:44.216678Z",
+    "packet_count": 150,
+    "decoded_frame_count": 150,
+    "warnings": "[]",
+    "clock_anomaly": 0,
+    "time_correction_start_s": 0.015438248155987822,
+    "time_correction_end_s": 0.018336241832002997,
+    "content_hash_method": "sha256(per-frame-sha256-list);decoded=rawvideo;fps_mode=passthrough;pix_fmt=yuv420p;ffmpeg=n9.0.2-48-gd4070a14ce-20261110",
+    "sha256": "8cf4a5e190c412a31c661be81be50f89e4aa0dcf4876ad1dfacbf1e1a12a3d2b",
+    "content_sha256": "0f3d794ca880854ba775037b40ad0414c4acef015dc3ba6afc49329540d96730",
+    "framehash_sha256": "3f3cfd5e71338ef74a681ec19d9213ce47525172db3135720db086ac1f5b870e"
+   },
+   {
+    "run_id": "20261212T132923Z-d6f26f8a",
+    "seq": 2,
+    "state": "FINALIZED",
+    "stream_start_s": 20.0,
+    "stream_end_s": 30.0,
+    "start_utc": "2026-12-12T13:29:44.141940Z",
+    "end_utc": "2026-12-12T13:29:54.126772Z",
+    "duration_s": 10.0,
+    "observed_closed_utc": "2026-12-12T13:29:54.218700Z",
+    "packet_count": 150,
+    "decoded_frame_count": 150,
+    "warnings": "[]",
+    "clock_anomaly": 0,
+    "time_correction_start_s": 0.018336241832002997,
+    "time_correction_end_s": 0.0031676607904955745,
+    "content_hash_method": "sha256(per-frame-sha256-list);decoded=rawvideo;fps_mode=passthrough;pix_fmt=yuv420p;ffmpeg=n9.0.2-48-gd4070a14ce-20261110",
+    "sha256": "c0276bf4287cd22239bc3c27dc56921756f52380785bfbc1f1644d32899c5d9f",
+    "content_sha256": "1951842ced6013775529a507471665e1f8c9f1228ca72895ac252d2c8609e96e",
+    "framehash_sha256": "53ac119c52ac975bae1b2b6000ea717bd47d9636941e6ed2739e03df107568a2"
+   },
+   {
+    "run_id": "20261212T132923Z-d6f26f8a",
+    "seq": 3,
+    "state": "FINALIZED",
+    "stream_start_s": 30.0,
+    "stream_end_s": 40.0,
+    "start_utc": "2026-12-12T13:29:54.126772Z",
+    "end_utc": "2026-12-12T13:30:04.119748Z",
+    "duration_s": 10.0,
+    "observed_closed_utc": "2026-12-12T13:30:04.334906Z",
+    "packet_count": 150,
+    "decoded_frame_count": 150,
+    "warnings": "[]",
+    "clock_anomaly": 0,
+    "time_correction_start_s": 0.0031676607904955745,
+    "time_correction_end_s": -0.0038555361970793456,
+    "content_hash_method": "sha256(per-frame-sha256-list);decoded=rawvideo;fps_mode=passthrough;pix_fmt=yuv420p;ffmpeg=n9.0.2-48-gd4070a14ce-20261110",
+    "sha256": "0c1d84a90b4436b9eeefcdb6cec05e8a8f2514574bfda60a4b796f64a27384d3",
+    "content_sha256": "3b46d6ce3e88bd3de80571ac8636a436cd50887af98f8502dd6fceb42cdc5fad",
+    "framehash_sha256": "1a042863d985a0f56e5b1985241cc29dfb19fe2bef586a45c89a1ce26518f209"
+   },
+   {
+    "run_id": "20261212T132923Z-d6f26f8a",
+    "seq": 4,
+    "state": "FINALIZED",
+    "stream_start_s": 40.0,
+    "stream_end_s": 45.666667,
+    "start_utc": "2026-12-12T13:30:04.119748Z",
+    "end_utc": "2026-12-12T13:30:09.783102Z",
+    "duration_s": 5.666667,
+    "observed_closed_utc": "2026-12-12T13:30:09.857147Z",
+    "packet_count": 85,
+    "decoded_frame_count": 85,
+    "warnings": "[]",
+    "clock_anomaly": 0,
+    "time_correction_start_s": -0.0038555361970793456,
+    "time_correction_end_s": -0.0071686362934997305,
+    "content_hash_method": "sha256(per-frame-sha256-list);decoded=rawvideo;fps_mode=passthrough;pix_fmt=yuv420p;ffmpeg=n9.0.2-48-gd4070a14ce-20261110",
+    "sha256": "34730c5bf89488e334567814c41438b65978e346fcfad72e1f7fadbd1aa63472",
+    "content_sha256": "b5a03c5f4d1d087d0dcde82354a7ff6552f5125e8913dfcfcbd9a4c596527aaf",
+    "framehash_sha256": "b394cce47f74fc5a744ec6213d42c06520a6e12779b0fa8068048bb79ac13f39"
+   }
+  ],
+  "events": [
+   {
+    "event_id": 1,
+    "ts_utc": "2026-12-12T13:29:22.885755Z",
+    "severity": "audit",
+    "category": "recorder",
+    "code": "service_start",
+    "message": "Recorder service 0.3.33 started"
+   },
+   {
+    "event_id": 2,
+    "ts_utc": "2026-12-12T13:29:23.438305Z",
+    "severity": "audit",
+    "category": "recorder",
+    "code": "self_test",
+    "message": "Start-up self-test passed"
+   },
+   {
+    "event_id": 4,
+    "ts_utc": "2026-12-12T13:30:10.069744Z",
+    "severity": "audit",
+    "category": "recorder",
+    "code": "service_stop",
+    "message": "Recorder service stopped"
+   }
+  ]
+ },
+ "camera": {
+  "events": [
+   {
+    "t": 1797082161.8474507,
+    "event": "start",
+    "port": 54084,
+    "wall0": 1797082161.8474479,
+    "perf0": 115163.0535788
+   },
+   {
+    "t": 1797082163.5248048,
+    "event": "client_connected",
+    "client": 0
+   },
+   {
+    "t": 1797082164.0480332,
+    "event": "client_stream_start",
+    "client": 0,
+    "frame": 30
+   },
+   {
+    "t": 1797082209.98105,
+    "event": "client_closed",
+    "client": 0,
+    "reason": "send_error: [WinError 10053] An established connection was aborted by the software in your host machine"
+   },
+   {
+    "t": 1797082210.083746,
+    "event": "command",
+    "cmd": "quit"
+   },
+   {
+    "t": 1797082210.1146686,
+    "event": "end"
+   }
+  ],
+  "clients": [
+   {
+    "client": 0,
+    "connected": 1797082163.524796,
+    "closed": 1797082209.9810133,
+    "reason": "send_error: [WinError 10053] An established connection was aborted by the software in your host machine"
+   }
+  ]
+ },
+ "meta": {
+  "case": "clean10",
+  "rep": 1,
+  "recording": {
+   "segment_seconds": 10
+  },
+  "timeline": [
+   [
+    "wait",
+    45
+   ]
+  ],
+  "marks": [
+   {
+    "t": 1797082161.847509,
+    "what": "camera_started",
+    "port": 54084
+   },
+   {
+    "t": 1797082162.8531039,
+    "what": "harness_start"
+   },
+   {
+    "t": 1797082209.2377832,
+    "what": "harness_stop_requested"
+   },
+   {
+    "t": 1797082210.083694,
+    "what": "harness_stopped",
+    "exit_code": 0
+   },
+   {
+    "t": 1797082210.1311758,
+    "what": "camera_quit"
+   }
+  ],
+  "cpu_load_before": 12.0,
+  "config": {
+   "recording": {
+    "segment_seconds": 10.0,
+    "stall_timeout_s": 6.0,
+    "io_timeout_s": 4.0,
+    "connect_timeout_s": 10.0,
+    "max_internal_gap_s": 2.0,
+    "timeline_drift_tolerance_s": 3.0,
+    "frame_hashes": true,
+    "content_hash": "deferred",
+    "validation": "packets",
+    "max_clock_drift_ppm": 1000.0
+   },
+   "ffmpeg": "<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffmpeg.exe",
+   "ffprobe": "<home>\\Documents\\Proc 6 Build\\dist\\Sentinel\\ffmpeg\\ffprobe.exe",
+   "poll_interval_s": 0.2
+  },
+  "cpu_load_during": 23.0,
+  "chain_verified_after_stop": true,
+  "content_hash_completed_after_stop": [
+   {
+    "segment_id": "cf2545a3-8e6d-4724-b6d2-8c69e91e02f5",
+    "ok": true
+   }
+  ],
+  "chain_ok_final": true,
+  "spool": "<home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\vid2\\after\\runs\\clean10_r1\\spool",
+  "data": "<home>\\AppData\\Local\\Temp\\claude\\c201c39b182c3269\\51da71bc-aa8d-4485-9f5f-a857c65adaf5\\scratchpad\\vid2\\after\\runs\\clean10_r1\\data"
+ }
+}

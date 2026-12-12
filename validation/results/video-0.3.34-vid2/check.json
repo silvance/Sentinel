@@ -1,0 +1,296 @@
+[
+ {
+  "run": "clean10_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "clean10_r2",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "clean10_r3",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "clean4_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "clean4_r2",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "clean4_r3",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "freeze_r1",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T13:28:02.722671Z",
+    "send_utc": "2026-12-12T13:28:02.637290Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T13:28:02.789337Z",
+    "send_utc": "2026-12-12T13:28:02.703826Z"
+   }
+  ],
+  "named_ranges": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "why": "break",
+    "pictures": 2,
+    "lines": [
+     43,
+     44
+    ],
+    "from_utc": "2026-12-12T13:28:02.722671Z",
+    "to_utc": "2026-12-12T13:28:02.856004Z",
+    "approximate": false
+   }
+  ],
+  "files_with_warning": [
+   "seg_000003.ts"
+  ],
+  "log_entries": [
+   {
+    "message": "2 picture(s) in CAM01/20261212T132739Z-d7be3670/seg_000003.ts follow a break in the camera's data and come before the next key picture. They are stored as received, but the pictures they are built on were never received, so no player can show them as the camera made them; their per-picture fingerprints are of what the decoder filled in",
+    "detail": {
+     "pictures_without_reference": 2,
+     "ranges": [
+      {
+       "from_utc": "2026-12-12T13:28:02.722671Z",
+       "pictures": 2,
+       "positions": [
+        43,
+        44
+       ],
+       "to_utc": "2026-12-12T13:28:02.856004Z",
+       "why": "break"
+      }
+     ],
+     "run_id": "20261212T132739Z-d7be3670",
+     "segment_id": "294f88e6-02d9-4601-96f9-7716c2baffe6"
+    }
+   }
+  ],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": true,
+  "verdict": "PASS"
+ },
+ {
+  "run": "freeze_r2",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T13:31:33.028254Z",
+    "send_utc": "2026-12-12T13:31:32.943377Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T13:31:33.094920Z",
+    "send_utc": "2026-12-12T13:31:33.010016Z"
+   }
+  ],
+  "named_ranges": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "why": "break",
+    "pictures": 2,
+    "lines": [
+     43,
+     44
+    ],
+    "from_utc": "2026-12-12T13:31:33.028254Z",
+    "to_utc": "2026-12-12T13:31:33.161587Z",
+    "approximate": false
+   }
+  ],
+  "files_with_warning": [
+   "seg_000003.ts"
+  ],
+  "log_entries": [
+   {
+    "message": "2 picture(s) in CAM01/20261212T133109Z-28f8dc7a/seg_000003.ts follow a break in the camera's data and come before the next key picture. They are stored as received, but the pictures they are built on were never received, so no player can show them as the camera made them; their per-picture fingerprints are of what the decoder filled in",
+    "detail": {
+     "pictures_without_reference": 2,
+     "ranges": [
+      {
+       "from_utc": "2026-12-12T13:31:33.028254Z",
+       "pictures": 2,
+       "positions": [
+        43,
+        44
+       ],
+       "to_utc": "2026-12-12T13:31:33.161587Z",
+       "why": "break"
+      }
+     ],
+     "run_id": "20261212T133109Z-28f8dc7a",
+     "segment_id": "1b5f29a9-142e-4e88-b199-7c0d2edfee8c"
+    }
+   }
+  ],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": true,
+  "verdict": "PASS"
+ },
+ {
+  "run": "freeze_r3",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T13:35:02.108459Z",
+    "send_utc": "2026-12-12T13:35:02.004352Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T13:35:02.175126Z",
+    "send_utc": "2026-12-12T13:35:02.070755Z"
+   }
+  ],
+  "named_ranges": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "why": "break",
+    "pictures": 2,
+    "lines": [
+     43,
+     44
+    ],
+    "from_utc": "2026-12-12T13:35:02.108460Z",
+    "to_utc": "2026-12-12T13:35:02.241793Z",
+    "approximate": false
+   }
+  ],
+  "files_with_warning": [
+   "seg_000003.ts"
+  ],
+  "log_entries": [
+   {
+    "message": "2 picture(s) in CAM01/20261212T133438Z-8999bde6/seg_000003.ts follow a break in the camera's data and come before the next key picture. They are stored as received, but the pictures they are built on were never received, so no player can show them as the camera made them; their per-picture fingerprints are of what the decoder filled in",
+    "detail": {
+     "pictures_without_reference": 2,
+     "ranges": [
+      {
+       "from_utc": "2026-12-12T13:35:02.108460Z",
+       "pictures": 2,
+       "positions": [
+        43,
+        44
+       ],
+       "to_utc": "2026-12-12T13:35:02.241793Z",
+       "why": "break"
+      }
+     ],
+     "run_id": "20261212T133438Z-8999bde6",
+     "segment_id": "2d6dedbc-7ded-460d-898b-3c96d4ffd908"
+    }
+   }
+  ],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": true,
+  "verdict": "PASS"
+ },
+ {
+  "run": "outage_r1",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "outage_r2",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ },
+ {
+  "run": "outage_r3",
+  "concealed_pictures": [],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "PASS"
+ }
+]

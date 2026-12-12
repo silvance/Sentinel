@@ -1,0 +1,113 @@
+[
+ {
+  "run": "freeze_r1",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T13:20:06.819752Z",
+    "send_utc": "2026-12-12T13:20:06.721087Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T13:20:06.886418Z",
+    "send_utc": "2026-12-12T13:20:06.787500Z"
+   }
+  ],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [
+   [
+    3,
+    43
+   ],
+   [
+    3,
+    44
+   ]
+  ],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "FAIL"
+ },
+ {
+  "run": "freeze_r2",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T13:21:06.000663Z",
+    "send_utc": "2026-12-12T13:21:05.910941Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T13:21:06.067329Z",
+    "send_utc": "2026-12-12T13:21:05.977344Z"
+   }
+  ],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [
+   [
+    3,
+    43
+   ],
+   [
+    3,
+    44
+   ]
+  ],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "FAIL"
+ },
+ {
+  "run": "freeze_r3",
+  "concealed_pictures": [
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 43,
+    "frame_index": 373,
+    "assigned_utc": "2026-12-12T13:22:05.124797Z",
+    "send_utc": "2026-12-12T13:22:05.052649Z"
+   },
+   {
+    "file_n": 3,
+    "file": "seg_000003.ts",
+    "line_k": 44,
+    "frame_index": 374,
+    "assigned_utc": "2026-12-12T13:22:05.191463Z",
+    "send_utc": "2026-12-12T13:22:05.119351Z"
+   }
+  ],
+  "named_ranges": [],
+  "files_with_warning": [],
+  "log_entries": [],
+  "concealed_not_named": [
+   [
+    3,
+    43
+   ],
+   [
+    3,
+    44
+   ]
+  ],
+  "named_not_concealed": [],
+  "times_inside_named_range": null,
+  "verdict": "FAIL"
+ }
+]
