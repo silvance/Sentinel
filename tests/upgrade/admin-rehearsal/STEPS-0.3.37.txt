@@ -1,0 +1,72 @@
+REHEARSAL AS ADMINISTRATOR, SECOND ROUND: THE 0.3.37 FILES
+==========================================================
+Prepared 2026-12-13. About 15 minutes at the keyboard. Windows asks for permission two or three times.
+
+Where the computer stands: Sentinel 0.3.28 is installed in C:\Program Files\Sentinel and is recording
+the first test camera. 0.3.36 is kept beside it. That is the right starting point.
+
+What the first round showed: the update file took 0.3.28 to 0.3.36 (15 of 15 checks), and going back
+to 0.3.28 worked (15 of 15). The full-folder install left no trace, so it is tried here.
+
+What this round tries, with the files that go to the laptop:
+  A  the update file Sentinel-update-0.3.37.sntu
+  B  the corrected "Test picture and sound"
+  C  going back
+  D  the full folder (INSTALL-FULL-FOLDER.cmd)
+
+If anything is not as written here: stop, and tell Claude what the window says.
+
+
+STEP A - THE UPDATE FILE  (0.3.28 to 0.3.37, as on the laptop)
+--------------------------------------------------------------
+  [ ] In the Sentinel window (0.3.28): System > Updates > "Apply update file...".
+      (If the button is greyed out: "Unlock settings..." first, and approve the Windows prompt.)
+  [ ] Choose, in the project folder:
+          releases\0.3.37\for-the-laptop\Sentinel-update-0.3.37.sntu
+      and answer Yes.
+  [ ] The window "Sentinel update - do not close" works for a few seconds. Sentinel reopens.
+  [ ] System > Updates shows: installed Sentinel 0.3.37, previous version Sentinel 0.3.28.
+  [ ] Status shows that it is recording.
+  [ ] Wait four minutes before STEP C. Use them for STEP B.
+
+
+STEP B - THE CORRECTED TEST BUTTON  (in the 0.3.37 window)
+----------------------------------------------------------
+The camera in use is still the first test camera. It says it sends sound and sends none: the
+case that hung this morning.
+  [ ] Settings > Camera > "Test picture and sound".
+  [ ] It says "Recording about ten seconds..." for about 45 seconds. That wording is unchanged.
+  [ ] Then it answers with a tick, a "Picture:" line, and:
+          Sound: the camera says it sends G.711 ... but NONE ARRIVED in 30 seconds of this test.
+          The clip holds the picture alone. Check the microphone and the camera's own sound
+          settings.
+  [ ] "Play the test clip" shows the test picture, without sound.
+There is no "(TimeoutExpired)" any more.
+
+
+STEP C - GO BACK  (0.3.37 to 0.3.28)
+------------------------------------
+  [ ] System > Updates > "Go back to the previous version...", answer Yes.
+  [ ] The update window works; Sentinel reopens.
+  [ ] System > Updates shows: installed Sentinel 0.3.28, previous version Sentinel 0.3.37.
+  [ ] Status shows that it is recording.
+  [ ] Wait three minutes before STEP D (the watcher is checking).
+
+
+STEP D - THE FULL FOLDER  (0.3.28 to 0.3.37, Plan B of the go-live sheet)
+-------------------------------------------------------------------------
+Sentinel must show 0.3.28 before this step. If the new version is installed already, the script
+says so and changes nothing.
+  [ ] File Explorer, in the project folder: releases\0.3.37\for-the-laptop
+  [ ] Right-click INSTALL-FULL-FOLDER.cmd, "Run as administrator", approve the Windows prompt.
+  [ ] It checks and copies for two or three minutes, then asks: type YES and press Enter.
+  [ ] It ends with: DONE: Sentinel 0.3.37 is installed. Press a key to close it.
+  [ ] The Sentinel window shows 0.3.37, and Status shows that it is recording.
+  [ ] Wait three minutes (the watcher is checking).
+
+
+THEN
+----
+  [ ] Tell Claude you are done, or what went wrong. Do not restore yet: the results are read first.
+  [ ] After that: tests\upgrade\admin-rehearsal\9-RESTORE.cmd, "Run as administrator", type YES.
+      It ends with DONE and puts this computer's own C:\ProgramData\Sentinel back.
