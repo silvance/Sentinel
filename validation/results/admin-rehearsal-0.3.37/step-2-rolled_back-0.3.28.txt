@@ -1,0 +1,63 @@
+rollback -> rolled_back: Sentinel went back from 0.3.37 to 0.3.28. Reason: requested by an administrator.
+
+Checked 2026-12-13 16:29:27 UTC. Program folder: C:\Program Files\Sentinel
+
+== The program folders
+PASS  Sentinel.exe is in the program folder  
+      Installed: Sentinel 0.3.28
+      Previous version kept: 0.3.37
+      Last update: rolled_back at 2026-12-13T16:28:36.842563Z: Sentinel went back from 0.3.37 to 0.3.28. Reason: requested by an administrator.
+PASS  installed version is 0.3.28  
+PASS  version kept beside it is 0.3.37  0.3.37
+PASS  every installed file matches its build manifest  installed files match the build manifest
+      beside the program folder: Sentinel.previous, Sentinel.updates
+PASS  no half-finished update folders are left  
+PASS  no update is marked as still going on (pending.json)  
+
+== What the update recorded
+PASS  the last update ended as 'rolled_back' with Sentinel 0.3.28  rolled_back, version 0.3.28: Sentinel went back from 0.3.37 to 0.3.28. Reason: requested by an administrator.
+      from 0.3.37 to 0.3.28, finished 2026-12-13T16:28:36.842563Z
+      update.log, last 14 of 20 lines:
+        2026-12-13T07:59:05  Recording has been stopped for the update; it restarts by itself. Please do not close this window.
+        2026-12-13T07:59:06  Closing 2 other Sentinel program(s): open windows and the archive copier (it starts again after the update).
+        2026-12-13T07:59:07  Checking Sentinel 0.3.28...
+        2026-12-13T07:59:10  Done.
+        2026-12-13T10:27:03  Updating Sentinel 0.3.28 to 0.3.37.
+        2026-12-13T10:27:03  Recording has been stopped for the update; it restarts by itself. Please do not close this window.
+        2026-12-13T10:27:04  Closing 2 other Sentinel program(s): open windows and the archive copier (it starts again after the update).
+        2026-12-13T10:27:04  Checking Sentinel 0.3.37...
+        2026-12-13T10:27:10  Done.
+        2026-12-13T10:28:32  Going back from Sentinel 0.3.37 to 0.3.28.
+        2026-12-13T10:28:32  Recording has been stopped for the update; it restarts by itself. Please do not close this window.
+        2026-12-13T10:28:32  Closing 2 other Sentinel program(s): open windows and the archive copier (it starts again after the update).
+        2026-12-13T10:28:33  Checking Sentinel 0.3.28...
+        2026-12-13T10:28:36  Done.
+      who may do what with the folders:
+        Sentinel: owner BUILTIN\Administrators; NT SERVICE\TrustedInstaller FullControl (inherited) | NT SERVICE\TrustedInstaller 268435456 (inherited) | NT AUTHORITY\SYSTEM FullControl (inherited) | NT AUTHORITY\SYSTEM 268435456 (inherited) | BUILTIN\Administrators FullControl (inherited) | BUILTIN\Administrators 268435456 (inherited) | BUILTIN\Users ReadAndExecute, Synchronize (inherited) | BUILTIN\Users -1610612736 (inherited) | CREATOR OWNER 268435456 (inherited) | APPLICATION PACKAGE AUTHORITY\ALL APPLICATION PACKAGES ReadAndExecute, Synchronize (inherited) | APPLICATION PACKAGE AUTHORITY\ALL APPLICATION PACKAGES -1610612736 (inherited) | APPLICATION PACKAGE AUTHORITY\ALL RESTRICTED APPLICATION PACKAGES ReadAndExecute, Synchronize (inherited) | APPLICATION PACKAGE AUTHORITY\ALL RESTRICTED APPLICATION PACKAGES -1610612736 (inherited)
+        Sentinel.previous: owner BUILTIN\Administrators; NT SERVICE\TrustedInstaller FullControl (inherited) | NT SERVICE\TrustedInstaller 268435456 (inherited) | NT AUTHORITY\SYSTEM FullControl (inherited) | NT AUTHORITY\SYSTEM 268435456 (inherited) | BUILTIN\Administrators FullControl (inherited) | BUILTIN\Administrators 268435456 (inherited) | BUILTIN\Users ReadAndExecute, Synchronize (inherited) | BUILTIN\Users -1610612736 (inherited) | CREATOR OWNER 268435456 (inherited) | APPLICATION PACKAGE AUTHORITY\ALL APPLICATION PACKAGES ReadAndExecute, Synchronize (inherited) | APPLICATION PACKAGE AUTHORITY\ALL APPLICATION PACKAGES -1610612736 (inherited) | APPLICATION PACKAGE AUTHORITY\ALL RESTRICTED APPLICATION PACKAGES ReadAndExecute, Synchronize (inherited) | APPLICATION PACKAGE AUTHORITY\ALL RESTRICTED APPLICATION PACKAGES -1610612736 (inherited)
+        Sentinel.updates: owner BUILTIN\Administrators; NT SERVICE\TrustedInstaller FullControl (inherited) | NT SERVICE\TrustedInstaller 268435456 (inherited) | NT AUTHORITY\SYSTEM FullControl (inherited) | NT AUTHORITY\SYSTEM 268435456 (inherited) | BUILTIN\Administrators FullControl (inherited) | BUILTIN\Administrators 268435456 (inherited) | BUILTIN\Users ReadAndExecute, Synchronize (inherited) | BUILTIN\Users -1610612736 (inherited) | CREATOR OWNER 268435456 (inherited) | APPLICATION PACKAGE AUTHORITY\ALL APPLICATION PACKAGES ReadAndExecute, Synchronize (inherited) | APPLICATION PACKAGE AUTHORITY\ALL APPLICATION PACKAGES -1610612736 (inherited) | APPLICATION PACKAGE AUTHORITY\ALL RESTRICTED APPLICATION PACKAGES ReadAndExecute, Synchronize (inherited) | APPLICATION PACKAGE AUTHORITY\ALL RESTRICTED APPLICATION PACKAGES -1610612736 (inherited)
+
+== What is running
+      running as administrator (folder and command line cannot be read from here): 2 Sentinel.exe, 2 ffmpeg.exe
+PASS  Sentinel and FFmpeg programs are running  
+PASS  nothing runs from a folder beside the program folder  0 such program(s)
+
+== The recorder and the recording log
+PASS  the recorder's status is fresh and says it is recording  overall RECORDING, 2 s old, camera connected, version 0.3.28, alerts ['T-002', 'A-001']
+PASS  the running recorder is version 0.3.28  0.3.28
+PASS  the archive copier is running (Status shows no alert A-007)  No archive drive is connected. Recordings stay on this computer until one is inserted. Not yet archived: 2.8 h.
+      software entries in the recording log: 8
+        2026-12-13T13:43:40  software_update_started: Software update from Sentinel 0.3.28 to 0.3.36 started
+        2026-12-13T13:43:47  software_updated: Sentinel updated from 0.3.28 to 0.3.36.
+        2026-12-13T13:59:05  software_rollback_started: Going back from Sentinel 0.3.36 to 0.3.28
+        2026-12-13T13:59:10  software_rolled_back: Sentinel went back from 0.3.36 to 0.3.28. Reason: requested by an administrator.
+        2026-12-13T16:27:03  software_update_started: Software update from Sentinel 0.3.28 to 0.3.37 started
+        2026-12-13T16:27:10  software_updated: Sentinel updated from 0.3.28 to 0.3.37.
+        2026-12-13T16:28:31  software_rollback_started: Going back from Sentinel 0.3.37 to 0.3.28
+        2026-12-13T16:28:36  software_rolled_back: Sentinel went back from 0.3.37 to 0.3.28. Reason: requested by an administrator.
+PASS  the last update result in the log is software_rolled_back  software_rolled_back
+PASS  a recording file begun after that step is finished and sealed  2 since 2026-12-13T16:28:36 UTC
+      recording files by state: {'ACTIVE': 1, 'FINALIZED': 342}
+PASS  the installed program finds the recording log and every file intact  exit 0: RESULT: INTACT - no sign that the recording log was altered.
+
+STATE CHECK (Sentinel 0.3.28, after: rolled_back): PASS (15 of 15)
