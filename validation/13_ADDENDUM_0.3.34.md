@@ -59,8 +59,8 @@ This was found by the F-LOG-1 parity tests (see `results/integrity-0.3.34/RESULT
   media is lost. FFmpeg gives no sign of reception while it analyses a stream.
 * **A camera that never sends is now reported about 10 s later** than in 0.3.33 (30 s with the shipped
   settings).
-* **O-1:** a sound-only last file at a graceful stop is sometimes sealed CORRUPT. Seen again in the merged µ-law
-  run. Its rate is unknown.
+* **O-1:** a last file at a graceful stop is sometimes sealed CORRUPT. Seen again in the merged µ-law run.
+  Explained in section 6: a file holding only two pictures, which FFprobe cannot identify.
 * **Rolling back after native sound:** 0.3.33 and older report a log with native sound files as ALTERED (they
   do not know chain format 2).
 * **Everything else in 10** that is not listed in section 1 is unchanged.
@@ -94,3 +94,25 @@ sound are recorded, sealed or logged, and the ground-truth tests were not re-run
   * a review drive is refused (E-006) when a sealed sound file is missing, instead of leaving it out silently;
   * FFmpeg's stream mapping is read from the video files' output only;
   * the archive-drive estimate allows for the copier's reserve.
+
+
+## 6. Observation O-1 explained (2026-12-12)
+
+O-1 was "a sound-only last file at a graceful stop is sometimes sealed CORRUPT". The cause was found by reading
+the transport packets of such a file (the µ-law run of `results/merged-0.3.34`, `seg_000007.ts`, 1,692 bytes):
+
+* **The file is not sound-only.** Its 9 transport packets are the start-of-file tables (3), two pictures (the
+  key picture that began the file and the next one) and one block of sound (4).
+* **Why it is sealed CORRUPT:** FFprobe cannot identify a video stream from two pictures, so the sealing step
+  records `no_video_stream`. The file is kept, hashed and sealed; it is flagged, and a 0.06–0.13 s gap is logged
+  for it.
+* **When it happens:** only when the recording stops within one or two pictures after a new file has begun.
+* **Why the tests showed it often:** they wait until a file has been sealed and then stop at once, so their
+  stops fall just after a file boundary, with files 4 seconds long. Stops at random times did not produce it
+  (0 of 20 by the audio-fix agent; 0 of 20 on 2026-12-12 with stops 0 to 1.5 s after a new file appeared, where
+  FFmpeg took about half a second to act on the stop).
+* **Expected rate in use:** with one-hour files and 30 pictures a second, a stop at a random moment has about a
+  1 in 50,000 chance of falling in that window (0.07 s in 3,600 s).
+* **Not changed.** The file's two pictures and its sound are kept and flagged, not lost. Recognising such a file
+  as a short valid recording would need the sealing step to read transport packets itself; that is not worth a
+  change to the recorder before the go-live.
