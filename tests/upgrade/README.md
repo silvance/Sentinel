@@ -19,3 +19,18 @@ same folders. It does not run under pytest. It needs the old version's code, whi
 
 Expected: drive A gives NOT CONFIRMED (exit 2) for the current log, because it holds only the earlier log's
 copies. The set-aside earlier log verifies INTACT against drive A.
+
+
+## Rehearsal with the built programs (2026-12-12)
+
+`rehearsal_built.py <old program folder> <new program folder> <empty site folder>` plays a version change through
+with the two built `Sentinel.exe` and test cameras, without pytest:
+
+* the old program records a camera with sound not in use and copies to an archive drive (a folder);
+* the new program takes over the same settings file, recordings and log, checks them, then records a new camera
+  that sends H.264 and 16 kHz L16 sound over RTSP with sound switched on;
+* the log, the archive drive and a review drive are checked with the new program and its independent verifier,
+  and the stored sound is compared byte for byte with what the test camera sent.
+
+It ends with `REHEARSAL ...: PASS` or `FAIL`. It does not cover the update step itself, which needs an
+administrator. Results for 0.3.27 and 0.3.28 to 0.3.36: `validation/results/rehearsal-0.3.36/`.

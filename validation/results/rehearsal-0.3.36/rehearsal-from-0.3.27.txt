@@ -1,0 +1,55 @@
+OLD: Sentinel 0.3.27  (built program)   (<repository>\releases\0.3.27\for-the-laptop\Sentinel)
+NEW: Sentinel 0.3.36  (built program)   (<repository>\dist\Sentinel)
+site: <site>
+
+== 1. The old program records (sound not in use) and copies to the archive drive
+PASS  old program accepts the settings file  camera CAM01: segments 10s, audio excluded, spool <site>\spool
+configuration OK
+PASS  old program recorded and sealed 4 files  4 sealed
+      stop: The recorder has stopped.
+PASS  old program copied to the archive drive  9 verified copies, 5 sealed
+      old log: audio_files table present: False
+PASS  old program: its own log against the drive: exit 0 (expected 0)  1 saved fingerprint(s) found on <site>\drive\archive_A
+
+== 2. The new program on the same settings, recordings and log (as after the update)
+PASS  new program accepts the old settings file  camera CAM01: segments 10s, audio excluded, spool <site>\spool
+configuration OK
+PASS  new program: the OLD log and files, before it has written anything: exit 0 (expected 0)  1 saved fingerprint(s) found on <site>\drive\archive_A
+PASS  independent verifier: the old log: exit 0 (expected 0)  RESULT: CONSISTENT - the chain is complete and unbroken, every protected record equals its latest log entry, and every saved head that was compared matches.
+PASS  independent verifier: the old archive drive: exit 0 (expected 0)  RESULT: CONSISTENT - every listed file is present with its listed SHA-256, the lists agree with each other, and nothing else is on the drive except the files Sentinel adds outside its lists.
+
+== 3. New camera (H.264 + L16 16 kHz over RTSP), sound switched on, the camera's own sound kept
+PASS  new program: settings with sound on  camera CAM01: segments 10s, audio INCLUDED (converted to AAC), the camera's own sound kept unchanged, spool <site>\spool
+PASS  new program sealed 3 native sound files  
+PASS  Status says the camera's own sound is kept  Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder). The camera's own sound is kept unchanged as well
+PASS  no sound alert (N-001, N-002, N-003) while recording  alerts: ['T-002']
+      camera off for 6 s
+PASS  recording with sound resumed after the camera outage  
+      stop: The recorder has stopped.
+
+== 4. What the new program recorded
+PASS  sound files are the camera's L16: pcm_s16be, 16000 Hz, 1 channel  7 files; [('pcm_s16be', 16000, 1)]
+PASS  every sound file is sealed and goes with a video file  ['FINALIZED']
+      run 20261213T003221Z-878ad799: 4 sound files, 936320 bytes (29.3 s), exactly the bytes the camera sent from byte 126720; warnings []
+      run 20261213T003259Z-313e72a8: 3 sound files, 715520 bytes (22.4 s), exactly the bytes the camera sent from byte 1336960; warnings []
+PASS  stored sound is byte for byte what the test camera sent, in every recording run  2 recording runs with sound
+PASS  the log says what the camera sent and that its own sound is kept  The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound is kept unchanged in t
+PASS  no error entries in the log since sound was switched on  
+PASS  no recording was sealed as damaged  
+      archive copies: audio 7, framehash 11, original 12
+PASS  every sound file has a verified copy on the archive drive  7 sound files
+
+== 5. The whole log, the drive and a review drive
+PASS  new program: the log (old and new entries) and every file, against the drive: exit 0 (expected 0)  2 saved fingerprint(s) found on <site>\drive\archive_A
+PASS  independent verifier: the log: exit 0 (expected 0)  RESULT: CONSISTENT - the chain is complete and unbroken, every protected record equals its latest log entry, and every saved head that was compared matches.
+PASS  independent verifier: the archive drive: exit 0 (expected 0)  RESULT: CONSISTENT - every listed file is present with its listed SHA-256, the lists agree with each other, and nothing else is on the drive except the files Sentinel adds outside its lists.
+PASS  new program made a review drive  Export complete and verified. Before unplugging the drive, click the "Safely Remove Hardware" icon near the clock, choose this drive, and wait for the message that it is safe to remove.
+PASS  review drive: the videos name the camera's own sound files  7 references to sound files
+PASS  review drive says the sound in the videos is the recorder's copy and where the camera's own is  2 of 3 videos have sound. The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample. The camera's own sound is kept unchanged in the s
+PASS  a sound file on the review drive plays as 16 kHz PCM  aud_000000.mka: pcm_s16be,16000,1
+PASS  independent verifier: the review drive: exit 0 (expected 0)  RESULT: CONSISTENT - every listed file is present with its listed SHA-256, the lists agree with each other, and nothing else is on the drive except the files Sentinel adds outside its lists.
+
+== 6. For information: the old program on the log now (why there is no going back)
+      old program's check of the log after native sound was recorded: exit 1: RECORDING LOG CHECK
+
+REHEARSAL Sentinel 0.3.27  (built program) -> Sentinel 0.3.36  (built program): PASS (28 of 28)
