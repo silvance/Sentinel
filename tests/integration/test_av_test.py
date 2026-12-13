@@ -61,3 +61,32 @@ def test_a_camera_without_sound_is_said_plainly(tmp_path: Path, monkeypatch: pyt
     # the next test replaces the clip; a camera that is not there leaves none
     code, gone = avtest.av_test(ffmpeg, ffprobe, "tcp://127.0.0.1:9", "tcp", "mpegts", seconds=3, out=said.append)
     assert (code, gone) == (4, None) and not clip.exists()
+
+
+def test_sound_announced_but_none_sent_still_gives_the_picture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rehearsal 2026-12-13 (0.3.37): a camera that announces a sound track and sends no sound. FFmpeg writes
+    nothing while it waits for the first sound, so the test ended with '(TimeoutExpired)' after a minute."""
+    import time
+
+    from sentinel.sim.rtsp_camera import RtspG711Camera
+
+    monkeypatch.setattr(avtest.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(avtest, "SOUND_WAIT_S", 8.0)                   # (20 s in use; shorter for the test)
+    ffmpeg, ffprobe = tools()
+    said: list[str] = []
+    with RtspG711Camera(law="l16", ffmpeg=ffmpeg, seconds_of_sound=1) as cam:
+        time.sleep(2.5)                                                # its one second of sound is over
+        started = time.monotonic()
+        code, clip = avtest.av_test(ffmpeg, ffprobe, cam.url, "tcp", None, seconds=4, out=said.append,
+                                    records_sound=True)
+        took = time.monotonic() - started
+    text = "\n".join(said)
+    assert code == 0 and clip is not None, text
+    assert "No sound has arrived in 12 seconds. Recording the picture alone..." in said
+    sound = next(s for s in said if s.startswith("Sound:"))
+    assert sound.startswith("Sound: the camera says it sends L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, "
+                            "but NONE ARRIVED in 12 seconds of this test."), sound
+    assert "Picture: H.264, 320x240" in text and "TimeoutExpired" not in text
+    assert [s["codec_type"] for s in streams(clip)] == ["video"]
+    assert 12 <= took < 40, took
+    assert avtest.delete_clip()

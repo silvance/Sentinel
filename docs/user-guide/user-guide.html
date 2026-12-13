@@ -239,6 +239,13 @@ versions.</p>
 
 <h2 style="page-break-before: always">8. What changed</h2>
 <p>Changes that matter to the people who use the recorder, newest first.</p>
+<h3>0.3.37</h3>
+<ul>
+<li>Settings, Camera, <b class="ui">Test picture and sound</b>: a camera that says it sends sound and then
+    sends none no longer leaves the test waiting for a minute and ending with "(TimeoutExpired)". After 30
+    seconds the test records the picture alone and says that the camera announced sound and none arrived.
+    Check the microphone and the camera's own sound settings when it says so. Recording is not changed.</li>
+</ul>
 <h3>0.3.36</h3>
 <ul>
 <li>Status &gt; Sound now says whether the camera's own sound is being kept. If it is switched on and is not

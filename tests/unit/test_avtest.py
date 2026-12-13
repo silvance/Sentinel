@@ -137,3 +137,100 @@ def test_the_length_is_kept_within_bounds(tmp_path: Path, monkeypatch: pytest.Mo
     avtest.av_test("ffmpeg", "ffprobe", "rtsp://h/s", seconds=5000, out=lambda _s: None)
     avtest.av_test("ffmpeg", "ffprobe", "rtsp://h/s", seconds=0.1, out=lambda _s: None)
     assert [s for s, _t in seen] == ["60", "2"]
+
+
+# ---------------------------------------------------------------------- 0.3.37: sound announced, none sent
+SOUND_ROWS = [{"codec_type": "video", "codec_name": "h264"},
+              {"codec_type": "audio", "codec_name": "pcm_s16be", "sample_rate": "16000", "channels": 1}]
+
+
+def test_the_second_command_takes_the_picture_alone() -> None:
+    argv = record_argv("ffmpeg", "rtsp://h/s", Path("c.mp4"), 10, "tcp", with_sound=False)
+    tail = argv[argv.index("-i") + 4:]
+    assert tail == ["-map", "0:v:0", "-an", "-dn", "-sn", "-c:v", "copy", "-movflags", "+faststart", "c.mp4"]
+    assert "0:a:0?" not in argv and "aac" not in argv
+    hevc = record_argv("ffmpeg", "rtsp://h/s", Path("c.mp4"), 10, "tcp", hevc=True, with_sound=False)
+    assert hevc[hevc.index("-c:v"):hevc.index("-movflags")] == ["-c:v", "copy", "-tag:v", "hvc1"]
+
+
+def test_what_it_says_when_announced_sound_never_arrives() -> None:
+    said = sound_sentence({"video": True, "codec": "pcm_s16be", "sample_rate": 16000, "channels": 1}, False, {}, 30.0)
+    assert said == ("Sound: the camera says it sends L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, but NONE "
+                    "ARRIVED in 30 seconds of this test. The clip holds the picture alone. Check the microphone and "
+                    "the camera's own sound settings.")
+    assert sound_sentence(None, False, {}, 30.0) == "Sound: the camera sends no sound."     # nothing was announced
+
+
+def _fake_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rows: list[dict[str, Any]], time_out: int):
+    """av_test with FFmpeg replaced: the first ``time_out`` recordings run out of time; the next one writes a
+    clip. Returns the list of (kind, timeout) calls."""
+    import json as _json
+    import subprocess
+
+    monkeypatch.setattr(avtest.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(avtest.sound, "_streams", lambda *a, **k: rows)
+    calls: list[tuple[str, float]] = []
+
+    class Done:
+        stderr = b""
+        stdout = _json.dumps({"streams": [{"codec_type": "video", "codec_name": "h264", "width": 640, "height": 480,
+                                           "avg_frame_rate": "15/1", "nb_read_packets": "150", "duration": "10.0"}],
+                              "format": {"duration": "10.0"}}).encode()
+
+    def run(argv: list[str], timeout: float) -> Any:
+        if "-show_entries" in argv:
+            calls.append(("look", timeout))
+            return Done()
+        kind = "picture alone" if "-an" in argv else "with sound"
+        calls.append((kind, timeout))
+        if sum(1 for k, _t in calls if k != "look") <= time_out:
+            raise subprocess.TimeoutExpired(argv, timeout)
+        avtest.clip_path().write_bytes(b"clip")
+        return Done()
+
+    monkeypatch.setattr(avtest, "_run", run)
+    return calls
+
+
+def test_sound_announced_and_none_sent_gives_the_picture_and_says_so(tmp_path: Path,
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rehearsal 2026-12-13: the test sat for a minute and said only '(TimeoutExpired)'."""
+    calls = _fake_run(tmp_path, monkeypatch, SOUND_ROWS, time_out=1)
+    said: list[str] = []
+    code, clip = avtest.av_test("ffmpeg", "ffprobe", "rtsp://viewer:pw@192.0.2.5/s", out=said.append, records_sound=True)
+    assert (code, clip) == (0, avtest.clip_path()) and clip.is_file()
+    # the sound is given 20 s beyond the clip's 10 s; then the picture alone, with the usual time
+    assert calls == [("with sound", 10 + avtest.SOUND_WAIT_S), ("picture alone", 50.0), ("look", 30.0)]
+    text = "\n".join(said)
+    assert "No sound has arrived in 30 seconds. Recording the picture alone..." in said
+    assert "Picture: H.264, 640x480, 15 pictures a second; 10.0 s received (150 pictures)." in said
+    sound = next(s for s in said if s.startswith("Sound:"))
+    assert "says it sends L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, but NONE ARRIVED in 30 seconds" in sound
+    assert "TimeoutExpired" not in text and "pw@" not in text
+    assert "Sentinel is set to record sound with the video." in said
+
+
+def test_no_second_try_for_a_camera_that_announced_no_sound(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _fake_run(tmp_path, monkeypatch, SOUND_ROWS[:1], time_out=1)
+    said: list[str] = []
+    assert avtest.av_test("ffmpeg", "ffprobe", "rtsp://h/s", out=said.append) == (4, None)
+    assert calls == [("with sound", 50.0)]                      # the usual time, and nothing more
+    assert said[-1].startswith("The test recording could not be made: nothing arrived from the camera in time.")
+    assert "TimeoutExpired" not in "\n".join(said) and not avtest.clip_path().parent.exists()
+
+
+def test_when_the_picture_alone_does_not_arrive_either(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _fake_run(tmp_path, monkeypatch, SOUND_ROWS, time_out=2)
+    said: list[str] = []
+    assert avtest.av_test("ffmpeg", "ffprobe", "rtsp://h/s", out=said.append) == (4, None)
+    assert [k for k, _t in calls] == ["with sound", "picture alone"]
+    assert said[-1].startswith("The test recording could not be made: nothing arrived from the camera in time.")
+    assert not avtest.clip_path().parent.exists()
+
+
+def test_a_camera_that_sends_its_sound_is_tested_as_before(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _fake_run(tmp_path, monkeypatch, SOUND_ROWS, time_out=0)
+    said: list[str] = []
+    code, clip = avtest.av_test("ffmpeg", "ffprobe", "rtsp://h/s", out=said.append)
+    assert code == 0 and clip is not None
+    assert [k for k, _t in calls] == ["with sound", "look"] and not any("No sound has arrived" in s for s in said)

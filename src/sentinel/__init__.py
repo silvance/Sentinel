@@ -1,3 +1,3 @@
 """Sentinel: standalone IP camera recorder and evidence export system."""
 
-__version__ = "0.3.36"
+__version__ = "0.3.37"

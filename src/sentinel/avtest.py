@@ -19,6 +19,11 @@ that the sound can be heard. Settings > Camera > "Test picture and sound", or ``
 How loud: FFmpeg's ``volumedetect`` gives the loudest and the average level in dB, where 0 dB is the loudest
 a recording can be. A stream that is there but carries nothing (a camera with its microphone input switched
 on and no microphone) reads about -91 dB; :data:`QUIET_DB` and below is reported as silent.
+
+A camera that says it sends sound and then sends none (0.3.37, found 2026-12-13 in the rehearsal of the 0.3.36
+go-live): FFmpeg writes nothing to the clip before the first sound has arrived, so the test sat until its time ran
+out and then said only "(TimeoutExpired)". Now the test gives the sound :data:`SOUND_WAIT_S` beyond the length of
+the clip, then records the picture alone and says that the camera announced sound and sent none.
 """
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ from .recorder import audio as sound
 
 DEFAULT_SECONDS = 10.0
 MAX_SECONDS = 60.0
+SOUND_WAIT_S = 20.0      # beyond the clip's length: after that, a camera that announced sound is sending none
 QUIET_DB = -60.0
 TEST_FOLDER = "Sentinel-camera-test"
 CLIP_NAME = "camera-test.mp4"
@@ -73,11 +79,15 @@ def _input_args(url: str, transport: str, input_format: str | None, io_timeout_s
 
 
 def record_argv(ffmpeg: str, url: str, clip: Path, seconds: float, transport: str = "tcp",
-                input_format: str | None = None, hevc: bool = False) -> list[str]:
-    """Video copied, first sound stream (if any) converted to AAC, into an MP4 that any player opens."""
-    return [ffmpeg, "-hide_banner", "-nostats", "-loglevel", "error", "-nostdin", "-y",
-            *_input_args(url, transport, input_format), "-t", f"{seconds:g}",
-            "-map", "0:v:0", "-map", "0:a:0?", "-dn", "-sn", "-c:v", "copy", *(["-tag:v", "hvc1"] if hevc else []),
+                input_format: str | None = None, hevc: bool = False, with_sound: bool = True) -> list[str]:
+    """Video copied, first sound stream (if any) converted to AAC, into an MP4 that any player opens.
+    ``with_sound=False``: the picture alone (the second try, for a camera that announces sound and sends none)."""
+    head = [ffmpeg, "-hide_banner", "-nostats", "-loglevel", "error", "-nostdin", "-y",
+            *_input_args(url, transport, input_format), "-t", f"{seconds:g}"]
+    video = ["-c:v", "copy", *(["-tag:v", "hvc1"] if hevc else [])]
+    if not with_sound:
+        return [*head, "-map", "0:v:0", "-an", "-dn", "-sn", *video, "-movflags", "+faststart", str(clip)]
+    return [*head, "-map", "0:v:0", "-map", "0:a:0?", "-dn", "-sn", *video,
             "-c:a", "aac", "-b:a", sound.AAC_BITRATE, "-movflags", "+faststart", str(clip)]
 
 
@@ -127,9 +137,15 @@ def picture_sentence(facts: dict[str, Any]) -> str:
             f"{seconds:.1f} s received ({pictures} pictures).")
 
 
-def sound_sentence(camera: dict[str, Any] | None, clip_has_sound: bool, volume: dict[str, float]) -> str:
+def sound_sentence(camera: dict[str, Any] | None, clip_has_sound: bool, volume: dict[str, float],
+                   waited_s: float | None = None) -> str:
+    """``waited_s``: the test waited this long for the sound the camera announced, and none came."""
     if not camera or not camera.get("codec"):
         return "Sound: the camera sends no sound."
+    if waited_s is not None:
+        return (f"Sound: the camera says it sends {sound.words(camera)}, but NONE ARRIVED in {waited_s:.0f} seconds "
+                "of this test. The clip holds the picture alone. Check the microphone and the camera's own sound "
+                "settings.")
     sends = f"the camera sends {sound.words(camera)}"
     if not clip_has_sound or "max" not in volume:
         return f"Sound: {sends}, but none arrived in this test."
@@ -165,10 +181,28 @@ def av_test(ffmpeg: str, ffprobe: str, url: str, transport: str = "tcp", input_f
         return 4, None
     camera = sound._summary(rows)
     hevc = any(r.get("codec_type") == "video" and r.get("codec_name") == "hevc" for r in rows)
+    announced = bool(camera.get("codec"))
+    waited: float | None = None
     out(f"Recording {seconds:g} seconds for the test (not saved with the recordings; make some noise now)...")
     try:
         clip.parent.mkdir(parents=True, exist_ok=True)
-        cp = _run(record_argv(ffmpeg, url, clip, seconds, transport, input_format, hevc), seconds + 40.0)
+        try:
+            cp = _run(record_argv(ffmpeg, url, clip, seconds, transport, input_format, hevc),
+                      seconds + (SOUND_WAIT_S if announced else 40.0))
+        except subprocess.TimeoutExpired:
+            if not announced:
+                raise
+            # FFmpeg writes nothing before the first sound has arrived. The camera answered just now with a
+            # picture and announced sound: record the picture alone, and say that no sound came.
+            waited = seconds + SOUND_WAIT_S
+            out(f"No sound has arrived in {waited:.0f} seconds. Recording the picture alone...")
+            cp = _run(record_argv(ffmpeg, url, clip, seconds, transport, input_format, hevc, with_sound=False),
+                      seconds + 40.0)
+    except subprocess.TimeoutExpired:
+        out("The test recording could not be made: nothing arrived from the camera in time. Try Test connection "
+            "for the reason.")
+        delete_clip()
+        return 4, None
     except (OSError, subprocess.SubprocessError) as exc:
         out(f"The test recording could not be made ({type(exc).__name__}).")
         return 4, None
@@ -189,7 +223,7 @@ def av_test(ffmpeg: str, ffprobe: str, url: str, transport: str = "tcp", input_f
         except (OSError, subprocess.SubprocessError):
             volume = {}
     out(picture_sentence(facts))
-    out(sound_sentence(camera, has_sound, volume))
+    out(sound_sentence(camera, has_sound, volume, waited))
     if records_sound is not None and camera.get("codec"):
         out("Sentinel is set to record sound with the video." if records_sound else
             "Sentinel is NOT set to record sound (Settings > Camera > Record the camera's sound with the video).")

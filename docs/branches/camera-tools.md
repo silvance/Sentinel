@@ -23,6 +23,15 @@ Settings › Camera › **Test picture and sound** (or `Sentinel.exe av-test [--
      settings.` A sound stream that is there and carries nothing is what a camera with its microphone input
      switched on and no microphone sends; -60 dB and below is called silent.
    * or `Sound: the camera sends no sound.`
+   * or (0.3.37) `Sound: the camera says it sends L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, but NONE
+     ARRIVED in 30 seconds of this test. The clip holds the picture alone. Check the microphone and the camera's
+     own sound settings.` A camera can announce a sound track and send nothing on it. FFmpeg writes nothing to
+     the clip before the first sound has arrived, so up to 0.3.36 the test sat for 50 seconds and ended with
+     `The test recording could not be made (TimeoutExpired)` (found 2026-12-13 in the administrator rehearsal
+     of the 0.3.36 go-live, with a test camera whose sound had run out). Now the sound is given 20 seconds
+     beyond the clip's length (`avtest.SOUND_WAIT_S`); then the picture is recorded alone and the sentence
+     above is shown. A camera that announced no sound gets no second try. If nothing arrives either time:
+     `The test recording could not be made: nothing arrived from the camera in time.`
    * and, when the camera sends sound, whether Sentinel is set to record it.
 4. **Play the test clip** opens it in the computer's own player.
 
