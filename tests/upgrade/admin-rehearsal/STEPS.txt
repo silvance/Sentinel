@@ -1,0 +1,94 @@
+REHEARSAL OF THE SENTINEL UPDATE AS ADMINISTRATOR, ON THE DEVELOPMENT COMPUTER
+==============================================================================
+Prepared 2026-12-13. About 15 minutes at the keyboard. Windows asks for permission about four times.
+
+What it tries: the one thing not tried before Monday. Sentinel 0.3.28 is installed in
+C:\Program Files\Sentinel as on the laptop, and is then changed to 0.3.36 the way you will do it
+on the laptop: with the update file (Plan A), going back, and with the full folder (Plan B).
+0.3.27 and 0.3.28 have the same update code, so one run covers both.
+
+Already done, without administrator rights:
+  * This computer's own C:\ProgramData\Sentinel is set aside as
+    C:\ProgramData\Sentinel.aside-for-rehearsal. Nothing in it was changed. STEP 6 puts it back.
+  * A test site is in its place, made by 0.3.28's own setup, with four recordings of a test camera.
+  * Two test cameras run on this computer, and a watcher checks the result after each step.
+
+If anything is not as written here: stop, and tell Claude what the window says.
+To give up at any point: STEP 6 puts everything back.
+
+
+STEP 1 - INSTALL THE OLD VERSION  (as on the laptop today)
+-----------------------------------------------------------
+  [ ] File Explorer, in the project folder: tests\upgrade\admin-rehearsal
+  [ ] Right-click 1-INSTALL-OLD-VERSION.cmd, "Run as administrator", approve the Windows prompt.
+  [ ] It ends with: DONE: Sentinel 0.3.28 is installed in "C:\Program Files\Sentinel".
+      Press a key to close that window.
+  [ ] A Sentinel window opens (0.3.28). Within a minute Status shows that it is recording, with
+      the camera connected. Two alerts are expected here and mean nothing: no archive drive
+      (A-001) and the clock notice (T-002).
+
+
+STEP 2 - PLAN A: THE UPDATE FILE  (as STEP 2 of the go-live sheet)
+------------------------------------------------------------------
+  [ ] In the Sentinel window: "Unlock settings...", approve the Windows prompt.
+  [ ] System > Updates > "Apply update file...", choose
+          releases\0.3.36\for-the-laptop\Sentinel-update-0.3.36.sntu   (in the project folder)
+      and answer Yes.
+  [ ] A window "Sentinel update - do not close" works for about a minute. Leave it alone.
+      The Sentinel window closes and opens again by itself.
+  [ ] System > Updates shows: installed Sentinel 0.3.36, previous version Sentinel 0.3.28.
+  [ ] Status shows that it is recording.
+  [ ] Wait four minutes, then look again: still 0.3.36, still recording. (For three minutes the
+      new version watches the recorder and would go back by itself if it did not record.
+      Claude's watcher uses the same minutes to check the result.)
+
+
+STEP 3 - GO BACK  (what you would do on Monday if STEP 3 of the go-live sheet looked wrong)
+--------------------------------------------------------------------------------------------
+This is the first time 0.3.36 itself changes the program folder, with its stricter checks.
+  [ ] System > Updates > "Go back to the previous version...", answer Yes.
+      (If the button is greyed out: "Unlock settings..." first.)
+  [ ] The update window works again; Sentinel reopens.
+  [ ] System > Updates shows: installed Sentinel 0.3.28, previous version Sentinel 0.3.36.
+  [ ] Status shows that it is recording.
+  [ ] Wait three minutes before STEP 4 (the watcher is checking).
+
+
+STEP 4 - PLAN B: THE FULL FOLDER
+--------------------------------
+  [ ] File Explorer, in the project folder: releases\0.3.36\for-the-laptop
+  [ ] Right-click INSTALL-FULL-FOLDER.cmd, "Run as administrator", approve the Windows prompt.
+  [ ] It checks and copies for two or three minutes, then asks: type YES and press Enter.
+  [ ] It ends with: DONE: Sentinel 0.3.36 is installed. Press a key to close it.
+  [ ] The Sentinel window shows 0.3.36 again, and Status shows that it is recording.
+  [ ] Wait three minutes before going on (the watcher is checking).
+
+
+STEP 5 - IF YOU LIKE: PRACTISE THE CAMERA CHANGE AND SOUND  (10 minutes, not needed)
+------------------------------------------------------------------------------------
+STEPS 4 to 6 of the go-live sheet, with a test camera that sends what the SentinelCam is
+described to send (H.264 pictures, L16 sound at 16 kHz):
+          Address 127.0.0.1    port 18555    Stream path  stream    no user name
+  [ ] "Test connection" should name: L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel.
+  [ ] Tick the sound box, "Save and restart recorder", and look at Status > Sound.
+The test camera's sound is a test signal, not a room. It ends at 10:09 this morning; if you get
+here later, ask Claude to restart the test cameras first.
+
+
+STEP 6 - PUT EVERYTHING BACK
+----------------------------
+  [ ] Tell Claude you are done (or what went wrong) BEFORE this step, so the result is read first.
+  [ ] File Explorer, in the project folder: tests\upgrade\admin-rehearsal
+  [ ] Right-click 9-RESTORE.cmd, "Run as administrator", approve the Windows prompt, type YES.
+  [ ] It ends with: DONE.
+It stops the rehearsal's Sentinel, removes C:\Program Files\Sentinel and the folders beside it
+that the updates made, keeps the test site as C:\ProgramData\Sentinel.rehearsal-site, and renames
+this computer's own C:\ProgramData\Sentinel back.
+
+
+WHAT THIS DOES NOT TRY
+----------------------
+* The laptop itself: its Windows accounts, its antivirus, and whatever else is in its program
+  folder. If someone put a program file into C:\Program Files\Sentinel on the laptop that is not
+  part of Sentinel, 0.3.36 refuses the update and the old version stays.
+* The real camera, a real archive drive, and files a full hour long.
