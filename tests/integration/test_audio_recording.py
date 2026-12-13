@@ -39,7 +39,10 @@ def test_sound_is_converted_to_aac_and_the_video_is_still_copied(tmp_path: Path)
                           what="the recording read back for its sound")
             audio = st["recording"]["audio"]
             assert audio["action"] == "aac" and audio["stored"]["codec"] == "aac" and not audio["suspended"]
-            assert audio["text"] == "Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder)"
+            # 0.3.36: with native sound on (the default), Status also says the camera's own sound is kept
+            assert audio["text"] == ("Recorded (AAC, 16000 Hz, 1 channel; converted by the recorder). The camera's "
+                                     "own sound is kept unchanged as well")
+            assert audio["native"] is True and audio["native_wanted"] is True
             assert st["overall"] == "RECORDING" and sound_codes(st) == []
             h.wait_sealed(4, timeout=40)
         finally:
@@ -82,7 +85,8 @@ def test_sound_kept_as_the_camera_sends_it(tmp_path: Path) -> None:
         try:
             st = wait_for(lambda: (s := h.status()).get("recording", {}).get("audio", {}).get("stored") and s, 40,
                           what="the recording read back for its sound")
-            assert st["recording"]["audio"]["text"] == "Recorded (AAC, 16000 Hz, 1 channel; as sent by the camera)"
+            assert st["recording"]["audio"]["text"] == ("Recorded (AAC, 16000 Hz, 1 channel; as sent by the camera). "
+                                                        "The camera's own sound is kept unchanged as well")
             h.wait_sealed(3, timeout=40)
         finally:
             h.stop()

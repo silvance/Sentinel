@@ -130,9 +130,16 @@ def test_service_host_preshutdown_stops_recorder_gracefully(tmp_path: Path) -> N
             data = tmp_path / "data"
             status_dir = tmp_path / "status"
             wait_for(lambda: any(s.state == SERVICE_RUNNING for s in api.statuses), 20, what="RUNNING reported")
-            wait_for(lambda: (status_dir / "status.json").exists()
-                     and json.loads((status_dir / "status.json").read_text("utf-8")).get("last_segment"), 45,
-                     what="first sealed segment")
+            def last_segment() -> object:
+                # The recorder replaces status.json about once a second; on Windows a read at that instant is
+                # refused (PermissionError) or sees no file. Not yet readable = not yet there (2026-12-12: this
+                # poll failed the full suite once on exactly that).
+                try:
+                    return json.loads((status_dir / "status.json").read_text("utf-8")).get("last_segment")
+                except (OSError, ValueError):
+                    return None
+
+            wait_for(last_segment, 45, what="first sealed segment")
             assert api.handler is not None
             assert api.handler(SERVICE_CONTROL_PRESHUTDOWN, 0) == NO_ERROR      # Windows is shutting down
             assert api.thread is not None
