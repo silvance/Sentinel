@@ -544,6 +544,23 @@ def test_swap_does_not_wait_for_the_drive_to_be_read_again(env: Env) -> None:
     assert _events(env, "archive_drive_rechecked") == [], "not said to be read again when it was not"
 
 
+def test_a_full_drive_is_read_again_while_it_waits_to_be_swapped(env: Env) -> None:
+    """The full drive is the one that goes to the office next."""
+    env.segments(3, size=MIB)
+    a = make_drive(env.tmp, "A")
+    drain(env.worker(SwitchLocator(a)))
+    rows = env.ledger.query("SELECT * FROM archive_copies ORDER BY copy_id")
+    _flip_a_bit(a.root / rows[0]["path"])
+    io = FaultyIO(free=0)                                       # no room left on it
+    w = env.worker(SwitchLocator(a, io), io=io)
+    outcomes = drain(w)
+    assert outcomes[-1] == "full" and w.state == "FULL"
+    done = _events(env, "archive_drive_rechecked")
+    assert len(done) == 1 and (done[0]["files"], done[0]["do_not_match"]) == (len(rows), 1)
+    lost = env.ledger.query("SELECT copy_id FROM archive_copies WHERE state='LOST'")
+    assert [r["copy_id"] for r in lost] == [rows[0]["copy_id"]]
+
+
 def test_the_drive_pulled_while_it_is_read_again_is_a_removal_not_a_changed_file(env: Env) -> None:
     env.segments(3, size=MIB)
     a = make_drive(env.tmp, "A")

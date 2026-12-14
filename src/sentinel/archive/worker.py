@@ -551,6 +551,10 @@ class ArchiveWorker:
         if self.full and not self._space_available():
             self._full_drives.setdefault(self.att.drive_id, self.mono())
             self._set(ST_FULL, MSG_FULL)
+            # F-EXP-4: a full drive waits here until it is swapped, and it is the drive that goes to the office
+            # next: what was on it when it was attached is read again meanwhile.
+            if self._recheck_step():
+                return "copied" if self.att is not None else "absent"
             return "full"
         self.full = False
         self._full_drives.pop(self.att.drive_id, None)

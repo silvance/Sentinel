@@ -104,6 +104,10 @@ the same result in every case as in the 0.3.33 run.
 * **The archive drive is read again in the background.** Until the reading reaches a changed copy, the log
   still says VERIFIED for it. A drive taken out with Swap before the reading is complete has not been read to
   the end; the log then holds no `archive_drive_rechecked` event for that attachment.
+* **Only the drive the copier is using is read again**, also while it is full and waits to be swapped (added
+  after this run, commit after `6339d54`, with its own unit test). A second, full drive that sits in the dock
+  while copying goes to another drive is not attached and is not read again, as it is not compared by size
+  either.
 * **Return to service still compares names and sizes only** before it deletes the copies from the drive. The
   office's check of its own copy covers their content (docs/04).
 * Unit and integration tests: `tests/integration/test_review_export.py` (a finished drive read again; a file
