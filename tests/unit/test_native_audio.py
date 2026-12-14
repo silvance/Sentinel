@@ -322,6 +322,46 @@ def test_sealing_records_the_file_read_only_with_both_hashes_and_its_place(tmp_p
     assert rep.ok and rep.files_checked == 3, rep.render_text()
 
 
+def test_a_runs_first_sound_file_starts_when_its_sound_starts(tmp_path: Path) -> None:
+    """F-REF-3: FFmpeg lists a run's first sound file from the run's time zero; a camera sends a new viewer the
+    stored pictures at once and the sound from now on, so the sound begins later (0.467 s in the trial of
+    2026-12-14). The file's own time stamps say when."""
+    cfg = make_config(tmp_path)
+    led = Ledger(cfg.data_path / "sentinel.db")
+    fin = Finalizer(cfg, led, get_platform(), None, None)      # type: ignore[arg-type]
+    rid = _run(led)
+    led.insert_segment(camera_id="CAM01", run_id=rid, seq=0, rel_path=f"CAM01/{rid}/seg_000000.ts")
+    late = [(t + 467, d) for t, d in packets(0, 50)]            # one second of sound from 0.467 s
+    _write(cfg, rid, "aud_000000.mka", make_mka(late))
+    _write(cfg, rid, "aud_000001.mka", make_mka([(t + 1467, d) for t, d in packets(8000, 50)]))
+    fin.process_audio(AudioJob(rid, "aud_000000.mka", "closed", 0.0, 1.467))    # as FFmpeg lists them
+    fin.process_audio(AudioJob(rid, "aud_000001.mka", "closed", 1.467, 2.467))
+    r0, r1 = [dict(r) for r in led.run_audio_files(rid)]
+    assert r0["stream_start_s"] == pytest.approx(0.467) and r0["stream_end_s"] == pytest.approx(1.467)
+    assert (r0["start_utc"], r0["end_utc"]) == ("2026-12-11T00:00:00.467000Z", "2026-12-11T00:00:01.467000Z")
+    assert r0["duration_s"] == pytest.approx(1.0)
+    assert json.loads(r0["validation_detail"])["first_sound_after_run_start_s"] == 0.467
+    assert json.loads(r0["warnings"]) == [] and json.loads(r1["warnings"]) == []    # nothing is missing
+    assert r1["stream_start_s"] == pytest.approx(1.467) and r1["start_utc"] == "2026-12-11T00:00:01.467000Z"
+    assert "first_sound_after_run_start_s" not in json.loads(r1["validation_detail"])
+    led.close()
+
+
+def test_the_listed_start_stays_where_the_files_time_stamps_do_not_account_for_it(tmp_path: Path) -> None:
+    """Time stamps on another timeline than the list (a leap of the camera's time labels taken out of the listed
+    times) are not used to move the start."""
+    cfg = make_config(tmp_path)
+    led = Ledger(cfg.data_path / "sentinel.db")
+    fin = Finalizer(cfg, led, get_platform(), None, None)      # type: ignore[arg-type]
+    rid = _run(led)
+    led.insert_segment(camera_id="CAM01", run_id=rid, seq=0, rel_path=f"CAM01/{rid}/seg_000000.ts")
+    _write(cfg, rid, "aud_000000.mka", make_mka([(t + 7200_000, d) for t, d in packets(0, 50)]))
+    fin.process_audio(AudioJob(rid, "aud_000000.mka", "closed", 0.0, 1.0))
+    (r0,) = [dict(r) for r in led.run_audio_files(rid)]
+    assert r0["stream_start_s"] == 0.0 and r0["start_utc"] == "2026-12-11T00:00:00.000000Z"
+    assert "first_sound_after_run_start_s" not in json.loads(r0["validation_detail"])
+    led.close()
+
 def test_l16_is_sealed_with_the_hash_of_its_raw_samples(tmp_path: Path) -> None:
     """L16 as the deployed camera sends it: codec pcm_s16be, 16000 Hz; payload_sha256 is the SHA-256 of the
     big-endian samples exactly as received; sound missing between two files is given in samples too."""

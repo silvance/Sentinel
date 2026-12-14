@@ -219,6 +219,16 @@ class Finalizer:
                                      "stream_end_s IS NOT NULL ORDER BY seq DESC LIMIT 1", (job.run_id, seq))
             start_s = prev[0][0] if prev else ins.first_ts_s
             end_s = (start_s + ins.duration_s) if start_s is not None and ins.duration_s is not None else None
+        lead_s = None
+        if seq == 0 and job.stream_start_s is not None and ins.first_ts_s is not None and ins.duration_s is not None:
+            # F-REF-3 (0.3.38): FFmpeg lists a run's first sound file from the run's time zero. A camera sends a new
+            # viewer the pictures since the last key picture at once and the sound from now on, so the first sound
+            # can be up to a key-picture interval later than that (0.09 to 0.53 s measured with the reference
+            # camera). The file's own time stamps say when: they are used where they account for the listed span.
+            lead = ins.first_ts_s - start_s
+            if (lead * 1000.0 > native_audio.HOLE_TOLERANCE_MS
+                    and abs((end_s - start_s) - (lead + ins.duration_s)) * 1000.0 <= native_audio.HOLE_TOLERANCE_MS + 1.0):
+                start_s, lead_s = start_s + lead, lead
         start_utc = end_utc = time_source = None
         anchor = run["anchor_utc"]
         if anchor and start_s is not None:
@@ -232,6 +242,8 @@ class Finalizer:
             time_source = "run_anchor"
         warnings = ins.warnings()
         detail = ins.detail()
+        if lead_s is not None:
+            detail["first_sound_after_run_start_s"] = round(lead_s, 3)
         events: list[EventSpec] = []
         # Sound missing between this file and the run's previous one (FFmpeg starts a new file at the first packet
         # after a cut time, so sound that did not arrive across a cut time shows only here).
@@ -708,7 +720,35 @@ class Finalizer:
             gaps.append(InternalGap(add_seconds_iso(to_utc(boundary[0]), end_shift),
                                     add_seconds_iso(to_utc(boundary[1]), end_shift),
                                     boundary[1] - boundary[0], "timestamp_discontinuity_at_boundary"))
+        # F-REF-2 (0.3.38): pictures that stopped across a cut time and came back with a key picture. FFmpeg then
+        # ends one file before the hole and begins the next after it: neither file has a break inside it and
+        # neither is listed longer than it is, so the hole shows only as this file being listed to start later
+        # than the file before it was listed to end. (Listed times are on the run's one timeline: a leap of the
+        # camera's time labels has been taken out of them, so what is left is time in which no picture came.)
+        prev_end = self._listed_end_before(seg) if not interrupted else None
+        if prev_end is not None and seg["stream_start_s"] - prev_end[0] > rec.max_internal_gap_s:
+            before_s, before_rel = prev_end
+            shift_before = shift if brk is not None and shift and before_s >= brk else 0.0
+            gaps.append(InternalGap(add_seconds_iso(to_utc(before_s), shift_before), start_utc,
+                                    seg["stream_start_s"] - before_s + (start_shift - shift_before),
+                                    "timestamp_discontinuity_at_boundary",
+                                    {"between_files": True, "file_before": before_rel,
+                                     "listed_end_before_s": before_s, "listed_start_s": seg["stream_start_s"]}))
+            warnings.append("timestamp_gap_before_segment_start")
+            log.warning("%s is listed to start %.2f s after the file before it ended: recorded as a gap",
+                        seg["rel_path"], seg["stream_start_s"] - before_s)
         return start_utc, end_utc, source, gaps, time_cols, footage()
+
+    def _listed_end_before(self, seg: Any) -> tuple[float, str] | None:
+        """(listed end on the run's timeline, path) of the file before ``seg`` in its run; None for a run's
+        first file and where either time is not known."""
+        if not seg["seq"] or seg["stream_start_s"] is None:
+            return None
+        rows = self.ledger.query("SELECT stream_end_s, rel_path FROM segments WHERE run_id=? AND seq=?",
+                                 (seg["run_id"], seg["seq"] - 1))
+        if not rows or rows[0]["stream_end_s"] is None:
+            return None
+        return float(rows[0]["stream_end_s"]), rows[0]["rel_path"]
 
     # ------------------------------------------------------------------ gaps
     def process_gap(self, job: GapJob) -> None:

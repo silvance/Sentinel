@@ -329,3 +329,66 @@ def test_seg0_lead_in_unverifiable_is_flagged(tmp_path: Path, monkeypatch: pytes
     (start, _end, _src, gaps, _cols), warnings = _seg0_case(tmp_path, monkeypatch, 1.4, None, with_seg1=False)
     assert start == "2026-11-10T00:00:03.000000Z" and gaps == []  # previous assumption kept...
     assert "lead_in_unverified" in warnings                        # ...but no longer silently
+
+
+# ------------------------------------------------------------------ F-REF-2: pictures that stopped across a cut time
+def _between_files_case(tmp_path: Path, listed_start: float, max_gap: float | None = None):
+    from sentinel.recorder.finalizer import Finalizer
+    from sentinel.storage.monitor import StorageMonitor
+
+    cfg = make_config(tmp_path, **({"recording": {"max_internal_gap_s": max_gap}} if max_gap is not None else {}))
+    led = Ledger(tmp_path / "l.db")
+    fin = Finalizer(cfg, led, None, StorageMonitor(tmp_path, 0, 0), None)  # type: ignore[arg-type]
+    led.create_run(run_id="r", camera_id="CAM01", directory="CAM01/r", launched_utc="2026-12-14T16:44:55.000000Z",
+                   launch_mono=1.0, display_timezone="UTC", app_version="t", time_method="reception_tracking_v1",
+                   anchor_utc="2026-12-14T16:44:55.000000Z")
+    # The reference-stream fault trial of 2026-12-14: file 1 listed 31.024 to 58.024 s, file 2 from 64.024 s.
+    led.insert_segment(camera_id="CAM01", run_id="r", seq=1, rel_path="CAM01/r/seg_000001.ts",
+                       stream_start_s=31.024, stream_end_s=58.024, time_correction_start_s=0.0,
+                       time_correction_end_s=0.0, time_correction_stream_s=58.024)
+    s2 = led.insert_segment(camera_id="CAM01", run_id="r", seq=2, rel_path="CAM01/r/seg_000002.ts",
+                            stream_start_s=listed_start, stream_end_s=listed_start + 27.0,
+                            time_correction_start_s=0.0, time_correction_end_s=0.0,
+                            time_correction_stream_s=listed_start + 27.0)
+    res = ProbeResult(True)
+    res.duration_s, res.keyframe_count, res.first_pts_s = 27.0, 27, listed_start + 1.4
+    warnings: list[str] = []
+    try:
+        out = fin._timestamps(led.get_segment(s2), led.get_run("r"), res, False, warnings)
+    finally:
+        led.close()
+    return out, warnings
+
+
+def test_a_hole_between_two_files_of_a_run_is_a_gap(tmp_path: Path) -> None:
+    (start, end, _src, gaps, _cols, _footage), warnings = _between_files_case(tmp_path, 64.024)
+    assert start == "2026-12-14T16:45:59.024000Z" and end == "2026-12-14T16:46:26.024000Z"
+    assert len(gaps) == 1
+    g = gaps[0]
+    assert g.reason == "timestamp_discontinuity_at_boundary" and g.duration_s == pytest.approx(6.0)
+    assert (g.start_utc, g.end_utc) == ("2026-12-14T16:45:53.024000Z", start)
+    assert g.detail == {"between_files": True, "file_before": "CAM01/r/seg_000001.ts",
+                        "listed_end_before_s": 58.024, "listed_start_s": 64.024}
+    assert warnings == ["timestamp_gap_before_segment_start"]
+
+
+@pytest.mark.parametrize("listed_start", [58.024, 58.057, 60.0])
+def test_files_that_follow_each_other_have_no_gap_between_them(tmp_path: Path, listed_start: float) -> None:
+    """Up to the limit for a break inside a file (2 s by default) nothing is recorded, as inside a file."""
+    (_start, _end, _src, gaps, _cols, _footage), warnings = _between_files_case(tmp_path, listed_start)
+    assert gaps == [] and warnings == []
+
+
+def test_the_first_file_of_a_run_has_no_file_before_it(tmp_path: Path) -> None:
+    from sentinel.recorder.finalizer import Finalizer
+    from sentinel.storage.monitor import StorageMonitor
+
+    cfg = make_config(tmp_path)
+    led = Ledger(tmp_path / "l.db")
+    fin = Finalizer(cfg, led, None, StorageMonitor(tmp_path, 0, 0), None)  # type: ignore[arg-type]
+    try:
+        assert fin._listed_end_before({"seq": 0, "stream_start_s": 0.0, "run_id": "r"}) is None
+        assert fin._listed_end_before({"seq": 3, "stream_start_s": None, "run_id": "r"}) is None
+        assert fin._listed_end_before({"seq": 3, "stream_start_s": 9.0, "run_id": "no such run"}) is None
+    finally:
+        led.close()
