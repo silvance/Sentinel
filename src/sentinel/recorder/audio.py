@@ -367,7 +367,7 @@ def camera_words(cam: dict[str, Any] | None) -> str:
 
 
 def sound_statement(made_by_recorder: bool | None, camera: str = "", stored: str = "AAC",
-                    native_file: str | None = None) -> str:
+                    native_file: str | None = None, native_elsewhere: str | None = None) -> str:
     """THE sentence about where recorded sound comes from, for the recording log and every export document
     (one place, so they never disagree).
 
@@ -376,7 +376,10 @@ def sound_statement(made_by_recorder: bool | None, camera: str = "", stored: str
     before 0.3.34). ``camera``: the camera's format in words (:func:`camera_words`), "" if not recorded.
 
     ``native_file``: where the camera's own sound is kept unchanged (native sound, 0.3.34): a file name in an
-    export, :data:`NATIVE_FILES_WORDS` in the recording log. None: the camera's own sound was not kept."""
+    export, :data:`NATIVE_FILES_WORDS` in the recording log. None: the camera's own sound was not kept.
+
+    ``native_elsewhere``: the sentences of :func:`elsewhere_words`, for a recording file that has no sound file of
+    its own in a run whose camera sound was kept (0.3.38)."""
     if made_by_recorder is False:
         return (f"The sound is the camera's own sound, which the camera sent as {camera or stored}; it was copied "
                 "unchanged into the recording and the recorder did not convert it.")
@@ -390,7 +393,37 @@ def sound_statement(made_by_recorder: bool | None, camera: str = "", stored: str
         first = f"The sound is a lossy {stored} listening copy that the recorder made from the camera's sound{sent}."
     if native_file:
         return first + f" The camera's own sound is kept unchanged in {native_file}, sealed with its own SHA-256."
+    if native_elsewhere:
+        return first + " " + native_elsewhere
     return first + " The camera's own sound was not kept."
+
+
+def elsewhere_words(recording: str, files: list[dict[str, Any]]) -> str:
+    """For an export: a recording file that has no native sound file of its own, in a run whose camera sound was
+    kept (0.3.38, validation O-2). A sound file goes with the run's video file of the same number; the two kinds
+    are cut at different moments, so a run that ends just after a video file began can leave that video file
+    without one. Its sound was kept all the same, and "was not kept" would be false.
+
+    ``recording``: the recording file's name in the export. ``files``: the run's sealed sound files that cover its
+    time, each ``{"file", "sha256", "exported_path"}`` (``exported_path`` None: not part of this export)."""
+    start = ("The camera's own sound was kept for this recording run, unchanged, in sound files (.mka) sealed "
+             f"with their own SHA-256. None of them goes with the recording file {recording}, because sound files "
+             "and video files are cut at different moments.")
+    if not files:
+        return start + " The recording log lists no sound file of the run that covers this recording file's time."
+    here = [str(f["exported_path"]) for f in files if f.get("exported_path")]
+    away = [f"{f.get('file')} (SHA-256 {f.get('sha256')})" for f in files if not f.get("exported_path")]
+    parts = []
+    if here:
+        parts.append(f"{_listed(here)}, exported here with the recording file{'s' if len(here) > 1 else ''} "
+                     f"{'they go' if len(here) > 1 else 'it goes'} with")
+    if away:
+        parts.append(f"{_listed(away)}, which {'are' if len(away) > 1 else 'is'} not part of this export")
+    return start + " The camera's own sound for its time is in " + "; and in ".join(parts) + "."
+
+
+def _listed(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
 NATIVE_FILES_WORDS = "the run's sound files (aud_NNNNNN.mka) beside its video files"

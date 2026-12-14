@@ -292,6 +292,19 @@ the recorder made from the camera's sound (format named from the recording log's
 in the plan), and the camera's own sound was not kept. "Copied unchanged" is said only of the step from the
 original .ts file to the MP4. Details: docs/branches/audio-recording.md.
 
+A recording file without a sound file of its own (0.3.38, validation O-2). With native sound each sound file
+goes with the run's video file of the same number, and the two kinds are cut at different moments; a run that
+ends just after a video file began can leave that last video file without one. Its sound was kept all the same,
+in the sound file that goes with the video file before it. The plan freezes, for such a recording file, the
+run's sealed sound files that cover its time on the run's timeline (`native_sound_elsewhere` in its snapshot),
+and the manifest says so instead of "was not kept": `originals[].sound.camera_sound_in` lists them with their
+SHA-256 and, where they are part of the export, their path on the drive (`exported_path`, else null), and the
+sentence names them. `camera_sound_kept` is then true; where the recording log lists no sound file of the run
+for that time (the sound stopped arriving), the list is empty, the sentence says that, and `camera_sound_kept`
+is null. An export planned by an earlier version has no such note and its manifest, made again, is unchanged.
+A run whose own `audio_source` entry is missing (it ended within its first seconds) is not covered: its
+sentence stays the one for a recording log that does not say.
+
 Chain of custody (hardening 2026-12-11, docs/11 G7): each export also writes a plain-text form to print,
 `Chain_of_Custody_<stamp>_<id8>.txt`, at the top of the drive. It is pre-filled with the batch ID, the SHA-256
 of the export's `SHA256SUMS.txt`, the number of files, the interval, the camera, the operator and the

@@ -20,7 +20,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from ..clock import parse_iso_utc
-from ..recorder.audio import sound_statement, words
+from ..recorder.audio import elsewhere_words, sound_statement, words
 from . import layout
 from .media import audio_codec_of, review_audio
 
@@ -371,14 +371,34 @@ class ManifestBuilder:
         cam = str(src.get("camera_words") or "")
         stored = words({"codec": codec}) or str(codec)
         native = bool(self._sound_of(sid))     # the camera's own sound, kept and exported unchanged (0.3.34)
+        # No sound file of its own, in a run whose camera sound was kept (0.3.38, O-2; planner._sound_elsewhere):
+        # the sound files that cover its time are named, with their place in this export if they are part of it.
+        other = seg.get("native_sound_elsewhere") if isinstance(seg, dict) and not native and made is True else None
+        covering: list[dict[str, Any]] | None = None
+        if isinstance(other, dict):
+            exported = {(_jl(x["detail"]) or {}).get("audio_id"): x["dest_rel_path"]
+                        for x in self.items if x["kind"] == "audio"}
+            covering = [{"audio_id": f.get("audio_id"), "file": f.get("file"), "sha256": f.get("sha256"),
+                         "goes_with_segment_id": f.get("goes_with_segment_id"),
+                         "exported_path": exported.get(f.get("audio_id"))} for f in other.get("files") or []]
+        if native:
+            kept: bool | None = True
+        elif covering is not None:
+            kept = True if covering else None          # kept for the run; none listed for this file's time
+        else:
+            kept = {True: False, False: True}.get(made)                                # None: not said
+        recording = next((x["dest_rel_path"] for x in self.items if x["segment_id"] == sid
+                          and x["kind"] in ("original", "quarantine")), str(seg.get("rel_path") or sid))
         return {"stored_in_original": codec,
                 "made_by_recorder": made if made in (True, False) else None,
                 "camera_sound": cam or None,
                 "camera_sound_detail": src.get("camera_sound") or None,
-                "camera_sound_kept": True if native else {True: False, False: True}.get(made),   # None: not said
+                "camera_sound_kept": kept,
+                **({"camera_sound_in": covering} if covering is not None else {}),
                 "camera_format_in_recording_log": bool(src.get("recorded_in_log")),
                 "statement": sound_statement(made if made in (True, False) else None, cam, stored,
-                                             NATIVE_EXPORT_WORDS if native else None)}
+                                             NATIVE_EXPORT_WORDS if native else None,
+                                             elsewhere_words(recording, covering) if covering is not None else None)}
 
     def _audio_of(self, srcs: list[str], codecs: list[str | None], how: str | None) -> dict[str, Any]:
         origins: list[dict[str, Any]] = []

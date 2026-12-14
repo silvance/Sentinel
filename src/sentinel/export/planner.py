@@ -448,9 +448,13 @@ class Planner:
         # What the stored sound was made from (validation 2026-12-12, F-AUD-4), frozen with the snapshot so a
         # regenerated manifest says the same.
         sources = self._audio_sources({d["run_id"] for d in snap.values() if d.get("audio_codec")})
+        rows = {s["segment_id"]: s for s in late + main}
         for d in snap.values():
             if d.get("audio_codec"):
                 d["audio_source"] = sources.get(d["run_id"])
+                elsewhere = self._sound_elsewhere(rows[d["segment_id"]])
+                if elsewhere is not None:
+                    d["native_sound_elsewhere"] = elsewhere
         return Plan(cam, start, end, items_out, group_meta, gaps, coverage, warnings,
                     planned_bytes=sum(i.planned_bytes for i in items_out), segments=snap,
                     motion=self._motion(cam, group_meta))
@@ -469,6 +473,27 @@ class Planner:
                                                              "late_footage_only_on_archive_drive"):
                     out.update(str(x) for x in w.get("segment_ids") or [])
         return out
+
+    def _sound_elsewhere(self, s: dict[str, Any]) -> dict[str, Any] | None:
+        """For a recording with sound that has no native sound file of its own, in a run that has native sound
+        files (0.3.38, validation O-2): the run's sealed sound files that cover its time on the run's timeline.
+        None: it has its own, or the run kept no native sound. A sound file goes with the video file of the same
+        number and the two kinds are cut at different moments, so a run that ends just after a video file began
+        can leave that video file without one; the export must not then say the camera's own sound was not kept.
+        Frozen with the snapshot, like ``audio_source``."""
+        if self._rows("SELECT 1 FROM audio_files WHERE segment_id=? LIMIT 1", (s["segment_id"],)):
+            return None
+        sound = self._rows("SELECT audio_id, rel_path, sha256, segment_id, stream_start_s, stream_end_s FROM "
+                           "audio_files WHERE run_id=? AND sha256 IS NOT NULL ORDER BY seq", (s["run_id"],))
+        if not sound:
+            return None
+        a, b = s.get("stream_start_s"), s.get("stream_end_s")
+        files = [{"audio_id": r["audio_id"], "file": str(r["rel_path"]).rsplit("/", 1)[-1], "sha256": r["sha256"],
+                  "goes_with_segment_id": r["segment_id"]}
+                 for r in sound
+                 if None not in (a, b, r["stream_start_s"], r["stream_end_s"])
+                 and float(r["stream_start_s"]) < float(b) and float(r["stream_end_s"]) > float(a)]
+        return {"files": files}
 
     def _audio_sources(self, run_ids: set[str]) -> dict[str, dict[str, Any]]:
         """Per recording run with sound: whether the recorder converted it and what the camera sent, from the

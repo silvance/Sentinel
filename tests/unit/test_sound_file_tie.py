@@ -8,21 +8,34 @@ kept. Seen in ``test_review_drive_videos_have_the_sound`` (2-second files), abou
 
 These tests run the real supervisor loop against a stand-in for FFmpeg that writes its two outputs in that order,
 so the timing is exact and no camera is needed.
+
+Not removed by that: a run that ends just after a video file began, before the sound file of the same number did,
+leaves that last video file without a sound file of its own. The export then names the sound files that cover its
+time instead of saying the camera's own sound was not kept (second half of this file).
 """
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
+from test_audio_disclosure import CAM_L16, _builder, _items, _seg
 
 from conftest import make_config
+from sentinel.clock import iso_utc
 from sentinel.db import Ledger
-from sentinel.models import RunEndReason
+from sentinel.export.ledger import ExportLedger
+from sentinel.export.manifest import ManifestBuilder
+from sentinel.export.planner import Planner
+from sentinel.models import RunEndReason, SegmentState
+from sentinel.recorder import audio
 from sentinel.platform import get_platform
 from sentinel.recorder import native_audio
 from sentinel.recorder import supervisor as supervisor_mod
@@ -159,3 +172,154 @@ def test_the_rule_for_sealing_a_closed_sound_file() -> None:
     assert not native_audio.tie_is_settled(2, [0, 1], 0)           # not yet
     assert not native_audio.tie_is_settled(0, [], 0)
     assert native_audio.tie_is_settled(2, [0, 1], 1)               # the next sound file has closed too
+
+
+# ---------------------------------------------------------------------- a video file without its own sound file
+def _u(t: float) -> str:
+    return iso_utc(1_800_000_000 + t)
+
+
+def _log(tmp_path: Path, sound: list[tuple[int, int, float, float]]) -> tuple[Ledger, Path, list[str]]:
+    """One run: video file 0 (0 to 10 s) and a last, short video file 1 (10 to 10.4 s), both with sound.
+    ``sound``: the run's sealed sound files as (number, number of the video file it goes with, start, end)."""
+    spool = tmp_path / "spool"
+    led = Ledger(tmp_path / "data" / "sentinel.db")
+    led.create_run(run_id="R1", camera_id="CAM01", directory="CAM01/R1", launched_utc=_u(0), launch_mono=1.0,
+                   display_timezone="UTC", app_version="t")
+    (spool / "CAM01/R1").mkdir(parents=True)
+    segs = []
+    for seq, (a, b) in enumerate([(0.0, 10.0), (10.0, 10.4)]):
+        rel = f"CAM01/R1/seg_{seq:06d}.ts"
+        (spool / rel).write_bytes(b"x")
+        seg = led.insert_segment(camera_id="CAM01", run_id="R1", seq=seq, rel_path=rel)
+        led.transition(seg, SegmentState.CLOSED, start_utc=_u(a), end_utc=_u(b), time_source="run_anchor",
+                       stream_start_s=a, stream_end_s=b)
+        led.seal(seg, SegmentState.FINALIZED,
+                 dict(sha256=f"{seq:02d}" * 32, size_bytes=1, duration_s=b - a, sealed_utc=_u(b + 1),
+                      validation_detail=json.dumps({"audio": {"codec": "aac", "sample_rate": 16000, "channels": 1}})),
+                 [], None, [])
+        segs.append(seg)
+    for seq, goes_with, a, b in sound:
+        rel = f"CAM01/R1/aud_{seq:06d}.mka"
+        (spool / rel).write_bytes(b"sound")
+        led.seal_audio({"camera_id": "CAM01", "run_id": "R1", "seq": seq, "segment_id": segs[goes_with],
+                        "rel_path": rel, "state": "FINALIZED", "codec": "pcm_s16be", "sample_rate": 16000,
+                        "channels": 1, "stream_start_s": a, "stream_end_s": b, "start_utc": _u(a), "end_utc": _u(b),
+                        "size_bytes": 5, "sha256": f"a{seq}" * 32, "sealed_utc": _u(b + 1)}, [])
+    ExportLedger(led)
+    return led, spool, segs
+
+
+def test_the_plan_names_the_sound_files_that_cover_a_video_file_without_its_own(tmp_path: Path) -> None:
+    """The run ended 0.4 s into video file 1, before sound file 1 began: sound file 0 (which goes with video file 0)
+    holds the sound up to the end. The plan freezes that for video file 1; video file 0 has its own and gets no note."""
+    led, spool, segs = _log(tmp_path, [(0, 0, 0.0, 10.4)])
+    try:
+        plan = Planner(led, spool, "CAM01", ZoneInfo("UTC")).plan("DRIVE-1", None, 10 ** 12)
+        assert plan is not None
+        assert "native_sound_elsewhere" not in plan.segments[segs[0]]
+        other = plan.segments[segs[1]]["native_sound_elsewhere"]
+        assert other == {"files": [{"audio_id": other["files"][0]["audio_id"], "file": "aud_000000.mka",
+                                    "sha256": "a0" * 32, "goes_with_segment_id": segs[0]}]}
+        assert json.loads(json.dumps(plan.segments)) == plan.segments          # it is stored with the plan as JSON
+    finally:
+        led.close()
+
+
+def test_the_plan_lists_only_sound_files_that_cover_the_video_files_time(tmp_path: Path) -> None:
+    """Sound stopped arriving at 6 s: no sound file covers video file 1. The note is there (the run kept the
+    camera's sound) and lists none. A run without native sound files gets no note at all."""
+    led, spool, segs = _log(tmp_path, [(0, 0, 0.0, 6.0)])
+    try:
+        plan = Planner(led, spool, "CAM01", ZoneInfo("UTC")).plan("DRIVE-1", None, 10 ** 12)
+        assert plan is not None and plan.segments[segs[1]]["native_sound_elsewhere"] == {"files": []}
+    finally:
+        led.close()
+    led, spool, segs = _log(tmp_path / "second", [])
+    try:
+        plan = Planner(led, spool, "CAM01", ZoneInfo("UTC")).plan("DRIVE-1", None, 10 ** 12)
+        assert plan is not None and all("native_sound_elsewhere" not in d for d in plan.segments.values())
+    finally:
+        led.close()
+
+
+SRC = {"converted_by_recorder": True, "audio_format": "aac", "camera_sound": CAM_L16,
+       "camera_words": audio.camera_words(CAM_L16), "recorded_in_log": True}
+FIRST = ("The sound is a lossy AAC listening copy that the recorder made from the camera's sound, which the camera "
+         "sent as L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample.")
+KEPT = ("The camera's own sound was kept for this recording run, unchanged, in sound files (.mka) sealed with their "
+        "own SHA-256. None of them goes with the recording file Originals/S2.ts, because sound files and video "
+        "files are cut at different moments.")
+
+
+def _export(elsewhere: dict[str, Any] | None, sound_item: bool) -> dict[str, Any]:
+    """An export of video files S1 and S2 of one run; S2 has no sound file of its own. ``sound_item``: the sound
+    file A1, which goes with S1, is part of the export."""
+    s1 = _seg("S1", "R1", SRC)
+    s2 = dict(_seg("S2", "R1", SRC), **({"native_sound_elsewhere": elsewhere} if elsewhere is not None else {}))
+    items = _items("S1") + _items("S2")
+    if sound_item:
+        items.append(dict(items[0], kind="audio", dest_rel_path="Originals/aud_000000.mka", segment_id="S1",
+                          sha256="a0" * 32, detail=json.dumps({"audio_id": "A1"})))
+    mb = ManifestBuilder(_builder(s1).batch, items, {"S1": s1, "S2": s2}, {}, ZoneInfo("UTC"))
+    raw = mb.manifest([])
+    assert raw == mb.manifest([]) and mb.html() == mb.html()                  # deterministic
+    return {"man": json.loads(raw), "html": mb.html().decode("utf-8")}
+
+
+def test_the_export_names_the_sound_file_instead_of_saying_the_sound_was_not_kept() -> None:
+    files = [{"audio_id": "A1", "file": "aud_000000.mka", "sha256": "a0" * 32, "goes_with_segment_id": "S1"}]
+    out = _export({"files": files}, sound_item=True)
+    by_path = {o["exported_path"]: o for o in out["man"]["originals"]}
+    o = by_path["Originals/S2.ts"]["sound"]
+    assert o["camera_sound_kept"] is True and by_path["Originals/S2.ts"]["native_sound_files"] == []
+    assert o["camera_sound_in"] == [dict(files[0], exported_path="Originals/aud_000000.mka")]
+    assert o["statement"] == (f"{FIRST} {KEPT} The camera's own sound for its time is in Originals/aud_000000.mka, "
+                              "exported here with the recording file it goes with.")
+    assert "camera_sound_in" not in by_path["Originals/S1.ts"]["sound"]
+    assert by_path["Originals/S1.ts"]["sound"]["statement"].endswith(
+        "exported beside the original recordings, listed under native_sound_files, sealed with its own SHA-256.")
+    assert out["man"]["sound"]["camera_sound_kept"] is True
+    for text in (out["man"]["sound"]["statement"], *(d["audio"]["statement"] for d in out["man"]["derivatives"]
+                                                      if d["path"] == "Recordings/S2.mp4")):
+        assert KEPT in text and "was not kept" not in text
+    assert "None of them goes with the recording file Originals/S2.ts" in out["html"]
+    assert "was not kept" not in out["html"]
+
+
+def test_a_covering_sound_file_that_is_not_in_the_export_is_named_with_its_hash() -> None:
+    files = [{"audio_id": "A1", "file": "aud_000000.mka", "sha256": "a0" * 32, "goes_with_segment_id": "S1"}]
+    o = {x["exported_path"]: x for x in _export({"files": files}, sound_item=False)["man"]["originals"]}[
+        "Originals/S2.ts"]["sound"]
+    assert o["camera_sound_kept"] is True and o["camera_sound_in"][0]["exported_path"] is None
+    assert o["statement"] == (f"{FIRST} {KEPT} The camera's own sound for its time is in aud_000000.mka (SHA-256 "
+                              f"{'a0' * 32}), which is not part of this export.")
+
+
+def test_no_covering_sound_file_is_said_and_not_called_kept() -> None:
+    o = {x["exported_path"]: x for x in _export({"files": []}, sound_item=True)["man"]["originals"]}[
+        "Originals/S2.ts"]["sound"]
+    assert o["camera_sound_kept"] is None and o["camera_sound_in"] == []
+    assert o["statement"] == (f"{FIRST} {KEPT} The recording log lists no sound file of the run that covers this "
+                              "recording file's time.")
+
+
+def test_without_the_note_the_export_says_what_it_said_before() -> None:
+    """An export planned by an earlier version has no note in its plan: its manifest, made again, does not change.
+    (And a run that kept no native sound still says so.)"""
+    o = {x["exported_path"]: x for x in _export(None, sound_item=False)["man"]["originals"]}["Originals/S2.ts"]["sound"]
+    assert o["camera_sound_kept"] is False and "camera_sound_in" not in o
+    assert o["statement"] == f"{FIRST} The camera's own sound was not kept."
+
+
+def test_the_words_for_several_sound_files() -> None:
+    here = {"file": "aud_000004.mka", "sha256": "1" * 64, "exported_path": "Originals/aud_000004.mka"}
+    here2 = {"file": "aud_000005.mka", "sha256": "2" * 64, "exported_path": "Originals/aud_000005.mka"}
+    away = {"file": "aud_000006.mka", "sha256": "3" * 64, "exported_path": None}
+    text = audio.elsewhere_words("seg_000004.ts", [here, here2, away])
+    assert text.endswith("The camera's own sound for its time is in Originals/aud_000004.mka and "
+                         "Originals/aud_000005.mka, exported here with the recording files they go with; and in "
+                         f"aud_000006.mka (SHA-256 {'3' * 64}), which is not part of this export.")
+    assert audio.sound_statement(True, "L16", native_file="x.mka", native_elsewhere=text).endswith(
+        "kept unchanged in x.mka, sealed with its own SHA-256.")             # its own sound file comes first
+    assert audio.sound_statement(False, "AAC", native_elsewhere=text).endswith("did not convert it.")
