@@ -363,7 +363,8 @@ def run_self_test(seconds: float = 60.0, ffmpeg: str | None = None, ffprobe: str
                f"writable: {not_ro[:5]}"))
     add(Result("picture hashes recomputed", not bad_frames and frames_checked > 0,
                f"decoded-picture hashes of {frames_checked} files recomputed and equal to the log and their "
-               "per-picture lists" if not bad_frames and frames_checked else
+               "per-picture lists (pictures only: these hashes do not cover the sound; each file's SHA-256, "
+               "recomputed in the line above, does)" if not bad_frames and frames_checked else
                (f"differ: {bad_frames[:5]}" if bad_frames else "no file had its picture hash yet")))
 
     # continuity: within a run, each file starts where the one before ended

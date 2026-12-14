@@ -48,6 +48,30 @@ TEST_FOLDER = "Sentinel-camera-test"
 CLIP_NAME = "camera-test.mp4"
 VIDEO_WORDS = {"h264": "H.264", "hevc": "H.265", "mjpeg": "Motion JPEG", "mpeg4": "MPEG-4"}
 
+PROBE_WAIT_S = 20.0      # for the camera to say what it sends
+# The longest the test can take with the usual clip: the camera's answer, the wait for sound, the picture alone,
+# and reading the clip. The window says so while it waits (0.3.38).
+LONGEST_S = PROBE_WAIT_S + (DEFAULT_SECONDS + SOUND_WAIT_S) + (DEFAULT_SECONDS + 40.0) + 30.0
+
+
+def waiting_text(lines: list[str], elapsed_s: float, seconds: float = DEFAULT_SECONDS) -> str:
+    """What the window shows while the test runs (0.3.38): the step the test is at, from the lines it has said
+    so far, and after a while how long it has been and how long it can take. Before, one sentence ("Recording
+    about ten seconds...") stood there for the whole time, also when the camera was slow to answer or sent no
+    sound and the test took a minute or more."""
+    last = lines[-1] if lines else ""
+    if last.startswith("No sound has arrived"):
+        text = f"{last.split('.')[0]}. Recording the picture alone now (about {seconds:g} seconds more)…"
+    elif last.startswith("Recording"):
+        text = (f"Recording about {seconds:g} seconds from the camera for the test. Make some noise in front of it "
+                "now…")
+    else:
+        text = "Asking the camera what it sends…"
+    if elapsed_s >= seconds + 10.0:
+        text += (f"\nStill waiting for the camera ({elapsed_s:.0f} seconds so far). The test ends by itself, after "
+                 f"about {LONGEST_S / 60:.0f} minutes at the longest.")
+    return text
+
 
 def clip_path() -> Path:
     return Path(tempfile.gettempdir()) / TEST_FOLDER / CLIP_NAME
@@ -175,7 +199,7 @@ def av_test(ffmpeg: str, ffprobe: str, url: str, transport: str = "tcp", input_f
     delete_clip()
     clip = clip_path()
     out("Asking the camera what it sends...")
-    rows = sound._streams(sound.camera_argv(ffprobe, url, transport, input_format), 20.0)
+    rows = sound._streams(sound.camera_argv(ffprobe, url, transport, input_format), PROBE_WAIT_S)
     if not rows or not any(r.get("codec_type") == "video" for r in rows):
         out("The camera did not answer with a picture. Try Test connection for the reason.")
         return 4, None

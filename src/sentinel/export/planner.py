@@ -39,6 +39,7 @@ from .media import audio_codec_of
 CONTIGUITY_TOL_S = 0.5
 DOC_RESERVE_BYTES = 8 * 1024 * 1024
 MARGIN_FRACTION = 0.02
+MAX_ATTEMPTS_LISTED = 20        # connection attempts inside one gap that the manifest lists one by one
 MIN_MARGIN_BYTES = 64 * 1024 * 1024
 PLAYABLE = ("FINALIZED", "INTERRUPTED")
 TERMINAL = ("FINALIZED", "INTERRUPTED", "CORRUPT")
@@ -386,7 +387,7 @@ class Planner:
             if in_interval or near_late:
                 gaps.append({k: g[k] for k in ("gap_id", "kind", "start_utc", "end_utc", "duration_s", "reason",
                                                "prev_segment_id", "next_segment_id", "attempts", "clock_anomaly")}
-                            | {"open": g1 is None})
+                            | {"open": g1 is None} | self._attempts_in(cam, g))
 
         # Coverage of the interval by footage (all sealed segments, exported now or before) and gaps.
         spans: list[tuple[float, float]] = []
@@ -526,6 +527,26 @@ class Planner:
         if not s["sha256"] or not p.exists():
             raise PlanError("E-006", "a sealed recording is missing from local storage",
                             {"segment_id": s["segment_id"], "rel_path": s["rel_path"]})
+
+    def _attempts_in(self, cam: str, g: dict[str, Any]) -> dict[str, Any]:
+        """The connection attempts that began and ended inside a gap between runs, from the recording log's own
+        rows for them (validation F-VID-3, 0.3.38). A gap keeps the reason of the interruption that opened it,
+        and that often names the camera. Attempts to record again that the recorder ended itself are part of
+        the same gap, and whatever the camera sent to them is not stored: the export says so. Empty when there
+        were none (and for a gap inside a file)."""
+        if g.get("kind") != "between_runs" or not g.get("start_utc"):
+            return {}
+        rows = self._rows("SELECT launched_utc, ended_utc, end_reason FROM recording_runs WHERE camera_id=? "
+                          "AND launched_utc >= ? AND ended_utc IS NOT NULL" + (" AND ended_utc <= ?" if g["end_utc"]
+                                                                               else "") + " ORDER BY launched_utc",
+                          (cam, g["start_utc"], *([g["end_utc"]] if g["end_utc"] else [])))
+        if not rows:
+            return {}
+        by: dict[str, int] = {}
+        for r in rows:
+            by[r["end_reason"] or "unknown"] = by.get(r["end_reason"] or "unknown", 0) + 1
+        return {"connection_attempts": {"count": len(rows), "by_end_reason": dict(sorted(by.items())),
+                                        "first": [dict(r) for r in rows[:MAX_ATTEMPTS_LISTED]]}}
 
     def _original_items(self, s: dict[str, Any], kind: str, fh_kind: str, dest_fn: Any) -> list[NewItem]:
         detail = {"start_utc": s["start_utc"], "end_utc": s["end_utc"], "state": s["state"],

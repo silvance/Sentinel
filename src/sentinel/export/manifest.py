@@ -188,6 +188,31 @@ def _jl(v: str | None) -> Any:
         return v
 
 
+# Attempts the recorder ended itself (validation F-VID-3, 0.3.38): said with the gap, because the gap's reason is
+# that of the interruption that opened it and often names the camera.
+ENDED_BY_RECORDER = {
+    "connect_timeout": "no video was stored within the time allowed for connecting",
+    "stall": "the video stopped coming",
+    "timeline_discontinuity": "the video fell behind the clock",
+}
+
+
+def attempts_note(att: Any) -> str | None:
+    """Plain words for the connection attempts inside a gap; None when the recorder ended none of them itself."""
+    if not isinstance(att, dict):
+        return None
+    by = att.get("by_end_reason") or {}
+    mine = [(k, int(by[k])) for k in ENDED_BY_RECORDER if by.get(k)]
+    if not mine:
+        return None
+    n = sum(c for _, c in mine)
+    return (f"The reason given is that of the interruption that began this gap. During the gap the recorder tried "
+            f"{att.get('count')} time(s) to record again and ended {n} of the attempts itself ("
+            + "; ".join(f"{c}: {ENDED_BY_RECORDER[k]}" for k, c in mine)
+            + "). Anything the camera sent to an attempt that was ended is not in the recordings, so the camera "
+              "may have been sending again before this gap ends.")
+
+
 class ManifestBuilder:
     def __init__(self, batch: dict[str, Any], items: list[dict[str, Any]], segments: dict[str, dict[str, Any]],
                  drive: dict[str, Any], tz: ZoneInfo, organization: str = "",
@@ -432,6 +457,9 @@ class ManifestBuilder:
         for g in self.plan.get("gaps", []):
             d = dict(g, start_local=self._local(g.get("start_utc")), end_local=self._local(g.get("end_utc")),
                      reason_text=GAP_REASONS.get(g.get("reason") or "", f"Recording interrupted ({g.get('reason')})"))
+            note = attempts_note(g.get("connection_attempts"))
+            if note:
+                d["attempts_note"] = note
             dur = g.get("duration_s")
             if isinstance(dur, (int, float)) and dur < 0:
                 # (hardening 2026-12-11; review 2026-12-10 finding 5) the log keeps the row as written (a closed
@@ -620,7 +648,9 @@ class ManifestBuilder:
             dur = g.get("duration_s")
             gap_rows.append(f"<tr class='gap'><td>{e(g['start_local'] or 'unknown')}</td>"
                             f"<td>{e(g['end_local'] or ('still ongoing' if g.get('open') else 'unknown'))}</td>"
-                            f"<td>{_dur(dur) if dur is not None else ''}</td><td>{e(g['reason_text'])}</td></tr>")
+                            f"<td>{_dur(dur) if dur is not None else ''}</td><td>{e(g['reason_text'])}"
+                            + (f"<br><span style='font-weight:400'>{e(g['attempts_note'])}</span>" if g.get("attempts_note")
+                               else "") + "</td></tr>")
         warn_items = "".join(f"<li>{e(w.get('message', w.get('code', '')))}</li>" for w in warns)
         q_items = "".join(f"<li class='path'>{e(o['exported_path'].replace('/', chr(92)))} "
                           f"({e(o['start_local'] or 'time unknown')})</li>" for o in quarantined)

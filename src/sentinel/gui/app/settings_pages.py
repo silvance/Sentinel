@@ -380,16 +380,29 @@ class CameraPage(SettingsPage):
 
         self._av_forget()
         self.av_btn.setEnabled(False)
-        self.av_result.setText("Recording about ten seconds from the camera for the test. Make some noise in "
-                               "front of it now…")
         transport = str(self.transport.currentData())
         lines: list[str] = []
         visit = self._visit
+        # 0.3.38: the waiting text follows the test (asking the camera, recording, no sound yet) and says how long
+        # it has been, instead of one sentence that stood there for a minute or more with a slow or silent camera.
+        began = time.monotonic()
+        waiting = QTimer(self)
+        waiting.setInterval(500)
+
+        def show_waiting() -> None:
+            if visit == self._visit:
+                self.av_result.setText(avtest.waiting_text(list(lines), time.monotonic() - began))
+
+        waiting.timeout.connect(show_waiting)
+        show_waiting()
+        waiting.start()
         task = Task(lambda: avtest.av_test(cfg.tools.ffmpeg, cfg.tools.ffprobe, url_with_credentials(url, creds),
                                            transport, cfg.camera.input_format, avtest.DEFAULT_SECONDS, lines.append,
                                            self.audio.isChecked()), self)
 
         def done(res: object, err: object) -> None:
+            waiting.stop()
+            waiting.deleteLater()
             self.av_btn.setEnabled(self.ctx.admin and not self.pending.isChecked())
             if self._visit_ended(visit, self.av_result):
                 return

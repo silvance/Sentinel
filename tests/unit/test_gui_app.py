@@ -2643,6 +2643,49 @@ def test_camera_page_tests_picture_and_sound_and_forgets_the_clip(app: QApplicat
     assert not clip.exists() and page.av_play.isHidden()
     w.close()
 
+
+def test_camera_page_waiting_text_follows_the_test(app: QApplication, tmp_path: Path,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """0.3.38: while the test runs the page says which step it is at; the result replaces it and stays."""
+    import threading
+
+    from sentinel import avtest
+
+    monkeypatch.setattr(avtest.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    step, go = threading.Event(), threading.Event()
+
+    def fake(ffmpeg: str, ffprobe: str, url: str, transport: str, input_format: Any, seconds: float, out: Any,
+             records_sound: Any) -> tuple[int, None]:
+        out("Asking the camera what it sends...")
+        step.wait(5)
+        out("Recording 10 seconds for the test (not saved with the recordings; make some noise now)...")
+        go.wait(5)
+        out("The test recording could not be made: nothing arrived from the camera in time. Try Test connection "
+            "for the reason.")
+        return 4, None
+
+    monkeypatch.setattr(avtest, "av_test", fake)
+    w = _window(app, tmp_path / "w", admin=True)
+    w.navigate("camera")
+    page = w.pages["camera"]
+    page.av_test()
+    assert page.av_result.text() == "Asking the camera what it sends…" and not page.av_btn.isEnabled()
+    step.set()
+    end = time.monotonic() + 5.0
+    while not page.av_result.text().startswith("Recording about 10 seconds") and time.monotonic() < end:
+        _drain(app, 0.05)
+    assert page.av_result.text() == ("Recording about 10 seconds from the camera for the test. Make some noise in "
+                                     "front of it now…")
+    go.set()
+    end = time.monotonic() + 5.0
+    while not page.av_btn.isEnabled() and time.monotonic() < end:
+        _drain(app, 0.05)
+    result = page.av_result.text()
+    assert result.startswith("✖ The test recording could not be made: nothing arrived from the camera in time.")
+    _drain(app, 1.2)                                          # the waiting text does not come back
+    assert page.av_result.text() == result
+    w.close()
+
 # ---------------------------------------------------------------------- the last minute of the recording (0.3.31)
 def test_camera_page_plays_the_last_minute_and_forgets_the_clip(app: QApplication, tmp_path: Path,
                                                                 monkeypatch: pytest.MonkeyPatch) -> None:

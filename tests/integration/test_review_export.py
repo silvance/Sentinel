@@ -391,6 +391,41 @@ def test_happy_path_review_drive(env: Env) -> None:
     assert [(p, p.stat().st_size) for p in _files(t.root)] == before
 
 
+def test_attempts_the_recorder_ended_itself_are_said_with_the_gap(env: Env) -> None:
+    """F-VID-3 (0.3.38): the gap keeps the reason of the interruption that opened it ("the camera stopped
+    sending"). Attempts to record again that the recorder ended itself lie in the same gap: the export says so."""
+    gap = env.q("SELECT * FROM recording_gaps WHERE kind='between_runs' AND end_utc IS NOT NULL")[0]
+    t0, t1 = parse_iso_utc(gap["start_utc"]), parse_iso_utc(gap["end_utc"])
+    template = dict(env.q("SELECT * FROM recording_runs ORDER BY rowid")[0])
+    step = (t1 - t0) / 10
+    for n, reason in enumerate(["connect_timeout", "ffmpeg_error", "connect_timeout"]):
+        env.ledger.create_run(**dict(template, run_id=f"attempt-{n}", launched_utc=iso_utc(t0 + (3 * n + 1) * step),
+                                     ended_utc=iso_utc(t0 + (3 * n + 2) * step), end_reason=reason, gap_recorded=1))
+    t = env.drive("AT")
+    man = _check_drive(env, t, env.export(t))
+    g = next(x for x in man["gaps"] if x["gap_id"] == gap["gap_id"])
+    att = g["connection_attempts"]
+    assert att["count"] == 3 and att["by_end_reason"] == {"connect_timeout": 2, "ffmpeg_error": 1}
+    assert [a["end_reason"] for a in att["first"]] == ["connect_timeout", "ffmpeg_error", "connect_timeout"]
+    assert g["reason"] == gap["reason"], "the log's reason is given as it is"
+    note = g["attempts_note"]
+    assert "tried 3 time(s) to record again and ended 2 of the attempts itself" in note
+    assert "2: no video was stored within the time allowed for connecting" in note
+    assert "is not in the recordings" in note
+    summary = next((t.root / "Reports").iterdir()).read_text("utf-8")
+    assert "ended 2 of the attempts itself" in summary
+    for other in man["gaps"]:
+        if other["gap_id"] != gap["gap_id"]:
+            assert "attempts_note" not in other
+
+
+def test_a_gap_without_attempts_the_recorder_ended_has_no_note(env: Env) -> None:
+    t = env.drive("NA")
+    man = _check_drive(env, t, env.export(t))
+    assert man["gaps"] and all("attempts_note" not in g for g in man["gaps"])
+    assert all(g["kind"] != "within_segment" or "connection_attempts" not in g for g in man["gaps"])
+
+
 def test_ejector_is_called_and_safe_to_remove_shown(env: Env) -> None:
     ej = FakeEjector()
     res = env.export(env.drive("E"), remover=ej)

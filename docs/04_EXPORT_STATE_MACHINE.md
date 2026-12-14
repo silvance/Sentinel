@@ -262,6 +262,17 @@ hash → explicit conflict). Local sources are never deleted by export. Reviewer
 only from contiguous segments (no gap row between them, same codec parameters); a gap always
 starts a new file and is named in the manifest.
 
+Attempts inside a gap (0.3.38, validation F-VID-3). A gap between two runs keeps the reason of the interruption
+that opened it, which often names the camera ("The camera stopped sending video"). The recorder's attempts to
+record again lie inside the same gap, and whatever the camera sent to an attempt that the recorder ended itself
+(nothing stored within the time allowed for connecting, or the video stopped coming) is not stored. The
+manifest therefore lists, with each such gap, the attempts that began and ended inside it
+(`gaps[].connection_attempts`: how many, how each ended, the first 20 with their times, from the recording
+log's own rows for them), and where the recorder ended any itself, `gaps[].attempts_note` and the summary say so
+in words. The reason in the log is not changed. The case measured in the validation of 0.3.33 (a 16.1 s gap
+for a 10.0 s freeze) no longer occurs since 0.3.34 (`validation/results/video-0.3.34/RESULT.md`); the note is
+for the cases that remain (a camera that starts sending late in an attempt's last seconds).
+
 Checking a finished review drive again (0.3.38, validation F-EXP-3). `export verify-content` (the Drives page's
 "Check the video on the drive") first completes the picture-by-picture check of videos exported with a sampled
 or deferred check, then reads every file the finished exports put on the drive and compares its SHA-256 with

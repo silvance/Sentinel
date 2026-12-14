@@ -234,3 +234,27 @@ def test_a_camera_that_sends_its_sound_is_tested_as_before(tmp_path: Path, monke
     code, clip = avtest.av_test("ffmpeg", "ffprobe", "rtsp://h/s", out=said.append)
     assert code == 0 and clip is not None
     assert [k for k, _t in calls] == ["with sound", "look"] and not any("No sound has arrived" in s for s in said)
+
+
+# ------------------------------------------------------------------ the window's waiting text (0.3.38)
+def test_the_waiting_text_follows_the_test() -> None:
+    w = avtest.waiting_text
+    assert w([], 0.0) == "Asking the camera what it sends…"
+    assert w(["Asking the camera what it sends..."], 3.0) == "Asking the camera what it sends…"
+    rec = w(["Asking the camera what it sends...", "Recording 10 seconds for the test (not saved ...)..."], 6.0)
+    assert rec == ("Recording about 10 seconds from the camera for the test. Make some noise in front of it now…")
+    none = w(["Asking ...", "Recording 10 seconds ...", "No sound has arrived in 30 seconds. Recording the picture "
+              "alone..."], 36.0)
+    assert none.startswith("No sound has arrived in 30 seconds. Recording the picture alone now (about 10 seconds "
+                           "more)…")
+
+
+def test_the_waiting_text_says_how_long_it_has_been_and_how_long_it_can_take() -> None:
+    quick = avtest.waiting_text(["Asking ...", "Recording 10 seconds ..."], 19.9)
+    assert "Still waiting" not in quick
+    slow = avtest.waiting_text(["Asking ...", "Recording 10 seconds ..."], 41.4)
+    assert slow.splitlines()[1] == ("Still waiting for the camera (41 seconds so far). The test ends by itself, after "
+                                    "about 2 minutes at the longest.")
+    # the longest wait is what the test's own time limits add up to
+    assert avtest.LONGEST_S == avtest.PROBE_WAIT_S + (10 + avtest.SOUND_WAIT_S) + (10 + 40) + 30 == 130
+
