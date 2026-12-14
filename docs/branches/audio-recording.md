@@ -192,6 +192,17 @@ deployed camera), G.711 µ-law (PCMU), A-law (PCMA), AAC, MP2, and so on.
   number, else the run's last one before it. Usually one each; a sound file cut just before the run ended, or
   after a leap of the time stamps, can make two go with one video file. They are archived, removed and exported
   with that video file.
+  A closed sound file is sealed once the video file of its number, or a later one, is in the recording log
+  (0.3.38, validation observation O-2). FFmpeg writes the sound output at once and the video output a moment
+  later, so a sound file could be listed as closed before the video file of its number existed; sealed then, it
+  was tied to the video file before, the video file of its number had no sound file, and the export said for
+  that video file that the camera's own sound was not kept. It was seen only with 2-second files in the tests
+  (the two events are then 0.4 s apart; with files of a minute or more they are nearly a whole file apart). If
+  the video file does not come, the wait ends when the next sound file has closed too, and a run's end seals
+  all that are left. Not removed: a run that ends after a video file has begun and before the sound file of
+  the same number has (sound that arrives later than the pictures at the moment the run ends) leaves that
+  last video file without a sound file of its own; its sound is in the sound file that goes with the video
+  file before it, and the export's sentence for it still says the camera's own sound was not kept.
 * **A camera that sends no sound.** FFmpeg refuses to start an output with nothing in it, which would stop the
   video too. So before the first run with sound the recorder asks the camera once (one short FFprobe connection)
   whether it sends a sound stream, and leaves the second output out if it does not. If FFmpeg still cannot start

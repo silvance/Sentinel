@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -196,6 +197,20 @@ def associated_segment(ledger: Any, run_id: str, seq: int) -> str | None:
     return str((before[-1] if before else rows[0])["segment_id"])
 
 
+def tie_is_settled(sound_seq: int, video_seqs: Iterable[int], closed_after: int) -> bool:
+    """Whether a closed sound file can be sealed now, so that the video file it is tied to
+    (:func:`associated_segment`) does not depend on which of FFmpeg's two outputs reached the disk first.
+
+    FFmpeg writes the sound output at once and the video output after interleaving it with the AAC copy, so a
+    sound file can be listed as closed a moment before the video file of its number exists; sealed then, it was
+    tied to the video file before, and the video file of its number had no sound file (validation O-2, 0.3.38:
+    seen with 2-second files, where the two events are 0.4 s apart). Settled: the video file of its number, or a
+    later one, is in the recording log. If neither comes, the wait ends when the next sound file has closed too
+    (``closed_after``: the closed sound files listed after this one), so a sound file is never left unsealed for
+    more than one file's length; a run's end seals all that are left (every video file is registered by then)."""
+    return closed_after > 0 or any(v >= sound_seq for v in video_seqs)
+
+
 def files_in(run_dir: Path) -> list[Path]:
     try:
         return sorted(p for p in run_dir.iterdir() if AUDIO_RE.match(p.name))
@@ -204,4 +219,4 @@ def files_in(run_dir: Path) -> list[Path]:
 
 
 __all__ = ["AUDIO_RE", "AudioJob", "Inspection", "SAMPLE_BYTES", "associated_segment", "files_in", "inspect",
-           "sound_bytes_per_second"]
+           "sound_bytes_per_second", "tie_is_settled"]

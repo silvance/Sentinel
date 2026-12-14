@@ -720,7 +720,13 @@ class RecordingSupervisor:
                     audio_listed.extend(audlist.read_new())
                     with self.live.lock:
                         frozen = timebase.frozen
+                    # ... and once the video file of its number is in the log (O-2, 0.3.38): which video file a
+                    # sound file is tied to must not depend on which of FFmpeg's outputs reached the disk first.
+                    video_seqs = [int(m.group(1)) for m in map(_SEG_RE.match, known) if m]
                     while audio_listed and frozen:
+                        m = native_audio.AUDIO_RE.match(audio_listed[0].filename)
+                        if m and not native_audio.tie_is_settled(int(m.group(1)), video_seqs, len(audio_listed) - 1):
+                            break            # looked at again on the next pass; a run's end seals what is left
                         e = on_one_timeline(audio_listed.pop(0), relabel)
                         self.finalizer.submit(AudioJob(run_id, e.filename, "closed", e.start_s, e.end_s))
 
