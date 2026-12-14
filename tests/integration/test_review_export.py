@@ -672,7 +672,10 @@ def test_deferred_content_check_then_verify_content_completes_it(env: Env) -> No
     doc = json.loads(reports[0].read_text("utf-8"))
     assert [v["result"] for v in doc["videos"]] == ["OK"] * len(mp4s)
     assert env.q("SELECT * FROM export_items WHERE dest_rel_path LIKE '%Content_Verification_%' AND state='VERIFIED'")
-    assert env.verify_content(t).state == "NOTHING_TO_EXPORT"
+    assert "read again and matches the export record" in res.message
+    again = env.verify_content(t)                # no picture check is due; the drive is read again (F-EXP-3)
+    assert again.state == "COMPLETE" and "had already been checked picture by picture" in again.message
+    assert len(list(t.root.rglob("Content_Verification_*.json"))) == 1
 
 
 def test_full_mode_records_content_hash(env: Env) -> None:
@@ -920,9 +923,93 @@ def test_verify_content_failure_is_not_permanent_and_never_reported_as_all_check
     r2 = env.verify_content(t)                              # checked again, not "already checked"
     assert r2.state == "COMPLETE", r2
     assert all(i["content_check"] == "full" for i in env.q("SELECT * FROM export_items WHERE kind='mp4'"))
-    assert env.verify_content(t).state == "NOTHING_TO_EXPORT"
+    r3 = env.verify_content(t)
+    assert r3.state == "COMPLETE" and "had already been checked picture by picture" in r3.message
 
 
+# ------------------------------------------------------------------ F-EXP-3: a finished drive is read again
+def _change_one_byte(path: Path) -> None:
+    os.chmod(path, 0o666)
+    data = bytearray(path.read_bytes())
+    data[len(data) // 2] ^= 0x01
+    path.write_bytes(bytes(data))
+
+
+def test_a_finished_drive_is_read_again_and_compared_with_the_export_record(env: Env) -> None:
+    env.set_export(content_check="full")     # every video was checked picture by picture at export
+    t = env.drive("RC")
+    res = env.export(t)
+    _check_drive(env, t, res)
+    before = env.items(res.batch_id)            # type: ignore[arg-type]
+    r = env.verify_content(t)
+    assert r.state == "COMPLETE", r
+    assert f"Every file of the export on this drive ({len(before)}) was read again and matches" in r.message
+    assert "not part of the export" not in r.message
+    assert env.items(res.batch_id) == before, "the check changes nothing in the record"   # type: ignore[arg-type]
+    ev = env.q("SELECT severity, detail FROM events WHERE code='export_drive_rechecked'")
+    assert len(ev) == 1 and ev[0]["severity"] == "audit"
+    d = json.loads(ev[0]["detail"])
+    assert d["files"] == len(before) and d["differ"] == [] and d["not_in_the_record_count"] == 0
+    assert d["bytes"] == sum(i["size_bytes"] for i in before)
+
+
+@pytest.mark.parametrize("kind", ["original", "mp4", "document"])
+def test_a_file_changed_on_a_finished_drive_is_found(env: Env, kind: str) -> None:
+    """Same size, one bit: what "already checked" used to answer without reading the drive."""
+    env.set_export(content_check="full")     # every video was checked picture by picture at export
+    t = env.drive("CH")
+    res = env.export(t)
+    _check_drive(env, t, res)
+    victim = next(i for i in env.items(res.batch_id) if i["kind"] == kind)   # type: ignore[arg-type]
+    _change_one_byte(t.root / victim["dest_rel_path"])
+    r = env.verify_content(t)
+    assert r.state == "FAILED" and r.code == "E-003", r
+    assert f"1 file(s) on this drive do not match the export record: {victim['dest_rel_path']} (changed)" in (r.detail or "")
+    assert all(i["state"] == "VERIFIED" for i in env.items(res.batch_id))    # type: ignore[arg-type]
+    ev = env.q("SELECT severity, detail FROM events WHERE code='export_drive_rechecked'")
+    d = json.loads(ev[-1]["detail"])
+    assert ev[-1]["severity"] == "error" and [x["path"] for x in d["differ"]] == [victim["dest_rel_path"]]
+    assert d["differ"][0]["recorded_sha256"] == victim["sha256"] != d["differ"][0]["sha256"]
+    assert d["differ"][0]["bytes"] == victim["size_bytes"]
+
+
+def test_a_file_missing_from_a_finished_drive_is_found_and_an_added_one_is_said(env: Env) -> None:
+    env.set_export(content_check="full")     # every video was checked picture by picture at export
+    t = env.drive("MS")
+    res = env.export(t)
+    _check_drive(env, t, res)
+    items = env.items(res.batch_id)             # type: ignore[arg-type]
+    extra = (t.root / items[0]["dest_rel_path"]).parent / "added_later.mp4"
+    extra.write_bytes(b"not from the export")
+    r = env.verify_content(t)
+    assert r.state == "COMPLETE", r
+    rel = extra.relative_to(t.root).as_posix()
+    assert f"1 other file(s) on the drive are not part of the export: {rel}." in r.message
+    victim = t.root / items[0]["dest_rel_path"]
+    os.chmod(victim, 0o666)
+    victim.rename(victim.with_name("renamed" + victim.suffix))
+    r = env.verify_content(t)
+    assert r.state == "FAILED" and r.code == "E-003" and f"{items[0]['dest_rel_path']} (missing)" in (r.detail or "")
+    d = json.loads(env.q("SELECT detail FROM events WHERE code='export_drive_rechecked' ORDER BY event_id")[-1]["detail"])
+    assert d["not_in_the_record_count"] == 2 and d["differ"][0]["problem"] == "missing"
+
+
+def test_a_drive_this_computer_never_exported_to_is_not_called_checked(env: Env) -> None:
+    t = env.drive("NV")
+    (t.root / "something.mp4").write_bytes(b"x")
+    r = env.verify_content(t)
+    assert r.state == "NOTHING_TO_EXPORT" and "no finished export for this drive" in r.message
+    assert "Nothing was checked" in r.message
+    assert env.q("SELECT 1 FROM events WHERE code='export_drive_rechecked'") == []
+
+
+def test_the_drive_removed_during_the_re_check_is_an_interruption(env: Env) -> None:
+    env.set_export(content_check="full")     # every video was checked picture by picture at export
+    t = env.drive("RM")
+    _check_drive(env, t, env.export(t))
+    r = env.verify_content(t, io=FaultyIO(unplug_on_read_file=2))
+    assert r.state == "INTERRUPTED", r
+    assert env.verify_content(t).state == "COMPLETE"
 def test_verify_content_decoder_problem_is_recorded_as_not_checked(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     from sentinel.export import engine
     from sentinel.export.media import MediaError

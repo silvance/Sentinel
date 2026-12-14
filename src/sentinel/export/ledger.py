@@ -243,6 +243,15 @@ class ExportLedger:
                           "AND COALESCE(i.content_check, 'full') != 'full' ORDER BY i.item_id",
                           (drive_id, B_COMPLETE, I_VERIFIED))
 
+    def files_on_drive(self, drive_id: str) -> list[sqlite3.Row]:
+        """Every file the finished exports on this drive put there and verified (videos, originals, quarantined
+        files, lists and documents), with the SHA-256 recorded for it: what a later re-check of the drive compares
+        with (F-EXP-3)."""
+        return self.query("SELECT i.item_id, i.kind, i.dest_rel_path, i.sha256, i.size_bytes FROM export_items i "
+                          "JOIN export_batches b ON b.batch_id=i.batch_id WHERE b.drive_id=? AND b.state=? "
+                          "AND i.state=? AND i.sha256 IS NOT NULL ORDER BY i.item_id",
+                          (drive_id, B_COMPLETE, I_VERIFIED))
+
     def earlier_content_failures(self, drive_id: str) -> list[sqlite3.Row]:
         """MP4s of COMPLETE batches on this drive that an earlier version's picture check moved to FAILED
         (review 2026-11-12: they are no longer offered for checking, so they are reported instead)."""

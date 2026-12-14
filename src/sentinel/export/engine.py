@@ -135,7 +135,8 @@ class ReviewExporter:
 
     def verify_content(self) -> ExportResult:
         """Complete the decoded-picture check of every MP4 on this drive that was exported with
-        ``sampled`` or ``deferred`` (or no) content check. Byte-verifies each MP4 again first."""
+        ``sampled`` or ``deferred`` (or no) content check (byte-verifying each again first), then read every
+        file of the drive's finished exports again and compare it with the export record (F-EXP-3, 0.3.38)."""
         return self._locked(self._verify_content)
 
     def _locked(self, fn: Any) -> ExportResult:
@@ -818,8 +819,12 @@ class ReviewExporter:
         an interruption never leaves a video marked as checked without proof on the drive (it is simply
         checked again). A failed check never changes the item's state: it is recorded as content_check
         'mismatch' (pictures or bytes differ) or 'error' (could not be checked) and the video is checked
-        again next time, so a later run never says that every video was already checked."""
-        self._status("VERIFYING", "Checking the videos on the review drive picture by picture. Do not remove the drive.")
+        again next time, so a later run never says that every video was already checked.
+
+        F-EXP-3 (0.3.38): afterwards every file the finished exports put on this drive is read again and its
+        SHA-256 compared with the export record (:meth:`_recheck_files`). Before, a finished drive was answered
+        with "already checked" without being read, whatever had happened to it since."""
+        self._status("VERIFYING", "Checking the review drive. Do not remove the drive.")
         if not self.io.root_present(self.root):
             return self._fail_without_batch(ExportFailure("E-005", "target directory is not present"))
         try:
@@ -828,8 +833,9 @@ class ReviewExporter:
             return self._fail_without_batch(ExportFailure("E-005", str(exc)))
         todo = self.xl.deferred_mp4s(self.drive_id)
         earlier = self.xl.earlier_content_failures(self.drive_id)
-        if not todo and not earlier:
-            msg = "All videos on this drive have already been checked picture by picture."
+        if not todo and not earlier and not self.xl.files_on_drive(self.drive_id):
+            msg = ("This computer's record holds no finished export for this drive, so there is nothing to compare "
+                   "it with. Nothing was checked.")
             self._status("NOTHING_TO_EXPORT", msg, percent=100)
             return ExportResult("NOTHING_TO_EXPORT", None, msg)
         results: dict[str, list[tuple[int, dict[str, Any], dict[str, Any]]]] = {}
@@ -868,7 +874,7 @@ class ReviewExporter:
                 entry["checked_utc"] = iso_utc(time.time())
                 results.setdefault(it["batch_id"], []).append((int(it["item_id"]), entry, cols))
                 self._status("VERIFYING", f"Checking the videos picture by picture ({n + 1} of {len(todo)}). "
-                             "Do not remove the drive.", percent=int(100 * (n + 1) / len(todo)) - 1)
+                             "Do not remove the drive.", percent=int(50 * (n + 1) / len(todo)))
         finally:
             self._content_only = False
         try:
@@ -899,10 +905,81 @@ class ReviewExporter:
             return self._fail_without_batch(ExportFailure(
                 "E-003", f"{len(earlier)} video(s) on this drive did not match their original recordings on an "
                          f"earlier picture check: {paths}"))
-        msg = "All videos on this drive were checked picture by picture and match the original recordings."
+        # F-EXP-3: every file of the finished exports, read again (those the picture check has just read are not
+        # read twice).
+        just_read = {e["path"] for rows in results.values() for _, e, _ in rows if e.get("result") == "OK"}
+        try:
+            files, total, problems, unknown = self._recheck_files(just_read)
+        except ExportFailure as f:
+            return self._fail_without_batch(f)
+        except OSError as exc:
+            return self._fail_without_batch(self._classify(exc))
+        try:
+            self._event("error" if problems else "audit", "export_drive_rechecked",
+                        "A review drive was read again and compared with the export record",
+                        {"drive_id": self.drive_id, "files": files, "bytes": total, "differ": problems[:50],
+                         "not_in_the_record": unknown[:50], "not_in_the_record_count": len(unknown)})
+        except Exception:
+            log.exception("could not record event")
+        if problems:
+            shown = ", ".join(f"{p['path']} ({p['problem']})" for p in problems[:5])
+            return self._fail_without_batch(ExportFailure(
+                "E-003", f"{len(problems)} file(s) on this drive do not match the export record: {shown}"))
+        msg = ("All videos on this drive were checked picture by picture and match the original recordings. "
+               if todo else "Every video on this drive had already been checked picture by picture. ")
+        msg += f"Every file of the export on this drive ({files}) was read again and matches the export record."
+        if unknown:
+            msg += (f" {len(unknown)} other file(s) on the drive are not part of the export: "
+                    + ", ".join(unknown[:5]) + ("." if len(unknown) <= 5 else ", ..."))
         self._status("COMPLETE_REMOVE_MANUALLY", msg + " " + ManualRemovalFallback().eject(self.target).operator_message,
                      percent=100)
         return ExportResult("COMPLETE", None, msg)
+
+    def _recheck_files(self, just_read: set[str]) -> tuple[int, int, list[dict[str, Any]], list[str]]:
+        """Read every file of this drive's finished exports again and compare its SHA-256 with the export record.
+
+        Returns (files that match, their bytes, problems, other files found in the export's folders).
+        ``problems``: ``{"path", "problem": "missing" | "changed", ...}``. Changes nothing in the record and
+        nothing on the drive. Raises when the drive cannot be read (it was removed)."""
+        recorded: dict[str, Any] = {}
+        for it in self.xl.files_on_drive(self.drive_id or ""):
+            recorded[it["dest_rel_path"]] = it          # the newest record of a path
+        problems: list[dict[str, Any]] = []
+        files = total = 0
+        todo_bytes = sum(int(it["size_bytes"] or 0) for p, it in recorded.items() if p not in just_read) or 1
+        done = 0
+        for n, (rel, it) in enumerate(sorted(recorded.items())):
+            if rel in just_read:
+                files += 1
+                total += int(it["size_bytes"] or 0)
+                continue
+            dest = self.root / rel
+            if not self.io.exists(dest):
+                if not self.io.root_present(self.root):
+                    raise ExportFailure("E-002", "the review drive was removed during the check", interrupted=True)
+                problems.append({"path": rel, "problem": "missing", "kind": it["kind"]})
+                continue
+            sha, size, _method = self._read_hash(dest)
+            done += int(it["size_bytes"] or 0)
+            if sha != it["sha256"]:
+                problems.append({"path": rel, "problem": "changed", "kind": it["kind"], "recorded_sha256": it["sha256"],
+                                 "sha256": sha, "recorded_bytes": it["size_bytes"], "bytes": size})
+            else:
+                files += 1
+                total += size
+            self._status("VERIFYING", f"Reading every file on the review drive again ({n + 1} of {len(recorded)}). "
+                         "Do not remove the drive.", percent=min(99, 50 + int(50 * done / todo_bytes)), force=False)
+        # Files in the export's own folders that the record does not list: said, not judged (a computer the
+        # drive was opened on may have left its own files there).
+        unknown: list[str] = []
+        tops = sorted({p.split("/", 1)[0] for p in recorded if "/" in p})
+        for top in tops:
+            for folder, _dirs, names in os.walk(self.root / top):
+                for name in names:
+                    rel = (Path(folder) / name).relative_to(self.root).as_posix()
+                    if rel not in recorded:
+                        unknown.append(rel)
+        return files, total, problems, sorted(unknown)
 
     def _content_doc_rel(self, b: dict[str, Any]) -> str:
         """A new Content_Verification document name in the batch's manifest folder (never an existing one)."""

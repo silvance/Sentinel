@@ -6,6 +6,9 @@ Runs as its own process, separate from the recorder (both write the SQLite ledge
 
 ``python -m sentinel.export verify-content --config <toml> --target <drive folder>`` completes the
 picture-by-picture check of MP4s exported with ``content_check = "sampled"`` or ``"deferred"``.
+From 0.3.38 (F-EXP-3) it then reads every file of the drive's finished exports again and compares its SHA-256
+with the export record of this computer: a file changed or missing since the export fails the check (exit 2),
+files that are not part of the export are named.
 
 Exit codes: 0 complete (or nothing new to export), 2 failed (needs attention),
 3 interrupted (drive removed; run again with the same drive to finish), 1 usage/config error.
@@ -88,7 +91,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--allow-same-volume", action="store_true",
                    help="development/test only: allow a target on the recording storage volume")
     v = sub.add_parser("verify-content", help="compare every frame of the videos on a review drive whose picture "
-                                              "check was sampled or deferred")
+                                              "check was sampled or deferred, then read every exported file on "
+                                              "the drive again and compare it with this computer's export record")
     v.add_argument("--config", required=True)
     v.add_argument("--target", required=True)
     s = sub.add_parser("status", help="print the last export status")
