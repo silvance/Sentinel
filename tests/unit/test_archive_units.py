@@ -444,6 +444,118 @@ def test_missing_copy_is_marked_lost_requeued_and_counted(env: Env) -> None:
     assert env.codes().get("A-006") == Severity.CRITICAL
 
 
+# ------------------------------------------------------------------ F-EXP-4 (0.3.38): read again after attaching
+def _flip_a_bit(p: Path) -> None:
+    os.chmod(p, stat.S_IREAD | stat.S_IWRITE)
+    data = bytearray(p.read_bytes())
+    data[len(data) // 2] ^= 0x01
+    p.write_bytes(bytes(data))
+
+
+def _events(env: Env, code: str) -> list[dict[str, Any]]:
+    return [dict(json.loads(r["detail"]), severity=r["severity"]) for r in
+            env.ledger.query("SELECT severity, detail FROM events WHERE code=? ORDER BY event_id", (code,))]
+
+
+def test_a_copy_changed_without_changing_its_size_is_found_after_the_drive_is_attached_again(env: Env) -> None:
+    """TC-EXP-25: attaching compares sizes, so this copy stayed VERIFIED. Now every copy is read again."""
+    env.segments(3, size=MIB)
+    a = make_drive(env.tmp, "A")
+    drain(env.worker(SwitchLocator(a)))
+    assert _events(env, "archive_drive_rechecked") == [], "what was copied in this attachment is not read twice"
+    rows = env.ledger.query("SELECT * FROM archive_copies ORDER BY copy_id")
+    victim = rows[1]
+    p = a.root / victim["path"]
+    _flip_a_bit(p)
+    assert p.stat().st_size == victim["size_bytes"]
+    w = env.worker(SwitchLocator(a))
+    assert w.step() == "copied"                                 # attached (sizes agree: nothing lost yet)
+    assert w.att is not None and w.att.recheck_total == len(rows)
+    assert not env.ledger.query("SELECT 1 FROM archive_copies WHERE state='LOST'")
+    drain(w)
+    lost = env.ledger.query("SELECT * FROM archive_copies WHERE state='LOST'")
+    assert [r["copy_id"] for r in lost] == [victim["copy_id"]]
+    assert lost[0]["lost_reason"].startswith("content on the drive differs from the recorded SHA-256: found ")
+    changed = _events(env, "archive_copy_changed")
+    assert len(changed) == 1 and changed[0]["severity"] == "error" and changed[0]["path"] == victim["path"]
+    assert changed[0]["recorded_sha256"] == victim["sha256"] != changed[0]["found_sha256"]
+    assert changed[0]["found_bytes"] == victim["size_bytes"]
+    done = _events(env, "archive_drive_rechecked")
+    assert len(done) == 1 and done[0]["severity"] == "warning"
+    assert (done[0]["files"], done[0]["match"], done[0]["do_not_match"]) == (len(rows), len(rows) - 1, 1)
+    # the recording is still on this computer: copied again, the file that differs kept beside it, not deleted
+    assert sha_file(p) == victim["sha256"]
+    aside = [x for x in p.parent.iterdir() if layout.SET_ASIDE_MARK in x.name]
+    assert len(aside) == 1 and sha_file(aside[0]) == changed[0]["found_sha256"]
+    again = env.ledger.query("SELECT state FROM archive_copies WHERE segment_id=? AND kind=? ORDER BY copy_id",
+                             (victim["segment_id"], victim["kind"]))
+    assert [r["state"] for r in again] == ["LOST", "VERIFIED"]
+    # the lists on the drive were written again without the copy that differs; the journal names the new copy
+    doc = check_drive(a.root, env.ledger, _drive_ids(env)[0], complete=False)
+    assert victim["path"] not in {c["path"] for c in doc["copies"]}
+
+
+def test_an_unchanged_drive_is_read_again_and_nothing_in_the_log_changes(env: Env) -> None:
+    env.segments(3, size=MIB)
+    a = make_drive(env.tmp, "A")
+    drain(env.worker(SwitchLocator(a)))
+    before = [dict(r) for r in env.ledger.query("SELECT * FROM archive_copies ORDER BY copy_id")]
+    w = env.worker(SwitchLocator(a))
+    outcomes = drain(w)
+    assert outcomes[-1] == "idle" and outcomes.count("copied") >= len(before)
+    assert [dict(r) for r in env.ledger.query("SELECT * FROM archive_copies ORDER BY copy_id")] == before
+    done = _events(env, "archive_drive_rechecked")
+    assert len(done) == 1 and done[0]["severity"] == "info"
+    assert (done[0]["files"], done[0]["match"], done[0]["do_not_match"]) == (len(before), len(before), 0)
+    assert done[0]["bytes"] == sum(r["size_bytes"] for r in before)
+    assert _events(env, "archive_copy_changed") == []
+    assert w.step() == "idle" and len(_events(env, "archive_drive_rechecked")) == 1     # once per attachment
+
+
+def test_new_recordings_are_copied_before_the_drive_is_read_again(env: Env) -> None:
+    env.segments(4, size=MIB)
+    a = make_drive(env.tmp, "A")
+    drain(env.worker(SwitchLocator(a)))
+    w = env.worker(SwitchLocator(a))
+    assert w.step() == "copied" and w.att is not None           # attach
+    w.step()
+    left = len(w.att.recheck_todo)
+    assert 0 < left < w.att.recheck_total
+    new = env.segments(1, size=MIB)
+    w.step()
+    assert len(w.att.recheck_todo) == left, "the step copied the new recording instead"
+    assert env.ledger.query("SELECT 1 FROM archive_copies WHERE segment_id=? AND state='VERIFIED'", (new[0],))
+    drain(w)
+    assert _events(env, "archive_drive_rechecked")[0]["do_not_match"] == 0
+
+
+def test_swap_does_not_wait_for_the_drive_to_be_read_again(env: Env) -> None:
+    env.segments(4, size=MIB)
+    a = make_drive(env.tmp, "A")
+    drain(env.worker(SwitchLocator(a)))
+    ej = FakeEjector()
+    w = env.worker(SwitchLocator(a), remover=ej)
+    w.step()
+    w.step()
+    assert w.att is not None and w.att.recheck_todo
+    w.request_swap()
+    w.step()
+    assert w.att is None and ej.ejected, "taken out at once"
+    assert _events(env, "archive_drive_rechecked") == [], "not said to be read again when it was not"
+
+
+def test_the_drive_pulled_while_it_is_read_again_is_a_removal_not_a_changed_file(env: Env) -> None:
+    env.segments(3, size=MIB)
+    a = make_drive(env.tmp, "A")
+    drain(env.worker(SwitchLocator(a)))
+    io = FaultyIO(unplug_on_read_file=2)
+    w = env.worker(SwitchLocator(a, io), io=io)
+    for _ in range(6):
+        w.step()
+    assert not env.ledger.query("SELECT 1 FROM archive_copies WHERE state='LOST'")
+    assert _events(env, "archive_copy_changed") == []
+
+
 def test_lost_copy_counts_in_backlog_until_recopied(env: Env) -> None:
     ids = env.segments(1)
     a = make_drive(env.tmp, "A")

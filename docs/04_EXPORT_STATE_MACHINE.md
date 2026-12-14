@@ -87,7 +87,8 @@ own USB connection (docs/09, "Recommended instead"; bench steps U.1-U.4).
 copies it to its own storage and checks every file against `SHA256SUMS.txt` (docs/10_OFFICE_TRANSFER.md).
 Back on the laptop, an administrator (the agent) selects it and presses **Return to service…**, naming the
 office destination, who copied it and when, and confirming the check. The archive copier then, between two
-files: checks every recorded copy is still on the drive (else nothing happens), records the copies as
+files: checks every recorded copy is still on the drive with its recorded size (else nothing happens; this
+step does not read the files again: the office's check of its own copy is what covers their content), records the copies as
 TRANSFERRED (audit event `archive_drive_returned`, hash chain), and only then deletes them, the index and the
 playlists from the drive. The drive keeps its marker and label and is used again. Transferred recordings
 count as archived (not copied again, no A-006) and, for local retention, as copies that left the laptop.
@@ -160,7 +161,7 @@ drive 1 and copying moves to drive 2. If drive 2 is then pulled instead of drive
 | What the person does next | What happens |
 |---|---|
 | nothing yet | Recording continues on the computer; nothing is copied. **Until 0.3.28 the page showed no alert** and went on asking for drive 1 to be taken out; only the log had `archive_drive_removed`. Since 0.3.28 the message reads "SSD_2 was unplugged, but the drive to take out is SSD_1. Plug SSD_2 back in: ...", with A-003, and the recordings that wait are counted |
-| plugs drive 2 back in | The copier attaches it at the next scan, checks every copy recorded on it (size; missing ones are marked lost and copied again, A-006), copies what was recorded meanwhile, and the page again names drive 1 as ready to be taken out. The warning clears |
+| plugs drive 2 back in | The copier attaches it at the next scan, checks every copy recorded on it (size; missing ones are marked lost and copied again, A-006; from 0.3.38 each copy is then also read again and its SHA-256 compared, in the background, and one that differs is marked lost the same way), copies what was recorded meanwhile, and the page again names drive 1 as ready to be taken out. The warning clears |
 | takes drive 1 out as well | No drive: A-003 as before ("removed without preparing it. No recordings were lost") |
 | later plugs drive 1 back in (drive 2 is at the office) | Drive 1 was swapped and not returned, so nothing is copied to it; the message says so and names Cancel swap, which an operator can press and which puts drive 1 back in use |
 
@@ -260,6 +261,16 @@ Existing destination files are never overwritten (same hash → re-verify and re
 hash → explicit conflict). Local sources are never deleted by export. Reviewer MP4s are grouped
 only from contiguous segments (no gap row between them, same codec parameters); a gap always
 starts a new file and is named in the manifest.
+
+Checking a finished review drive again (0.3.38, validation F-EXP-3). `export verify-content` (the Drives page's
+"Check the video on the drive") first completes the picture-by-picture check of videos exported with a sampled
+or deferred check, then reads every file the finished exports put on the drive and compares its SHA-256 with
+this computer's export record (`export_items`). A file that is missing or differs fails the check (E-003; the
+log event `export_drive_rechecked` names it with both hashes); files in the export's folders or at the top of
+the drive that are not part of the export are named in the result and in the event, and do not fail it. It
+changes nothing on the drive and nothing in the record of the export. It needs the computer that made the
+export: on any other computer, use the independent verifier (docs/13). Before 0.3.38 the command answered
+"already checked" on a finished drive without reading it.
 
 Sound (validation 2026-12-12, F-AUD-1/4). Where the recordings hold sound, the MP4 carries the original's
 AAC copied unchanged (`-c:a copy`). The content hash, the per-frame hash lists and the independent verifier

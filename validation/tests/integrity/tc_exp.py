@@ -26,6 +26,14 @@ visible on the drive alone"), CL-08 / CL-09 Limits, docs/04 + archive/worker.py 
 "every recorded copy must be on the drive with its recorded size", missing ones marked LOST), and for
 verify-content its docstring ("Check every MP4 on this drive whose pictures were not yet compared in full").
 Values: "detected" / "not detected" / "n/a".
+
+0.3.38 (findings F-EXP-3 and F-EXP-4), written before the first run against the changed code: the SENTINEL column
+is now expected to read "detected" for TC-EXP-02..16 (`export verify-content` reads every file of the finished
+export again and compares it with this computer's export record; a file that is not part of the export is named)
+and for TC-EXP-25 and -27 (the copier reads an attached archive drive again and compares SHA-256). In the run of
+0.3.33 (validation/results/integrity/tc_exp_results.json, kept as it is) these were expected and found "not
+detected". TC-EXP-22 and -26 stay "not detected": the copier looks at the copies it recorded, not for other files.
+Set SENTINEL_VALIDATION_RESULTS to write a later run to another folder.
 """
 
 from __future__ import annotations
@@ -196,7 +204,9 @@ def r_damaged_same_size_mp4(case: Path) -> str:
 
 
 def r_added(case: Path) -> str:
-    p = case / "review" / "Recordings" / "2026-12-12" / "023400-023410_UTC.mp4"
+    # beside the genuine ones, in their day folder (the folder was named for the day of the first run, 2026-12-12,
+    # and the case could not run on another day; corrected 2026-12-14)
+    p = (case / "review" / mp4s(case)[0]).parent / "023400-023410_UTC.mp4"
     shutil.copyfile(case / "review" / mp4s(case)[0], p)
     return "a planted MP4 added under Recordings/ (a copy of a genuine one under a new time name)"
 
@@ -436,8 +446,12 @@ def sentinel_verify_content(case: Path) -> dict[str, Any]:
     try:
         target = ExportTarget(case / "review", {"drive_uuid": "rev-validation", "label": "REVIEW"})
         res = ReviewExporter(cfg, target, ledger=led, allow_same_volume=True).verify_content()
-        return {"state": res.state, "message": res.message[:300],
-                "result": D if res.state not in ("NOTHING_TO_EXPORT", "COMPLETE") else ND}
+        # From 0.3.38 the command also reads the whole drive again (F-EXP-3). A file changed or missing fails it;
+        # a file that is not part of the export is named in its message and in the log, and counts as detected.
+        named = "not part of the export" in res.message
+        return {"state": res.state, "message": res.message[:600], "detail": (res.detail or "")[:600],
+                "other_files_named": named,
+                "result": D if (res.state not in ("NOTHING_TO_EXPORT", "COMPLETE") or named) else ND}
     finally:
         led.close()
 
@@ -468,14 +482,19 @@ def sentinel_reconcile(case: Path) -> dict[str, Any]:
         w.resume()                     # is not used again until the operator continues on it (worker.resume, the
         w.step()                       # window's "Continue"); then: attach + reconcile (first run: no resume, so the
         #                                reconcile never ran and the SENTINEL column read "reconcile did not run")
+        for _ in range(500):           # from 0.3.38 (F-EXP-4) the copier then reads the drive again, one file a step,
+            if w.step() != "copied":   # while nothing waits to be copied: step until it has nothing left to do
+                break
         lost = led.query("SELECT path, lost_reason FROM archive_copies WHERE state='LOST'")
         att = led.query("SELECT detail FROM events WHERE code='archive_drive_attached' ORDER BY event_id DESC LIMIT 1")
         probs = led.query("SELECT kind, path FROM archive_problems")[p0:]
+        again = led.query("SELECT detail FROM events WHERE code='archive_drive_rechecked' ORDER BY event_id DESC LIMIT 1")
         w.stop(10) if hasattr(w, "stop") else None
         reattached = len(led.query("SELECT 1 FROM events WHERE code='archive_drive_attached'")) > n_att
         return {"result": (D if (len(lost) > len(before) or probs) else ND) if reattached else "reconcile did not run",
                 "reattached": reattached,
                 "marked_lost": [dict(r) for r in lost], "attach_event": json.loads(att[0]["detail"]) if att else None,
+                "read_again_event": json.loads(again[0]["detail"]) if again else None,
                 "problems_recorded": [dict(r) for r in probs]}
     finally:
         led.close()
@@ -487,40 +506,40 @@ ARCHIVE = "archive"
 CASES: list[tuple[str, str, str, Callable[[Path], str], dict[str, str], str]] = [
     ("TC-EXP-01", "review: genuine", REVIEW, r_genuine,
      dict(V=ND, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=ND), "CL-08 Accept 1"),
-    ("TC-EXP-02", "review: file missing", REVIEW, r_missing, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=ND),
+    ("TC-EXP-02", "review: file missing", REVIEW, r_missing, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=D),
      "docs/13 3 drive: every listed file present"),
-    ("TC-EXP-03", "review: file duplicated", REVIEW, r_duplicated, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=ND),
+    ("TC-EXP-03", "review: file duplicated", REVIEW, r_duplicated, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=D),
      "docs/13 3: every file must be in a list"),
-    ("TC-EXP-04", "review: file renamed", REVIEW, r_renamed, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=ND),
+    ("TC-EXP-04", "review: file renamed", REVIEW, r_renamed, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=D),
      "docs/13 3"),
-    ("TC-EXP-05", "review: MP4 truncated", REVIEW, r_truncated, dict(V=D, SUMS=D, FORM=ND, LOG=ND, FRAMES=D, SENTINEL=ND),
+    ("TC-EXP-05", "review: MP4 truncated", REVIEW, r_truncated, dict(V=D, SUMS=D, FORM=ND, LOG=ND, FRAMES=D, SENTINEL=D),
      "docs/13 3 SHA-256 and size as listed"),
-    ("TC-EXP-06", "review: original damaged (1 bit)", REVIEW, r_damaged, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=ND),
+    ("TC-EXP-06", "review: original damaged (1 bit)", REVIEW, r_damaged, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=D),
      "docs/13 3; CL-08 Accept 2"),
     ("TC-EXP-07", "review: MP4 damaged, same size", REVIEW, r_damaged_same_size_mp4,
-     dict(V=D, SUMS=D, FORM=ND, LOG=ND, FRAMES=D, SENTINEL=ND), "docs/13 3"),
-    ("TC-EXP-08", "review: file added", REVIEW, r_added, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=ND),
+     dict(V=D, SUMS=D, FORM=ND, LOG=ND, FRAMES=D, SENTINEL=D), "docs/13 3"),
+    ("TC-EXP-08", "review: file added", REVIEW, r_added, dict(V=D, SUMS=D, FORM=ND, LOG=ND, SENTINEL=D),
      "docs/13 3: every file must be in a list"),
     ("TC-EXP-09", "review: MP4 changed + lists rewritten consistently (form left)", REVIEW, r_rewrite_lists,
-     dict(V=D, SUMS=ND, FORM=D, LOG=D, FRAMES=D, SENTINEL=ND),
+     dict(V=D, SUMS=ND, FORM=D, LOG=D, FRAMES=D, SENTINEL=D),
      "CL-08 Limits + Accept 3; docs/13 3 custody form"),
     ("TC-EXP-10", "review: MP4 changed + lists AND custody form rewritten", REVIEW, r_rewrite_lists_and_form,
-     dict(V=ND, SUMS=ND, FORM=ND, LOG=D, FRAMES=D, SENTINEL=ND),
+     dict(V=ND, SUMS=ND, FORM=ND, LOG=D, FRAMES=D, SENTINEL=D),
      "docs/13 7 (not visible on the drive alone); CL-08 Limits: only the log's hashes or the MP4's content hash"),
     ("TC-EXP-11", "review: audio track added to an MP4, pictures untouched, lists and form rewritten", REVIEW,
-     r_audio_added_rewrite_all, dict(V=ND, SUMS=ND, FORM=ND, LOG=D, FRAMES=ND, SENTINEL=ND),
+     r_audio_added_rewrite_all, dict(V=ND, SUMS=ND, FORM=ND, LOG=D, FRAMES=ND, SENTINEL=D),
      "docs/13 3 frames compares the video stream only (-map 0:v:0 -an); CL-03 'not that the audio is unchanged'"),
     ("TC-EXP-12", "review: custody form's SHA-256 edited", REVIEW, r_form_hash_edited,
-     dict(V=D, SUMS=ND, FORM=D, LOG=ND, SENTINEL=ND), "docs/13 3 custody_form_mismatch; CL-09 Accept"),
+     dict(V=D, SUMS=ND, FORM=D, LOG=ND, SENTINEL=D), "docs/13 3 custody_form_mismatch; CL-09 Accept"),
     ("TC-EXP-13", "review: custody form's operator edited", REVIEW, r_form_operator_edited,
-     dict(V=ND, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=ND),
+     dict(V=ND, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=D),
      "docs/13 3: 'Anything else on the form ... is not checked'; CL-09 Limits (documented limit)"),
     ("TC-EXP-14", "review: forged custody form naming another export", REVIEW, r_form_forged_other_export,
-     dict(V=D, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=ND), "docs/13 3 custody_form_unmatched"),
+     dict(V=D, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=D), "docs/13 3 custody_form_unmatched"),
     ("TC-EXP-15", "review: forged custody form copying the genuine one, operator and camera changed", REVIEW,
-     r_form_forged_copy, dict(V=ND, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=ND),
+     r_form_forged_copy, dict(V=ND, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=D),
      "docs/13 3 + CL-09 Limits: form bytes unprotected (documented limit)"),
-    ("TC-EXP-16", "review: custody form deleted", REVIEW, r_form_deleted, dict(V=ND, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=ND),
+    ("TC-EXP-16", "review: custody form deleted", REVIEW, r_form_deleted, dict(V=ND, SUMS=ND, FORM=ND, LOG=ND, SENTINEL=D),
      "CL-09 Limits: the form is in no list (documented limit)"),
     ("TC-EXP-20", "archive: genuine", ARCHIVE, a_genuine, dict(V=ND, SUMS=ND, LOG=ND, SENTINEL=ND), "CL-07 Accept"),
     ("TC-EXP-21", "archive: file missing", ARCHIVE, a_missing, dict(V=D, SUMS=D, LOG=D, SENTINEL=D),
@@ -530,11 +549,11 @@ CASES: list[tuple[str, str, str, Callable[[Path], str], dict[str, str], str]] = 
     ("TC-EXP-23", "archive: file renamed", ARCHIVE, a_renamed, dict(V=D, SUMS=D, LOG=D, SENTINEL=D), "docs/13 3; LOST"),
     ("TC-EXP-24", "archive: file truncated", ARCHIVE, a_truncated, dict(V=D, SUMS=D, LOG=D, SENTINEL=D),
      "docs/13 3; reconcile size check -> LOST"),
-    ("TC-EXP-25", "archive: file damaged, same size", ARCHIVE, a_damaged, dict(V=D, SUMS=D, LOG=D, SENTINEL=ND),
+    ("TC-EXP-25", "archive: file damaged, same size", ARCHIVE, a_damaged, dict(V=D, SUMS=D, LOG=D, SENTINEL=D),
      "docs/13 3; reconcile compares SIZE only (worker docstring)"),
     ("TC-EXP-26", "archive: file added", ARCHIVE, a_added, dict(V=D, SUMS=D, LOG=ND, SENTINEL=ND), "docs/13 3"),
     ("TC-EXP-27", "archive: file changed (same size) + all four lists rewritten", ARCHIVE, a_rewrite_lists,
-     dict(V=ND, SUMS=ND, LOG=D, SENTINEL=ND),
+     dict(V=ND, SUMS=ND, LOG=D, SENTINEL=D),
      "docs/13 7: not visible on the drive alone; the log's archive_copies (chained) shows it"),
 ]
 

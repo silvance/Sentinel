@@ -35,7 +35,8 @@ from typing import Any
 REPO = Path(__file__).resolve().parents[3]
 TOOL = REPO / "tools" / "sentinel_verify.py"
 STD_CHAIN_PS1 = Path(__file__).resolve().parent / "std_chain_check.ps1"
-RESULTS = REPO / "validation" / "results" / "integrity"
+# SENTINEL_VALIDATION_RESULTS: write a later run somewhere else, so the results of an earlier version stay as they are
+RESULTS = Path(os.environ.get("SENTINEL_VALIDATION_RESULTS", str(REPO / "validation" / "results" / "integrity")))
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
 DIST = Path(os.environ.get("SENTINEL_DIST", str(REPO.parent.parent.parent / "dist" / "Sentinel")))
 

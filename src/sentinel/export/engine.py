@@ -53,7 +53,8 @@ from .media import (MediaError, frame_hashes_from_path, frame_hashes_from_stream
                     audio_codec_of, has_decode_errors, packet_pts, remux_concat, review_audio)
 from .planner import PlanError, Planner
 from .status import STATUS_FILE, ExportStatusWriter
-from .target import (ExportTarget, ManualRemovalFallback, SafeRemover, TargetError, archive_drive_reason,
+from .target import (DRIVE_MARKER, ExportTarget, ManualRemovalFallback, SafeRemover, TargetError,
+                     archive_drive_reason,
                      protected_volume_conflicts, system_paths)
 
 log = logging.getLogger(__name__)
@@ -915,7 +916,7 @@ class ReviewExporter:
         except OSError as exc:
             return self._fail_without_batch(self._classify(exc))
         try:
-            self._event("error" if problems else "audit", "export_drive_rechecked",
+            self._event("error" if problems else "warning" if unknown else "audit", "export_drive_rechecked",
                         "A review drive was read again and compared with the export record",
                         {"drive_id": self.drive_id, "files": files, "bytes": total, "differ": problems[:50],
                          "not_in_the_record": unknown[:50], "not_in_the_record_count": len(unknown)})
@@ -979,6 +980,10 @@ class ReviewExporter:
                     rel = (Path(folder) / name).relative_to(self.root).as_posix()
                     if rel not in recorded:
                         unknown.append(rel)
+        # ... and files beside those folders, at the top of the drive (a second custody form, for one). The drive's
+        # own marker belongs there; folders at the top that the export did not make are not looked into.
+        with os.scandir(self.root) as entries:
+            unknown += [e.name for e in entries if e.is_file() and e.name not in recorded and e.name != DRIVE_MARKER]
         return files, total, problems, sorted(unknown)
 
     def _content_doc_rel(self, b: dict[str, Any]) -> str:

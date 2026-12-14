@@ -17,7 +17,10 @@ Mechanism (design choice, see docs/branches/design-archive-drive.md):
 * On attach the drive is reconciled FIRST: recorded copies that are missing are restored from their
   ``.partial`` if that still matches the sealed hash (a rename rolled back by an unclean unplug),
   otherwise marked LOST (row kept, segment queued again, persistent alert A-006); only then are
-  stray ``.partial`` files deleted.
+  stray ``.partial`` files deleted. That step compares names and sizes. From 0.3.38 (validation F-EXP-4) every
+  copy that was on the drive is then read again and its SHA-256 compared with the recorded one, one file at a
+  time while nothing waits to be copied (:meth:`ArchiveWorker._recheck_step`); a copy that differs is marked
+  LOST in the same way, and one event (``archive_drive_rechecked``) says when the whole drive has been read.
 * ``Sentinel/<camera>/INDEX/`` is rewritten on attach, after each ``index_every_s`` of copied
   footage (default one hour; also after an hour of wall time with new copies) and on swap.
 * Swap: :meth:`ArchiveWorker.request_swap` (or ``python -m sentinel.archive swap``) → the file in
@@ -154,6 +157,12 @@ class Attached:
     clock_seen_copies: int = -1                             # copies_this_attach when clock_todo was last filled
     clock_failed: set[str] = field(default_factory=set)     # recordings that could not be prepared (this attach)
     clock_made: int = 0
+    # Reading again what was already on the drive when it was attached (0.3.38, F-EXP-4): see _recheck_step
+    recheck_todo: list[dict[str, Any]] = field(default_factory=list)
+    recheck_total: int = 0
+    recheck_files: int = 0
+    recheck_bytes: int = 0
+    recheck_changed: int = 0
 
 
 @dataclass
@@ -556,6 +565,9 @@ class ArchiveWorker:
                 return "copied" if self.att is not None else "absent"
             if self.att is None:
                 return "absent"
+            # ... and after that, what was on the drive when it was attached is read again (F-EXP-4).
+            if self._recheck_step():
+                return "copied" if self.att is not None else "absent"
             if self._skip or self.source_failed:
                 self._set(ST_ATTENTION, "Some recordings could not be copied to the archive drive.")
             else:
@@ -670,6 +682,12 @@ class ArchiveWorker:
         try:
             restored, lost, removed = self._reconcile(root, drive_id)
             q = self.al.backlog(drive_id)
+            # F-EXP-4 (0.3.38): what the reconcile found present with its recorded size is read again, one file at
+            # a time when nothing waits to be copied (_recheck_step). Oldest first (pop() takes from the end).
+            self.att.recheck_todo = [
+                {k: c[k] for k in ("copy_id", "segment_id", "kind", "path", "sha256", "size_bytes")}
+                for c in reversed(self.al.copies_on(drive_id))]
+            self.att.recheck_total = len(self.att.recheck_todo)
         except BaseException as exc:
             # Review 2026-11-12: the drive stayed attached without its reconcile, which was never run again for
             # this insertion (missing copies kept counting as archived). Not attached: the next step tries again.
@@ -710,7 +728,9 @@ class ArchiveWorker:
         """FIRST on attach, before any temporary file is deleted: every recorded copy must be on the
         drive with its recorded size. A missing one whose ``.partial`` still matches the sealed hash is
         restored (its rename was rolled back by an unclean removal); otherwise it is marked LOST.
-        Then the remaining ``.partial`` files (never claimed) are deleted. Returns (restored, lost, removed)."""
+        Then the remaining ``.partial`` files (never claimed) are deleted. Returns (restored, lost, removed).
+
+        Names and sizes only: the content is read again afterwards, file by file (:meth:`_recheck_step`, F-EXP-4)."""
         assert self.al is not None
         partials = {p for p in self.io.stray_partials(root / layout.ROOT)}
         restored = lost = 0
@@ -751,6 +771,64 @@ class ArchiveWorker:
             except OSError as exc:
                 log.warning("could not discard %s: %s", p, exc)
         return restored, lost, removed
+
+    def _recheck_step(self) -> bool:
+        """F-EXP-4 (0.3.38): read again one copy that was already on the drive when it was attached, and compare
+        its SHA-256 with the recorded one. True: a file was read (look again without waiting).
+
+        Attaching compares names and sizes only (:meth:`_reconcile`), so a file changed without changing its
+        size stayed VERIFIED in the recording log. Reading a whole drive takes hours, and nothing may wait for
+        it (copying, Swap), so it is done here: one file per step, only while nothing waits to be copied. A copy
+        that differs is marked LOST like a missing one (the recording is queued again; the file that differs is
+        moved aside, not deleted, when it is copied again). What matches changes nothing in the log; one event
+        says when the whole drive has been read."""
+        att = self.att
+        assert att is not None and self.al is not None
+        if not att.recheck_todo:
+            return False
+        c = att.recheck_todo.pop()
+        root = Path(att.target.root)
+        reason = None
+        found: dict[str, Any] = {}
+        try:
+            sha, n, _method = self._read_hash(root / c["path"])
+            if sha != c["sha256"]:
+                reason = "content on the drive differs from the recorded SHA-256"
+                found = {"sha256": sha, "bytes": n}
+            else:
+                att.recheck_files += 1
+                att.recheck_bytes += n
+        except OSError as exc:
+            if not self.io.root_present(root):
+                att.recheck_todo.append(c)
+                self._detached(unexpected=True)
+                self._set(ST_ABSENT, MSG_REMOVED)
+                return True
+            reason = ("file missing from the drive" if isinstance(exc, FileNotFoundError)
+                      else f"cannot be read on the drive: {type(exc).__name__}: {exc}"[:300])
+        if reason is not None:
+            att.recheck_changed += 1
+            self.al.mark_lost(c["copy_id"], reason if not found else
+                              f"{reason}: found {found['sha256']} ({found['bytes']} bytes)")
+            att.stale_index = True          # the lists on the drive no longer name it as a checked copy
+            att.next_index_retry = 0.0
+            log.error("archive copy %s no longer matches the recording log: %s", c["path"], reason)
+            self._event("error", "archive_copy_changed", "A recording on the archive drive no longer matches what "
+                        "was recorded when it was copied; it is no longer counted as archived",
+                        {"drive_id": att.drive_id, "path": c["path"], "segment_id": c["segment_id"],
+                         "kind": c["kind"], "reason": reason, "recorded_sha256": c["sha256"],
+                         "recorded_bytes": c["size_bytes"], **({"found_" + k: v for k, v in found.items()})})
+        if not att.recheck_todo:
+            log.info("archive drive %s read again since it was attached: %d file(s) match, %d do not", att.drive_id,
+                     att.recheck_files, att.recheck_changed)
+            self._event("warning" if att.recheck_changed else "info", "archive_drive_rechecked",
+                        "Every recording that was on the archive drive when it was connected was read again and "
+                        "compared with the recording log",
+                        {"drive_id": att.drive_id, "label": att.target.label, "files": att.recheck_total,
+                         "match": att.recheck_files, "bytes": att.recheck_bytes,
+                         "do_not_match": att.recheck_changed})
+            self._publish(force=True)
+        return True
 
     def _restore_from_partial(self, root: Path, part: Path, dest: Path, c: Any) -> bool:
         """Put back a verified copy from its ``.partial`` if that still matches the sealed hash. A ``.partial`` that
