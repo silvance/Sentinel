@@ -20,3 +20,6 @@ releases/
 # virtualenvs on a second development machine (.venv and .venv-build point at the first one's Python)
 .venv-tdy/
 .venv-build-tdy/
+
+# reference data sets for the reference camera (large; their truth.json is kept with the results)
+validation/reference-data/
