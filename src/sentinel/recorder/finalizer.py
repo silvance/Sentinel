@@ -220,7 +220,8 @@ class Finalizer:
             start_s = prev[0][0] if prev else ins.first_ts_s
             end_s = (start_s + ins.duration_s) if start_s is not None and ins.duration_s is not None else None
         lead_s = None
-        if seq == 0 and job.stream_start_s is not None and ins.first_ts_s is not None and ins.duration_s is not None:
+        if (seq == 0 and job.stream_start_s is not None and job.stream_end_s is not None
+                and ins.first_ts_s is not None and ins.duration_s is not None):
             # F-REF-3 (0.3.38): FFmpeg lists a run's first sound file from the run's time zero. A camera sends a new
             # viewer the pictures since the last key picture at once and the sound from now on, so the first sound
             # can be up to a key-picture interval later than that (0.09 to 0.53 s measured with the reference
