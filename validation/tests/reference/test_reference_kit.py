@@ -257,3 +257,33 @@ def test_faults_are_in_the_log_and_in_what_is_sent(tmp_path: Path) -> None:
     kinds = [(r["e"], r.get("kind")) for r in recs if r["e"].startswith("fault")]
     assert ("fault", "freeze") in kinds and ("fault_end", "freeze") in kinds and ("fault", "audio-drop") in kinds
     assert os.path.getsize(tmp_path / "sent.jsonl") > 0
+
+
+# ------------------------------------------------------------------ the checker's sound time-stamp rule (REF-S4)
+def test_sound_time_stamps_are_judged_by_place(tmp_path: Path) -> None:
+    sig = refsignal.Signal()
+
+    def check(blocks: list[tuple[int, int]]) -> refcheck.SoundCheck:
+        """``blocks``: (packet number, time stamp in ms)."""
+        path = tmp_path / f"s{len(list(tmp_path.iterdir()))}.mka"
+        path.write_bytes(_mka([(ts, sig.packet(m)) for m, ts in blocks]))
+        sc = refcheck.SoundCheck()
+        sc.new_run()
+        sc.file(path, path.name)
+        return sc
+
+    # After sound was left out the checker finds its place again by the next second's marker, so the parts are
+    # a few seconds long, as in a recording.
+    whole = check([(m, 20 * m) for m in range(120)])
+    assert (whole.ts_off, whole.left_out_places) == (0, 0) and whole.different_bytes == whole.unplaced_bytes == 0
+    # Five packets left out, and the time stamps step by those 100 ms: the excepted place, and exact.
+    left = check([(m, 20 * m) for m in range(60)] + [(m, 20 * m) for m in range(65, 200)])
+    assert (left.ts_off, left.left_out_places, left.left_out_exact) == (0, 1, 1)
+    assert left.unplaced_bytes == 0
+    # The same place with time stamps that run on as if nothing were missing: excepted, but reported as not exact.
+    closed = check([(m, 20 * m) for m in range(60)] + [(m, 20 * (m - 5)) for m in range(65, 200)])
+    assert (closed.ts_off, closed.left_out_places, closed.left_out_exact) == (0, 1, 0)
+    # A step in the time stamps where no sound is missing is off, however many places were left out elsewhere.
+    off = check([(m, 20 * m) for m in range(60)] + [(m, 20 * m + 7) for m in range(60, 90)]
+                + [(m, 20 * m + 7) for m in range(95, 230)])
+    assert (off.ts_off, off.left_out_places, off.left_out_exact) == (1, 1, 1) and off.ts_worst == 7.0

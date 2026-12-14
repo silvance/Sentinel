@@ -1,6 +1,6 @@
 {
  "what": "comparison of a recording with what the reference camera sent (validation/tests/reference)",
- "made_utc": "2026-12-14T16:51:40.031792Z",
+ "made_utc": "2026-12-14T16:59:16.649693Z",
  "dataset": {
   "video_sha256": "b0173d1a98905c2ad53eb229f52443d3861b41a99f8a459f33b3bbf855843324",
   "width": 1920,
@@ -125,9 +125,10 @@
    "criterion": "each sound block's time stamp is within 1 ms of the end of the block before it, except where the reference camera left sound out",
    "pass": true,
    "measured": {
-    "off": 1,
-    "worst_ms": 320.0,
-    "places_where_sound_was_left_out": 5
+    "off": 0,
+    "worst_ms": 0.0,
+    "places_where_sound_was_left_out": 1,
+    "of_these_the_time_stamp_steps_by_what_was_left_out": 1
    }
   },
   {
@@ -160,6 +161,18 @@
    "min": -0.5586,
    "median": -0.057,
    "max": 0.0237
+  },
+  "first_sound_in_a_file_after_its_stated_start_s": {
+   "n": 14,
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.527
+  },
+  "first_sound_in_a_file_by_its_own_time_stamps_minus_reference_s": {
+   "n": 14,
+   "min": 0.0032,
+   "median": 0.0046,
+   "max": 0.0068
   }
  },
  "pictures": {
@@ -169,31 +182,36 @@
     "after": 1799,
     "next": 1980,
     "step": 181,
-    "where": "CAM01/20261214T164455Z-89fb939d/seg_000002.ts"
+    "where": "CAM01/20261214T164455Z-89fb939d/seg_000002.ts",
+    "where_before": "CAM01/20261214T164455Z-89fb939d/seg_000001.ts"
    },
    {
     "after": 4199,
     "next": 4470,
     "step": 271,
-    "where": "CAM01/20261214T164722Z-68eca09a/seg_000000.ts"
+    "where": "CAM01/20261214T164722Z-68eca09a/seg_000000.ts",
+    "where_before": "CAM01/20261214T164455Z-89fb939d/seg_000004.ts"
    },
    {
     "after": 5999,
     "next": 6030,
     "step": 31,
-    "where": "CAM01/20261214T164814Z-c6fc4ee6/seg_000000.ts"
+    "where": "CAM01/20261214T164814Z-c6fc4ee6/seg_000000.ts",
+    "where_before": "CAM01/20261214T164722Z-68eca09a/seg_000001.ts"
    },
    {
     "after": 7499,
     "next": 8010,
     "step": 511,
-    "where": "CAM01/20261214T164920Z-12209f77/seg_000000.ts"
+    "where": "CAM01/20261214T164920Z-12209f77/seg_000000.ts",
+    "where_before": "CAM01/20261214T164814Z-c6fc4ee6/seg_000001.ts"
    },
    {
     "after": 9299,
     "next": 9810,
     "step": 511,
-    "where": "CAM01/20261214T165020Z-c9a84324/seg_000000.ts"
+    "where": "CAM01/20261214T165020Z-c9a84324/seg_000000.ts",
+    "where_before": "CAM01/20261214T164920Z-12209f77/seg_000001.ts"
    }
   ],
   "examples_of_differences": [],
@@ -272,35 +290,154 @@
     "after": 4998,
     "next": 5015,
     "step": 17,
-    "where": "CAM01/20261214T164455Z-89fb939d/aud_000003.mka"
+    "where": "CAM01/20261214T164455Z-89fb939d/aud_000003.mka",
+    "where_before": "CAM01/20261214T164455Z-89fb939d/aud_000003.mka"
    },
    {
     "after": 6998,
     "next": 7449,
     "step": 451,
-    "where": "CAM01/20261214T164722Z-68eca09a/aud_000000.mka"
+    "where": "CAM01/20261214T164722Z-68eca09a/aud_000000.mka",
+    "where_before": "CAM01/20261214T164455Z-89fb939d/aud_000004.mka"
    },
    {
     "after": 9998,
     "next": 10056,
     "step": 58,
-    "where": "CAM01/20261214T164814Z-c6fc4ee6/aud_000000.mka"
+    "where": "CAM01/20261214T164814Z-c6fc4ee6/aud_000000.mka",
+    "where_before": "CAM01/20261214T164722Z-68eca09a/aud_000001.mka"
    },
    {
     "after": 12498,
     "next": 13375,
     "step": 877,
-    "where": "CAM01/20261214T164920Z-12209f77/aud_000000.mka"
+    "where": "CAM01/20261214T164920Z-12209f77/aud_000000.mka",
+    "where_before": "CAM01/20261214T164814Z-c6fc4ee6/aud_000001.mka"
    },
    {
     "after": 15498,
     "next": 16378,
     "step": 880,
-    "where": "CAM01/20261214T165020Z-c9a84324/aud_000000.mka"
+    "where": "CAM01/20261214T165020Z-c9a84324/aud_000000.mka",
+    "where_before": "CAM01/20261214T164920Z-12209f77/aud_000001.mka"
    }
   ],
   "examples_of_differences": []
  },
+ "holes_in_the_stored_pictures": [
+  {
+   "pictures_not_stored": [
+    1800,
+    1979
+   ],
+   "seconds": 6.0,
+   "from_utc": "2026-12-14T16:45:53.454321Z",
+   "to_utc": "2026-12-14T16:45:59.454327Z",
+   "place": "between two files of one run",
+   "file_before": "CAM01/20261214T164455Z-89fb939d/seg_000001.ts",
+   "file_after": "CAM01/20261214T164455Z-89fb939d/seg_000002.ts",
+   "stated_end_of_the_file_before": "2026-12-14T16:45:53.515991Z",
+   "stated_start_of_the_file_after": "2026-12-14T16:45:59.515991Z",
+   "listed_as_a_gap": false,
+   "gaps": []
+  },
+  {
+   "pictures_not_stored": [
+    4200,
+    4469
+   ],
+   "seconds": 9.0,
+   "from_utc": "2026-12-14T16:47:13.454327Z",
+   "to_utc": "2026-12-14T16:47:22.454323Z",
+   "place": "between two runs",
+   "file_before": "CAM01/20261214T164455Z-89fb939d/seg_000004.ts",
+   "file_after": "CAM01/20261214T164722Z-68eca09a/seg_000000.ts",
+   "stated_end_of_the_file_before": "2026-12-14T16:47:13.514494Z",
+   "stated_start_of_the_file_after": "2026-12-14T16:47:22.436511Z",
+   "listed_as_a_gap": true,
+   "gaps": [
+    {
+     "kind": "between_runs",
+     "reason": "source_ended",
+     "start_utc": "2026-12-14T16:47:13.514494Z",
+     "end_utc": "2026-12-14T16:47:22.436511Z",
+     "duration_s": 8.922017097473145
+    }
+   ]
+  },
+  {
+   "pictures_not_stored": [
+    6000,
+    6029
+   ],
+   "seconds": 1.0,
+   "from_utc": "2026-12-14T16:48:13.454326Z",
+   "to_utc": "2026-12-14T16:48:14.454301Z",
+   "place": "between two runs",
+   "file_before": "CAM01/20261214T164722Z-68eca09a/seg_000001.ts",
+   "file_after": "CAM01/20261214T164814Z-c6fc4ee6/seg_000000.ts",
+   "stated_end_of_the_file_before": "2026-12-14T16:48:13.522561Z",
+   "stated_start_of_the_file_after": "2026-12-14T16:48:14.490280Z",
+   "listed_as_a_gap": true,
+   "gaps": [
+    {
+     "kind": "between_runs",
+     "reason": "source_ended",
+     "start_utc": "2026-12-14T16:48:13.522561Z",
+     "end_utc": "2026-12-14T16:48:14.490280Z",
+     "duration_s": 0.9677188396453857
+    }
+   ]
+  },
+  {
+   "pictures_not_stored": [
+    7500,
+    8009
+   ],
+   "seconds": 17.0,
+   "from_utc": "2026-12-14T16:49:03.454328Z",
+   "to_utc": "2026-12-14T16:49:20.454315Z",
+   "place": "between two runs",
+   "file_before": "CAM01/20261214T164814Z-c6fc4ee6/seg_000001.ts",
+   "file_after": "CAM01/20261214T164920Z-12209f77/seg_000000.ts",
+   "stated_end_of_the_file_before": "2026-12-14T16:49:03.457683Z",
+   "stated_start_of_the_file_after": "2026-12-14T16:49:20.489342Z",
+   "listed_as_a_gap": true,
+   "gaps": [
+    {
+     "kind": "between_runs",
+     "reason": "source_ended",
+     "start_utc": "2026-12-14T16:49:03.457683Z",
+     "end_utc": "2026-12-14T16:49:20.489342Z",
+     "duration_s": 17.03165888786316
+    }
+   ]
+  },
+  {
+   "pictures_not_stored": [
+    9300,
+    9809
+   ],
+   "seconds": 17.0,
+   "from_utc": "2026-12-14T16:50:03.454321Z",
+   "to_utc": "2026-12-14T16:50:20.454319Z",
+   "place": "between two runs",
+   "file_before": "CAM01/20261214T164920Z-12209f77/seg_000001.ts",
+   "file_after": "CAM01/20261214T165020Z-c9a84324/seg_000000.ts",
+   "stated_end_of_the_file_before": "2026-12-14T16:50:03.457272Z",
+   "stated_start_of_the_file_after": "2026-12-14T16:50:20.489587Z",
+   "listed_as_a_gap": true,
+   "gaps": [
+    {
+     "kind": "between_runs",
+     "reason": "source_ended",
+     "start_utc": "2026-12-14T16:50:03.457272Z",
+     "end_utc": "2026-12-14T16:50:20.489587Z",
+     "duration_s": 17.032315015792847
+    }
+   ]
+  }
+ ],
  "faults": [
   {
    "what": "fault:freeze",
@@ -629,7 +766,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:44:55.492662Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": -0.0017
+     "start_minus_reference_s": -0.0017,
+     "first_sound_after_stated_start_s": 0.007
     },
     {
      "file": "CAM01/20261214T164455Z-89fb939d/aud_000001.mka",
@@ -643,7 +781,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:45:25.499662Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": 0.0054
+     "start_minus_reference_s": 0.0054,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T164455Z-89fb939d/aud_000002.mka",
@@ -657,7 +796,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:45:55.499013Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": 0.0047
+     "start_minus_reference_s": 0.0047,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T164455Z-89fb939d/aud_000003.mka",
@@ -671,7 +811,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:46:25.499290Z",
      "log_bytes": 949760,
-     "start_minus_reference_s": 0.005
+     "start_minus_reference_s": 0.005,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T164455Z-89fb939d/aud_000004.mka",
@@ -685,7 +826,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:46:55.497516Z",
      "log_bytes": 574080,
-     "start_minus_reference_s": 0.0032
+     "start_minus_reference_s": 0.0032,
+     "first_sound_after_stated_start_s": 0.0
     }
    ],
    "pictures": {
@@ -788,7 +930,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:47:22.440203Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": 0.0059
+     "start_minus_reference_s": 0.0059,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T164722Z-68eca09a/aud_000001.mka",
@@ -802,7 +945,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:47:52.438561Z",
      "log_bytes": 672000,
-     "start_minus_reference_s": 0.0042
+     "start_minus_reference_s": 0.0042,
+     "first_sound_after_stated_start_s": 0.0
     }
    ],
    "pictures": {
@@ -897,7 +1041,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:48:14.491739Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": -0.0826
+     "start_minus_reference_s": -0.0826,
+     "first_sound_after_stated_start_s": 0.087
     },
     {
      "file": "CAM01/20261214T164814Z-c6fc4ee6/aud_000001.mka",
@@ -911,7 +1056,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:48:44.578016Z",
      "log_bytes": 603520,
-     "start_minus_reference_s": 0.0037
+     "start_minus_reference_s": 0.0037,
+     "first_sound_after_stated_start_s": 0.0
     }
    ],
    "pictures": {
@@ -1017,7 +1163,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:49:20.494144Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": -0.4602
+     "start_minus_reference_s": -0.4602,
+     "first_sound_after_stated_start_s": 0.467
     },
     {
      "file": "CAM01/20261214T164920Z-12209f77/aud_000001.mka",
@@ -1031,7 +1178,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:49:50.957605Z",
      "log_bytes": 399360,
-     "start_minus_reference_s": 0.0033
+     "start_minus_reference_s": 0.0033,
+     "first_sound_after_stated_start_s": 0.0
     }
    ],
    "pictures": {
@@ -1150,7 +1298,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:50:20.491057Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": -0.5233
+     "start_minus_reference_s": -0.5233,
+     "first_sound_after_stated_start_s": 0.527
     },
     {
      "file": "CAM01/20261214T165020Z-c9a84324/aud_000001.mka",
@@ -1164,7 +1313,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:50:51.018057Z",
      "log_bytes": 960000,
-     "start_minus_reference_s": 0.0037
+     "start_minus_reference_s": 0.0037,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T165020Z-c9a84324/aud_000002.mka",
@@ -1178,7 +1328,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:51:21.020063Z",
      "log_bytes": 420480,
-     "start_minus_reference_s": 0.0057
+     "start_minus_reference_s": 0.0057,
+     "first_sound_after_stated_start_s": 0.0
     }
    ],
    "pictures": {
@@ -1402,6 +1553,265 @@
    "FINALIZED",
    "FINALIZED",
    "FINALIZED"
+  ],
+  "checked_again_utc": "2026-12-14T16:59:15Z",
+  "first_report_made_utc": "2026-12-14T16:51:40.031792Z",
+  "note": "a second check of the same recording with a later refcheck.py; nothing was recorded again. The first report is in this file's history.",
+  "video_files_in_the_log": [
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/seg_000000.ts",
+    "stream_start_s": 0.0,
+    "stream_end_s": 31.023978,
+    "start_utc": "2026-12-14T16:44:55.489412Z",
+    "end_utc": "2026-12-14T16:45:26.516640Z",
+    "duration_s": 31.023978,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/seg_000001.ts",
+    "stream_start_s": 31.023978,
+    "stream_end_s": 58.023978,
+    "start_utc": "2026-12-14T16:45:26.516640Z",
+    "end_utc": "2026-12-14T16:45:53.515991Z",
+    "duration_s": 32.848022,
+    "warnings": "[\"duration_mismatch\"]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/seg_000002.ts",
+    "stream_start_s": 64.023978,
+    "stream_end_s": 91.023978,
+    "start_utc": "2026-12-14T16:45:59.515991Z",
+    "end_utc": "2026-12-14T16:46:26.516268Z",
+    "duration_s": 27.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/seg_000003.ts",
+    "stream_start_s": 91.023978,
+    "stream_end_s": 121.023978,
+    "start_utc": "2026-12-14T16:46:26.516268Z",
+    "end_utc": "2026-12-14T16:46:56.515688Z",
+    "duration_s": 30.000022,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/seg_000004.ts",
+    "stream_start_s": 121.023978,
+    "stream_end_s": 138.023978,
+    "start_utc": "2026-12-14T16:46:56.515688Z",
+    "end_utc": "2026-12-14T16:47:13.514494Z",
+    "duration_s": 17.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164722Z-68eca09a/seg_000000.ts",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.084,
+    "start_utc": "2026-12-14T16:47:22.436511Z",
+    "end_utc": "2026-12-14T16:47:52.524203Z",
+    "duration_s": 30.084,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164722Z-68eca09a/seg_000001.ts",
+    "stream_start_s": 30.084,
+    "stream_end_s": 51.084,
+    "start_utc": "2026-12-14T16:47:52.524203Z",
+    "end_utc": "2026-12-14T16:48:13.522561Z",
+    "duration_s": 21.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164814Z-c6fc4ee6/seg_000000.ts",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.966667,
+    "start_utc": "2026-12-14T16:48:14.490280Z",
+    "end_utc": "2026-12-14T16:48:45.458406Z",
+    "duration_s": 30.966667,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164814Z-c6fc4ee6/seg_000001.ts",
+    "stream_start_s": 30.966667,
+    "stream_end_s": 48.966667,
+    "start_utc": "2026-12-14T16:48:45.458406Z",
+    "end_utc": "2026-12-14T16:49:03.457683Z",
+    "duration_s": 18.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164920Z-12209f77/seg_000000.ts",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.966667,
+    "start_utc": "2026-12-14T16:49:20.489342Z",
+    "end_utc": "2026-12-14T16:49:51.460811Z",
+    "duration_s": 30.966667,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164920Z-12209f77/seg_000001.ts",
+    "stream_start_s": 30.966667,
+    "stream_end_s": 42.966667,
+    "start_utc": "2026-12-14T16:49:51.460811Z",
+    "end_utc": "2026-12-14T16:50:03.457272Z",
+    "duration_s": 12.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T165020Z-c9a84324/seg_000000.ts",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.966667,
+    "start_utc": "2026-12-14T16:50:20.489587Z",
+    "end_utc": "2026-12-14T16:50:51.457724Z",
+    "duration_s": 30.966667,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T165020Z-c9a84324/seg_000001.ts",
+    "stream_start_s": 30.966667,
+    "stream_end_s": 60.966667,
+    "start_utc": "2026-12-14T16:50:51.457724Z",
+    "end_utc": "2026-12-14T16:51:21.458625Z",
+    "duration_s": 30.040022,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T165020Z-c9a84324/seg_000002.ts",
+    "stream_start_s": 60.966667,
+    "stream_end_s": 73.666667,
+    "start_utc": "2026-12-14T16:51:21.458625Z",
+    "end_utc": "2026-12-14T16:51:34.159730Z",
+    "duration_s": 12.7,
+    "warnings": "[]"
+   }
+  ],
+  "sound_files_in_the_log": [
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/aud_000000.mka",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.007,
+    "start_utc": "2026-12-14T16:44:55.492662Z",
+    "end_utc": "2026-12-14T16:45:25.499662Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/aud_000001.mka",
+    "stream_start_s": 30.007,
+    "stream_end_s": 60.007,
+    "start_utc": "2026-12-14T16:45:25.499662Z",
+    "end_utc": "2026-12-14T16:45:55.499662Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/aud_000002.mka",
+    "stream_start_s": 60.007,
+    "stream_end_s": 90.007,
+    "start_utc": "2026-12-14T16:45:55.499013Z",
+    "end_utc": "2026-12-14T16:46:25.499013Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/aud_000003.mka",
+    "stream_start_s": 90.007,
+    "stream_end_s": 120.007,
+    "start_utc": "2026-12-14T16:46:25.499290Z",
+    "end_utc": "2026-12-14T16:46:55.499290Z",
+    "duration_s": 30.0,
+    "warnings": "[\"audio_missing_in_file\"]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164455Z-89fb939d/aud_000004.mka",
+    "stream_start_s": 120.007,
+    "stream_end_s": 137.947,
+    "start_utc": "2026-12-14T16:46:55.497516Z",
+    "end_utc": "2026-12-14T16:47:13.437516Z",
+    "duration_s": 17.94,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164722Z-68eca09a/aud_000000.mka",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.0,
+    "start_utc": "2026-12-14T16:47:22.440203Z",
+    "end_utc": "2026-12-14T16:47:52.440203Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164722Z-68eca09a/aud_000001.mka",
+    "stream_start_s": 30.0,
+    "stream_end_s": 51.0,
+    "start_utc": "2026-12-14T16:47:52.438561Z",
+    "end_utc": "2026-12-14T16:48:13.438561Z",
+    "duration_s": 21.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164814Z-c6fc4ee6/aud_000000.mka",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.087,
+    "start_utc": "2026-12-14T16:48:14.491739Z",
+    "end_utc": "2026-12-14T16:48:44.578739Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164814Z-c6fc4ee6/aud_000001.mka",
+    "stream_start_s": 30.087,
+    "stream_end_s": 48.947,
+    "start_utc": "2026-12-14T16:48:44.578016Z",
+    "end_utc": "2026-12-14T16:49:03.438016Z",
+    "duration_s": 18.86,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164920Z-12209f77/aud_000000.mka",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.467,
+    "start_utc": "2026-12-14T16:49:20.494144Z",
+    "end_utc": "2026-12-14T16:49:50.961144Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T164920Z-12209f77/aud_000001.mka",
+    "stream_start_s": 30.467,
+    "stream_end_s": 42.947,
+    "start_utc": "2026-12-14T16:49:50.957605Z",
+    "end_utc": "2026-12-14T16:50:03.437605Z",
+    "duration_s": 12.48,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T165020Z-c9a84324/aud_000000.mka",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.527,
+    "start_utc": "2026-12-14T16:50:20.491057Z",
+    "end_utc": "2026-12-14T16:50:51.018057Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T165020Z-c9a84324/aud_000001.mka",
+    "stream_start_s": 30.527,
+    "stream_end_s": 60.527,
+    "start_utc": "2026-12-14T16:50:51.018057Z",
+    "end_utc": "2026-12-14T16:51:21.018057Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T165020Z-c9a84324/aud_000002.mka",
+    "stream_start_s": 60.527,
+    "stream_end_s": 73.667,
+    "start_utc": "2026-12-14T16:51:21.020063Z",
+    "end_utc": "2026-12-14T16:51:34.160063Z",
+    "duration_s": 13.14,
+    "warnings": "[]"
+   }
   ]
  }
 }

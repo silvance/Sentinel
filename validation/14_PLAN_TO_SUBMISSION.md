@@ -103,6 +103,10 @@ A known source is needed beside the live camera, because a live camera has no gr
 Either the camera firmware gets a test mode that sends a known pattern, or a second device replays a reference
 stream over RTSP in the camera's exact format (02 §3 D).
 
+The second is built: `validation/tests/reference` (procedure in its README), tried on one computer on
+2026-12-14 (`results/reference-stream/RESULT.md`). Still to do with it: the format probe of the real camera,
+and the runs on the test network.
+
 **Result:** reports in `results/` for the real camera, with every anomaly recorded. Size: about two weeks with
 the hardware at hand, of which the soak alone is three days.
 
@@ -117,6 +121,10 @@ the hardware at hand, of which the soak alone is three days.
 | F-VID-3 | name the recorder, not the camera, as the cause of that gap; or disclose |
 | F-AUD-6, F-AUD-7, F-AUD-8 | measure again with native sound; disclose in the export what remains |
 | F-VID-1 residual window, O-1 | disclose (13 §3); fix only if the real camera shows them |
+| F-REF-1 (reference stream, 2026-12-14) | the first picture of a connection gets no time stamp from FFmpeg: see whether the real camera shows it; disclose, or change how the stream is read |
+| F-REF-2 (reference stream) | list a gap when a file of a run starts later than the file before it ended |
+| F-REF-3 (reference stream) | state the start of a run's first sound file as the time of its first sound |
+| F-REF-4 (reference stream) | the cause of F-AUD-8: disclose, or keep the video file's time stamps where the native sound file's are |
 | Findings from Phase 2 | fix or disclose, each with its test |
 
 Rules for this phase: defects and disclosures only, no new features; each fix keeps or tightens its acceptance

@@ -83,9 +83,11 @@ class Runs:
         self.count = 0
         self.breaks: list[dict] = []
         self.backwards = 0
+        self.last_where: str | None = None
 
     def add(self, n: int, where: str) -> None:
         self.count += 1
+        before, self.last_where = self.last_where, where
         if self.ranges and self.ranges[-1][1] + 1 == n:
             self.ranges[-1][1] = n
             return
@@ -94,7 +96,8 @@ class Runs:
             if n <= prev:
                 self.backwards += 1
             if len(self.breaks) < KEEP * 10:
-                self.breaks.append({"after": prev, "next": n, "step": n - prev, "where": where})
+                self.breaks.append({"after": prev, "next": n, "step": n - prev, "where": where,
+                                    "where_before": before})
         self.ranges.append([n, n])
 
     def sorted_ranges(self) -> list[list[int]]:
@@ -334,8 +337,11 @@ class SoundCheck:
         self.not_whole_packets = 0
         self.examples: list[dict] = []
         self.prev_end_ms: float | None = None
+        self.prev_packet: int | None = None      # the last packet of the block before, when it could be placed
         self.ts_off = 0
         self.ts_worst = 0.0
+        self.left_out_places = 0                 # blocks that follow sound the reference camera left out
+        self.left_out_exact = 0                  # ... whose time stamp steps by exactly what was left out
         self.formats: dict[str, int] = {}
         self.files: list[dict] = []
 
@@ -352,12 +358,6 @@ class SoundCheck:
             ms = ts * scale
             self.bytes += len(data)
             info["bytes"] += len(data)
-            if self.prev_end_ms is not None:
-                err = abs(ms - self.prev_end_ms)
-                if err > 1.0:
-                    self.ts_off += 1
-                    self.ts_worst = max(self.ts_worst, err)
-            self.prev_end_ms = ms + len(data) * 1000.0 / refsignal.BYTES_PER_SECOND
             if pos is None or self.signal.read(pos, len(data)) != data:
                 window = b"".join(d for _, d in blocks[i:i + 110])       # a little over two seconds
                 found = refsignal.locate(window)
@@ -372,8 +372,11 @@ class SoundCheck:
                         self.examples.append({"file": name, "block": i, "what": what, "bytes": len(data)})
                     if pos is not None:
                         pos += len(data)
+                    self._stamp(ms, len(data), None, None)
                     continue
                 pos = found
+            self._stamp(ms, len(data), pos // refsignal.PACKET_BYTES,
+                        (pos + len(data) - 1) // refsignal.PACKET_BYTES)
             self.equal_bytes += len(data)
             if pos % refsignal.PACKET_BYTES or len(data) % refsignal.PACKET_BYTES:
                 self.not_whole_packets += 1
@@ -386,8 +389,25 @@ class SoundCheck:
         self.files.append(info)
         return info
 
+    def _stamp(self, ms: float, nbytes: int, first: int | None, last: int | None) -> None:
+        """REF-S4 for one block. ``first``/``last``: its packets in the reference sound (None: not placed)."""
+        if self.prev_end_ms is not None:
+            left = first - self.prev_packet - 1 if first is not None and self.prev_packet is not None else 0
+            err = abs(ms - self.prev_end_ms)
+            if left > 0:                         # the reference camera left sound out before this block
+                self.left_out_places += 1
+                packet_ms = refsignal.PACKET_SAMPLES * 1000.0 / refsignal.RATE
+                if abs(ms - self.prev_end_ms - left * packet_ms) <= 1.0:
+                    self.left_out_exact += 1
+            elif err > 1.0:
+                self.ts_off += 1
+                self.ts_worst = max(self.ts_worst, err)
+        self.prev_end_ms = ms + nbytes * 1000.0 / refsignal.BYTES_PER_SECOND
+        self.prev_packet = last
+
     def new_run(self) -> None:
         self.prev_end_ms = None
+        self.prev_packet = None
 
 
 # ------------------------------------------------------------------ the recording
@@ -402,12 +422,12 @@ def from_ledger(db: Path, root: Path, since: float, until: float) -> tuple[list[
             continue
         run = dict(r)
         run["video"] = [dict(x) for x in con.execute(
-            "SELECT seq, rel_path, state, start_utc, end_utc, duration_s, packet_count, warnings, sha256 "
-            "FROM segments WHERE run_id=? ORDER BY seq", (r["run_id"],))]
+            "SELECT seq, rel_path, state, start_utc, end_utc, duration_s, packet_count, warnings, sha256, "
+            "stream_start_s, stream_end_s FROM segments WHERE run_id=? ORDER BY seq", (r["run_id"],))]
         try:
             run["sound"] = [dict(x) for x in con.execute(
                 "SELECT seq, rel_path, state, start_utc, end_utc, codec, sample_rate, block_count, payload_bytes, "
-                "warnings FROM audio_files WHERE run_id=? ORDER BY seq", (r["run_id"],))]
+                "warnings, stream_start_s, stream_end_s FROM audio_files WHERE run_id=? ORDER BY seq", (r["run_id"],))]
         except sqlite3.OperationalError:
             run["sound"] = []                      # a recording log from before native sound
         for f in run["video"] + run["sound"]:
@@ -439,6 +459,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--name", default="refcheck")
     ap.add_argument("--end-loss-seconds", type=float, default=0.5)
     ap.add_argument("--start-loss-seconds", type=float, default=0.0)
+    ap.add_argument("--clock-tolerance-seconds", type=float, default=1.0,
+                    help="how far the two computers' clocks may differ when a hole in the pictures is looked up "
+                         "among the gaps of the recording log (a reported section; no criterion uses it)")
     a = ap.parse_args(argv)
     ref = refvideo.load_reference(a.dataset)
     log = SendLog(a.log)
@@ -464,6 +487,9 @@ def main(argv: list[str] | None = None) -> int:
     packet_s = refsignal.PACKET_SAMPLES / refsignal.RATE
     report_runs, missing_files = [], []
     v_start, a_start, av = [], [], []
+    a_first: list[float] = []
+    a_late: list[float] = []
+    stated: dict[str, dict] = {}                 # rel_path -> what the recording log states for the file
     v_total = {"start_loss": [], "end_loss": [], "not_stored": 0, "not_sent": 0}
     a_total = {"start_loss": [], "end_loss": [], "not_stored": 0, "not_sent": 0}
     for run in runs:
@@ -472,6 +498,8 @@ def main(argv: list[str] | None = None) -> int:
         v0, a0 = len(vc.runs.ranges), len(sc.runs.ranges)
         vfiles, afiles = [], []
         for f in run["video"]:
+            stated[f["rel_path"]] = {"run_id": run["run_id"], "start_utc": f.get("start_utc"),
+                                     "end_utc": f.get("end_utc")}
             if not f["path"].is_file():
                 missing_files.append(f["rel_path"])
                 continue
@@ -492,6 +520,13 @@ def main(argv: list[str] | None = None) -> int:
             if t is not None and info["first_packet"] is not None:
                 info["start_minus_reference_s"] = round(t - log.wall(info["first_packet"] * packet_s), 4)
                 a_start.append(info["start_minus_reference_s"])
+                if f.get("stream_start_s") is not None and info["first_ms"] is not None:
+                    # The stated start is for the file's place on the run's timeline; the first sound in the file
+                    # can be later than that by the file's own time stamps.
+                    late = info["first_ms"] / 1000.0 - float(f["stream_start_s"])
+                    info["first_sound_after_stated_start_s"] = round(late, 4)
+                    a_first.append(round(info["start_minus_reference_s"] + late, 4))
+                    a_late.append(info["first_sound_after_stated_start_s"])
             afiles.append(info)
         for vf, af in zip(vfiles, afiles):
             if "start_minus_reference_s" in vf and "start_minus_reference_s" in af:
@@ -577,13 +612,35 @@ def main(argv: list[str] | None = None) -> int:
                   {"start_loss_s": a_total["start_loss"], "end_loss_s": a_total["end_loss"]})
         criterion("REF-S4", "each sound block's time stamp is within 1 ms of the end of the block before it, except "
                   "where the reference camera left sound out",
-                  sc.ts_off <= sum(1 for b in sc.runs.breaks if b["step"] > 1),
+                  sc.ts_off == 0,
                   {"off": sc.ts_off, "worst_ms": round(sc.ts_worst, 3),
-                   "places_where_sound_was_left_out": sum(1 for b in sc.runs.breaks if b["step"] > 1)})
+                   "places_where_sound_was_left_out": sc.left_out_places,
+                   "of_these_the_time_stamp_steps_by_what_was_left_out": sc.left_out_exact})
     if missing_files:
         criterion("REF-F1", "every file the recording log lists for these runs is in the recording folder",
                   False, {"missing": missing_files[:KEEP], "count": len(missing_files)})
 
+    holes = []
+    tol = a.clock_tolerance_seconds
+    for b in vc.runs.breaks:
+        if b["step"] <= 1:
+            continue
+        t0, t1 = log.wall((b["after"] + 1) / fps), log.wall(b["next"] / fps)    # first and last+1 picture not stored
+        before, after = stated.get(b.get("where_before") or "", {}), stated.get(b["where"], {})
+        if before.get("run_id") != after.get("run_id"):
+            place = "between two runs"
+        elif b.get("where_before") != b["where"]:
+            place = "between two files of one run"
+        else:
+            place = "inside a file"
+        listed = [g for g in gaps if (utc(g["start_utc"]) or 0) <= t1 + tol
+                  and (utc(g["end_utc"]) if g["end_utc"] else float("inf")) >= t0 - tol]
+        holes.append({"pictures_not_stored": [b["after"] + 1, b["next"] - 1], "seconds": round((b["step"] - 1) / fps, 3),
+                      "from_utc": iso(t0), "to_utc": iso(t1), "place": place,
+                      "file_before": b.get("where_before"), "file_after": b["where"],
+                      "stated_end_of_the_file_before": before.get("end_utc"),
+                      "stated_start_of_the_file_after": after.get("start_utc"),
+                      "listed_as_a_gap": bool(listed), "gaps": listed})
     faults = []
     for f in log.faults:
         near = [g for g in gaps if abs((utc(g["start_utc"]) or 0) - f["t"]) <= 60]
@@ -605,12 +662,15 @@ def main(argv: list[str] | None = None) -> int:
                           "the recorder, and the difference between the two computers' clocks)",
                   "video_file_start_minus_reference_s": summarize(v_start),
                   "sound_file_start_minus_reference_s": summarize(a_start),
-                  "sound_minus_video_s": summarize(av)},
+                  "sound_minus_video_s": summarize(av),
+                  "first_sound_in_a_file_after_its_stated_start_s": summarize(a_late),
+                  "first_sound_in_a_file_by_its_own_time_stamps_minus_reference_s": summarize(a_first)},
         "pictures": {"stored": v_stored, "breaks": vc.runs.breaks[:KEEP], "examples_of_differences": vc.examples,
                      "time_stamp_examples": vc.pts_examples,
                      "nal_types_stored_but_not_sent": vc.extra_nal_types},
         "sound": {"stored_bytes": a_stored, "seconds": round(a_stored / refsignal.BYTES_PER_SECOND, 3),
                   "breaks": sc.runs.breaks[:KEEP], "examples_of_differences": sc.examples},
+        "holes_in_the_stored_pictures": holes,
         "faults": faults, "gaps_in_the_recording_log": gaps, "runs": report_runs,
     }
     ok = all(c["pass"] for c in crit)
@@ -624,6 +684,12 @@ def main(argv: list[str] | None = None) -> int:
     for c in crit:
         lines.append(f"{'PASS' if c['pass'] else 'FAIL'}  {c['id']}  {c['criterion']}")
         lines.append(f"      {json.dumps(c['measured'])}")
+    if holes:
+        lines += ["", "Holes in the stored pictures (reported, not judged; a hole is pictures the reference camera "
+                  "did not send, or sent while nothing was recording):"]
+        for h in holes:
+            lines.append(f"  {h['seconds']:8.3f} s  {h['from_utc']}  {h['place']:<29} "
+                         f"{'listed as a gap' if h['listed_as_a_gap'] else 'NOT LISTED AS A GAP in the recording log'}")
     lines += ["", "Times (reported, not judged): " + json.dumps(report["times"], indent=1), "",
               f"RESULT: {'PASS' if ok else 'FAIL'} ({sum(c['pass'] for c in crit)} of {len(crit)} criteria)"]
     text = "\n".join(lines)

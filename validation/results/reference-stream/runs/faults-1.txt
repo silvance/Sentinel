@@ -18,7 +18,14 @@ PASS  REF-S2  within each run the stored sound packets are the packets sent on i
 PASS  REF-S3  start loss at most 0.0 s; in flight at the end of a run at most 0.5 s (a run ended by a fault of the reference camera: reported, not judged)
       {"start_loss_s": [0.0, 0.0, 0.0, 0.0, 0.0], "end_loss_s": [0.0, 0.0, 0.0, 0.0, 0.02]}
 PASS  REF-S4  each sound block's time stamp is within 1 ms of the end of the block before it, except where the reference camera left sound out
-      {"off": 1, "worst_ms": 320.0, "places_where_sound_was_left_out": 5}
+      {"off": 0, "worst_ms": 0.0, "places_where_sound_was_left_out": 1, "of_these_the_time_stamp_steps_by_what_was_left_out": 1}
+
+Holes in the stored pictures (reported, not judged; a hole is pictures the reference camera did not send, or sent while nothing was recording):
+     6.000 s  2026-12-14T16:45:53.454321Z  between two files of one run  NOT LISTED AS A GAP in the recording log
+     9.000 s  2026-12-14T16:47:13.454327Z  between two runs              listed as a gap
+     1.000 s  2026-12-14T16:48:13.454326Z  between two runs              listed as a gap
+    17.000 s  2026-12-14T16:49:03.454328Z  between two runs              listed as a gap
+    17.000 s  2026-12-14T16:50:03.454321Z  between two runs              listed as a gap
 
 Times (reported, not judged): {
  "note": "Sentinel's stated start of a file minus the reference computer's clock when that file's first picture or sound packet was due (seconds; includes the delay through the network and the recorder, and the difference between the two computers' clocks)",
@@ -39,6 +46,18 @@ Times (reported, not judged): {
   "min": -0.5586,
   "median": -0.057,
   "max": 0.0237
+ },
+ "first_sound_in_a_file_after_its_stated_start_s": {
+  "n": 14,
+  "min": 0.0,
+  "median": 0.0,
+  "max": 0.527
+ },
+ "first_sound_in_a_file_by_its_own_time_stamps_minus_reference_s": {
+  "n": 14,
+  "min": 0.0032,
+  "median": 0.0046,
+  "max": 0.0068
  }
 }
 

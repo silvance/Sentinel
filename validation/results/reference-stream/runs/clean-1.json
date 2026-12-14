@@ -1,6 +1,6 @@
 {
  "what": "comparison of a recording with what the reference camera sent (validation/tests/reference)",
- "made_utc": "2026-12-14T16:44:52.402248Z",
+ "made_utc": "2026-12-14T16:59:14.583877Z",
  "dataset": {
   "video_sha256": "b0173d1a98905c2ad53eb229f52443d3861b41a99f8a459f33b3bbf855843324",
   "width": 1920,
@@ -111,7 +111,8 @@
    "measured": {
     "off": 0,
     "worst_ms": 0.0,
-    "places_where_sound_was_left_out": 0
+    "places_where_sound_was_left_out": 0,
+    "of_these_the_time_stamp_steps_by_what_was_left_out": 0
    }
   },
   {
@@ -144,6 +145,18 @@
    "min": -0.0597,
    "median": -0.037,
    "max": -0.0369
+  },
+  "first_sound_in_a_file_after_its_stated_start_s": {
+   "n": 6,
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.027
+  },
+  "first_sound_in_a_file_by_its_own_time_stamps_minus_reference_s": {
+   "n": 6,
+   "min": 0.0023,
+   "median": 0.0025,
+   "max": 0.003
   }
  },
  "pictures": {
@@ -174,6 +187,7 @@
   "breaks": [],
   "examples_of_differences": []
  },
+ "holes_in_the_stored_pictures": [],
  "faults": [],
  "gaps_in_the_recording_log": [
   {
@@ -284,7 +298,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:39:13.523084Z",
      "log_bytes": 1920000,
-     "start_minus_reference_s": -0.0246
+     "start_minus_reference_s": -0.0246,
+     "first_sound_after_stated_start_s": 0.027
     },
     {
      "file": "CAM01/20261214T163913Z-51afbfdb/aud_000001.mka",
@@ -298,7 +313,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:40:13.550084Z",
      "log_bytes": 1920000,
-     "start_minus_reference_s": 0.0024
+     "start_minus_reference_s": 0.0024,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T163913Z-51afbfdb/aud_000002.mka",
@@ -312,7 +328,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:41:13.550625Z",
      "log_bytes": 1920000,
-     "start_minus_reference_s": 0.003
+     "start_minus_reference_s": 0.003,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T163913Z-51afbfdb/aud_000003.mka",
@@ -326,7 +343,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:42:13.550218Z",
      "log_bytes": 1920000,
-     "start_minus_reference_s": 0.0026
+     "start_minus_reference_s": 0.0026,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T163913Z-51afbfdb/aud_000004.mka",
@@ -340,7 +358,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:43:13.550409Z",
      "log_bytes": 1920000,
-     "start_minus_reference_s": 0.0028
+     "start_minus_reference_s": 0.0028,
+     "first_sound_after_stated_start_s": 0.0
     },
     {
      "file": "CAM01/20261214T163913Z-51afbfdb/aud_000005.mka",
@@ -354,7 +373,8 @@
      "state": "FINALIZED",
      "start_utc": "2026-12-14T16:44:13.549940Z",
      "log_bytes": 918400,
-     "start_minus_reference_s": 0.0023
+     "start_minus_reference_s": 0.0023,
+     "first_sound_after_stated_start_s": 0.0
     }
    ],
    "pictures": {
@@ -476,6 +496,121 @@
    "FINALIZED",
    "FINALIZED",
    "FINALIZED"
+  ],
+  "checked_again_utc": "2026-12-14T16:59:13Z",
+  "first_report_made_utc": "2026-12-14T16:44:52.402248Z",
+  "note": "a second check of the same recording with a later refcheck.py; nothing was recorded again. The first report is in this file's history.",
+  "video_files_in_the_log": [
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/seg_000000.ts",
+    "stream_start_s": 0.0,
+    "stream_end_s": 61.003978,
+    "start_utc": "2026-12-14T16:39:13.522703Z",
+    "end_utc": "2026-12-14T16:40:14.527062Z",
+    "duration_s": 61.003978,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/seg_000001.ts",
+    "stream_start_s": 61.003978,
+    "stream_end_s": 121.003978,
+    "start_utc": "2026-12-14T16:40:14.527062Z",
+    "end_utc": "2026-12-14T16:41:14.527603Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/seg_000002.ts",
+    "stream_start_s": 121.003978,
+    "stream_end_s": 181.003978,
+    "start_utc": "2026-12-14T16:41:14.527603Z",
+    "end_utc": "2026-12-14T16:42:14.527196Z",
+    "duration_s": 60.052022,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/seg_000003.ts",
+    "stream_start_s": 181.003978,
+    "stream_end_s": 241.003978,
+    "start_utc": "2026-12-14T16:42:14.527196Z",
+    "end_utc": "2026-12-14T16:43:14.527387Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/seg_000004.ts",
+    "stream_start_s": 241.003978,
+    "stream_end_s": 301.003978,
+    "start_utc": "2026-12-14T16:43:14.527387Z",
+    "end_utc": "2026-12-14T16:44:14.526908Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/seg_000005.ts",
+    "stream_start_s": 301.003978,
+    "stream_end_s": 328.770644,
+    "start_utc": "2026-12-14T16:44:14.526908Z",
+    "end_utc": "2026-12-14T16:44:42.293584Z",
+    "duration_s": 27.766667,
+    "warnings": "[]"
+   }
+  ],
+  "sound_files_in_the_log": [
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/aud_000000.mka",
+    "stream_start_s": 0.0,
+    "stream_end_s": 60.027,
+    "start_utc": "2026-12-14T16:39:13.523084Z",
+    "end_utc": "2026-12-14T16:40:13.550084Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/aud_000001.mka",
+    "stream_start_s": 60.027,
+    "stream_end_s": 120.027,
+    "start_utc": "2026-12-14T16:40:13.550084Z",
+    "end_utc": "2026-12-14T16:41:13.550084Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/aud_000002.mka",
+    "stream_start_s": 120.027,
+    "stream_end_s": 180.027,
+    "start_utc": "2026-12-14T16:41:13.550625Z",
+    "end_utc": "2026-12-14T16:42:13.550625Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/aud_000003.mka",
+    "stream_start_s": 180.027,
+    "stream_end_s": 240.027,
+    "start_utc": "2026-12-14T16:42:13.550218Z",
+    "end_utc": "2026-12-14T16:43:13.550218Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/aud_000004.mka",
+    "stream_start_s": 240.027,
+    "stream_end_s": 300.027,
+    "start_utc": "2026-12-14T16:43:13.550409Z",
+    "end_utc": "2026-12-14T16:44:13.550409Z",
+    "duration_s": 60.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T163913Z-51afbfdb/aud_000005.mka",
+    "stream_start_s": 300.027,
+    "stream_end_s": 328.727,
+    "start_utc": "2026-12-14T16:44:13.549940Z",
+    "end_utc": "2026-12-14T16:44:42.249940Z",
+    "duration_s": 28.7,
+    "warnings": "[]"
+   }
   ]
  }
 }

@@ -69,6 +69,11 @@ device (any computer with Python).
    `python refcheck.py DATA --log sent.jsonl --ledger COPY/sentinel.db --recordings COPY/recordings --out
    RESULTS --name NAME`. It only reads. Run Sentinel's own check of the recording log as well.
 
+The report judges the criteria and, apart from them, lists every hole in the stored pictures with whether the
+recording log has a gap for it, what the log holds near each fault, and the stated times against the reference
+clock. Those sections are reported, not judged. `--clock-tolerance-seconds` (default 1) is how far the two
+computers' clocks may differ when a hole is looked up among the gaps.
+
 The two computers' clocks differ. The comparison of bytes, order and time-stamp spacing does not depend on
 that; the "times" section of the report does, and says so. For that section, note both clocks against one
 reference before the run.
@@ -82,6 +87,9 @@ in about a minute.
     python validation/tests/reference/make_reference.py validation/reference-data/sentinelcam-1080p30
     python validation/tests/reference/trial_local.py validation/reference-data/sentinelcam-1080p30 WORK --name clean-1
     python -m pytest validation/tests/reference/test_reference_kit.py -q -p no:cacheprovider
+
+`trial_local.py ... --recheck` checks an earlier trial's recording again after a change to `refcheck.py`,
+without recording anything. First results: `validation/results/reference-stream/RESULT.md`.
 
 `validation/reference-data/` is not in the repository (the data set is 37 MB); its `truth.json` is kept with
 the results it was used for.

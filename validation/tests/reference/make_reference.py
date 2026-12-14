@@ -125,7 +125,7 @@ def encode(pics: Pictures, n: int, fps: int, gop: int, kbps: int, ffmpeg: str, o
     p.stdin.close()
     if p.wait() != 0:
         raise SystemExit("the encoder failed")
-    return argv
+    return ["ffmpeg", *argv[1:-1], out.name]        # as recorded in truth.json: no folders of this computer
 
 
 def decode(path: Path, frame_bytes: int, ffmpeg: str):  # noqa: ANN201
