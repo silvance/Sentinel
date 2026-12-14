@@ -349,7 +349,7 @@ class RefCam:
                     self.next_n += 1
                 elif due_a <= now:
                     start_s = self.next_m * packet_s
-                    dropping = start_s < self.audio_drop_until
+                    dropping = due_a < self.audio_drop_until
                     if was_dropping and not dropping:
                         self.log("fault_end", kind="audio-drop", sound_packet=self.next_m)
                     was_dropping = dropping

@@ -1,0 +1,7 @@
+# seconds after the reference camera started, command, argument
+60 freeze 5
+100 audio-drop 0.3
+140 pause 8
+200 drop
+250 offline 12
+310 reboot 10

@@ -1,0 +1,481 @@
+{
+ "what": "comparison of a recording with what the reference camera sent (validation/tests/reference)",
+ "made_utc": "2026-12-14T16:44:52.402248Z",
+ "dataset": {
+  "video_sha256": "b0173d1a98905c2ad53eb229f52443d3861b41a99f8a459f33b3bbf855843324",
+  "width": 1920,
+  "height": 1080,
+  "pictures_per_second": 30,
+  "loop_pictures": 1800
+ },
+ "reference_camera": {
+  "started_utc": "2026-12-14T16:39:11.490435Z",
+  "host": "127.0.0.1",
+  "port": 63524,
+  "counter": true,
+  "login": false,
+  "connections": 3,
+  "stopped_normally": true,
+  "log_covers_s": 339.7
+ },
+ "criteria": [
+  {
+   "id": "REF-V1",
+   "criterion": "every stored picture has the coded bytes that were sent for its number (the picture being written when a file was cut off is set aside)",
+   "pass": true,
+   "measured": {
+    "stored": 9863,
+    "equal": 9863,
+    "different": 0,
+    "cut_off_last_pictures": 0,
+    "not_of_the_data_set": 0,
+    "without_counter": 0
+   }
+  },
+  {
+   "id": "REF-V2",
+   "criterion": "within each run the stored pictures are the pictures sent on its connection between the first and the last stored one: none missing, none that was not sent, none twice or out of order",
+   "pass": true,
+   "measured": {
+    "sent_not_stored": 0,
+    "stored_not_sent": 0,
+    "twice_or_out_of_order": 0
+   }
+  },
+  {
+   "id": "REF-V3",
+   "criterion": "start loss at most 0.0 s; in flight at the end of a run at most 0.5 s (a run ended by a fault of the reference camera: reported, not judged)",
+   "pass": true,
+   "measured": {
+    "start_loss_s": [
+     0.0
+    ],
+    "end_loss_s": [
+     0.067
+    ]
+   }
+  },
+  {
+   "id": "REF-V4",
+   "criterion": "each stored picture's time stamp is exactly its number's distance after the one before",
+   "pass": false,
+   "measured": {
+    "off": 2,
+    "of_these_among_the_first_two_pictures_of_a_run": 2,
+    "worst_ticks_of_90kHz": 2999,
+    "without_time_stamp": 0
+   }
+  },
+  {
+   "id": "REF-S1",
+   "criterion": "every stored sound byte equals the reference sound at its place, in whole packets",
+   "pass": true,
+   "measured": {
+    "stored_bytes": 10518400,
+    "equal": 10518400,
+    "different": 0,
+    "not_placed": 0,
+    "blocks_not_whole_packets": 0,
+    "formats": {
+     "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch": 6
+    }
+   }
+  },
+  {
+   "id": "REF-S2",
+   "criterion": "within each run the stored sound packets are the packets sent on its connection between the first and the last stored one: none missing, none that was not sent, none twice or out of order",
+   "pass": true,
+   "measured": {
+    "sent_not_stored": 0,
+    "stored_not_sent": 0,
+    "twice_or_out_of_order": 0
+   }
+  },
+  {
+   "id": "REF-S3",
+   "criterion": "start loss at most 0.0 s; in flight at the end of a run at most 0.5 s (a run ended by a fault of the reference camera: reported, not judged)",
+   "pass": true,
+   "measured": {
+    "start_loss_s": [
+     0.0
+    ],
+    "end_loss_s": [
+     0.04
+    ]
+   }
+  },
+  {
+   "id": "REF-S4",
+   "criterion": "each sound block's time stamp is within 1 ms of the end of the block before it, except where the reference camera left sound out",
+   "pass": true,
+   "measured": {
+    "off": 0,
+    "worst_ms": 0.0,
+    "places_where_sound_was_left_out": 0
+   }
+  },
+  {
+   "id": "REF-L1",
+   "criterion": "Sentinel's own check of the recording log: INTACT, every file checked",
+   "pass": true,
+   "measured": {
+    "ok": true,
+    "files_checked": 12,
+    "files_in_the_log": 12
+   }
+  }
+ ],
+ "times": {
+  "note": "Sentinel's stated start of a file minus the reference computer's clock when that file's first picture or sound packet was due (seconds; includes the delay through the network and the recorder, and the difference between the two computers' clocks)",
+  "video_file_start_minus_reference_s": {
+   "n": 6,
+   "min": 0.0351,
+   "median": 0.0394,
+   "max": 0.04
+  },
+  "sound_file_start_minus_reference_s": {
+   "n": 6,
+   "min": -0.0246,
+   "median": 0.0025,
+   "max": 0.003
+  },
+  "sound_minus_video_s": {
+   "n": 6,
+   "min": -0.0597,
+   "median": -0.037,
+   "max": -0.0369
+  }
+ },
+ "pictures": {
+  "stored": 9863,
+  "breaks": [],
+  "examples_of_differences": [],
+  "time_stamp_examples": [
+   {
+    "file": "CAM01/20261214T163913Z-51afbfdb/seg_000000.ts",
+    "picture": 61,
+    "before": 60,
+    "pts_step": 1,
+    "expected": 3000
+   },
+   {
+    "file": "CAM01/20261214T163913Z-51afbfdb/seg_000000.ts",
+    "picture": 62,
+    "before": 61,
+    "pts_step": 2999,
+    "expected": 3000
+   }
+  ],
+  "nal_types_stored_but_not_sent": {}
+ },
+ "sound": {
+  "stored_bytes": 10518400,
+  "seconds": 328.7,
+  "breaks": [],
+  "examples_of_differences": []
+ },
+ "faults": [],
+ "gaps_in_the_recording_log": [
+  {
+   "kind": "between_runs",
+   "reason": "graceful_stop",
+   "start_utc": "2026-12-14T16:44:42.293584Z",
+   "end_utc": null,
+   "duration_s": null
+  }
+ ],
+ "runs": [
+  {
+   "run_id": "20261214T163913Z-51afbfdb",
+   "launched_utc": "2026-12-14T16:39:13.434450Z",
+   "ended_utc": "2026-12-14T16:44:42.317230Z",
+   "end_reason": "graceful_stop",
+   "app_version": "0.3.37",
+   "video_files": [
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/seg_000000.ts",
+     "pictures": 1830,
+     "first": 60,
+     "last": 1889,
+     "first_pts": 129358,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:39:13.522703Z",
+     "log_packets": 1830,
+     "start_minus_reference_s": 0.0351
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/seg_000001.ts",
+     "pictures": 1800,
+     "first": 1890,
+     "last": 3689,
+     "first_pts": 5616358,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:40:14.527062Z",
+     "log_packets": 1800,
+     "start_minus_reference_s": 0.0394
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/seg_000002.ts",
+     "pictures": 1800,
+     "first": 3690,
+     "last": 5489,
+     "first_pts": 11016358,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:41:14.527603Z",
+     "log_packets": 1800,
+     "start_minus_reference_s": 0.04
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/seg_000003.ts",
+     "pictures": 1800,
+     "first": 5490,
+     "last": 7289,
+     "first_pts": 16416358,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:42:14.527196Z",
+     "log_packets": 1800,
+     "start_minus_reference_s": 0.0395
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/seg_000004.ts",
+     "pictures": 1800,
+     "first": 7290,
+     "last": 9089,
+     "first_pts": 21816358,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:43:14.527387Z",
+     "log_packets": 1800,
+     "start_minus_reference_s": 0.0398
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/seg_000005.ts",
+     "pictures": 833,
+     "first": 9090,
+     "last": 9922,
+     "first_pts": 27216358,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:44:14.526908Z",
+     "log_packets": 833,
+     "start_minus_reference_s": 0.0393
+    }
+   ],
+   "sound_files": [
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/aud_000000.mka",
+     "blocks": 3000,
+     "bytes": 1920000,
+     "first_packet": 103,
+     "last_packet": 3102,
+     "first_ms": 27.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:39:13.523084Z",
+     "log_bytes": 1920000,
+     "start_minus_reference_s": -0.0246
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/aud_000001.mka",
+     "blocks": 3000,
+     "bytes": 1920000,
+     "first_packet": 3103,
+     "last_packet": 6102,
+     "first_ms": 60027.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:40:13.550084Z",
+     "log_bytes": 1920000,
+     "start_minus_reference_s": 0.0024
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/aud_000002.mka",
+     "blocks": 3000,
+     "bytes": 1920000,
+     "first_packet": 6103,
+     "last_packet": 9102,
+     "first_ms": 120027.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:41:13.550625Z",
+     "log_bytes": 1920000,
+     "start_minus_reference_s": 0.003
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/aud_000003.mka",
+     "blocks": 3000,
+     "bytes": 1920000,
+     "first_packet": 9103,
+     "last_packet": 12102,
+     "first_ms": 180027.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:42:13.550218Z",
+     "log_bytes": 1920000,
+     "start_minus_reference_s": 0.0026
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/aud_000004.mka",
+     "blocks": 3000,
+     "bytes": 1920000,
+     "first_packet": 12103,
+     "last_packet": 15102,
+     "first_ms": 240027.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:43:13.550409Z",
+     "log_bytes": 1920000,
+     "start_minus_reference_s": 0.0028
+    },
+    {
+     "file": "CAM01/20261214T163913Z-51afbfdb/aud_000005.mka",
+     "blocks": 1435,
+     "bytes": 918400,
+     "first_packet": 15103,
+     "last_packet": 16537,
+     "first_ms": 300027.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T16:44:13.549940Z",
+     "log_bytes": 918400,
+     "start_minus_reference_s": 0.0023
+    }
+   ],
+   "pictures": {
+    "first": 60,
+    "last": 9922,
+    "stored": 9863,
+    "stored_ranges": [
+     [
+      60,
+      9922
+     ]
+    ],
+    "connection": 2,
+    "connection_closed": true,
+    "connection_end": "closed by peer",
+    "start_loss": 0,
+    "end_loss": 2,
+    "sent_not_stored": 0,
+    "sent_not_stored_ranges": [],
+    "stored_not_sent": 0,
+    "stored_not_sent_ranges": [],
+    "start_loss_s": 0.0,
+    "end_loss_s": 0.067
+   },
+   "sound": {
+    "first": 103,
+    "last": 16537,
+    "stored": 16435,
+    "stored_ranges": [
+     [
+      103,
+      16537
+     ]
+    ],
+    "connection": 2,
+    "connection_closed": true,
+    "connection_end": "closed by peer",
+    "start_loss": 0,
+    "end_loss": 2,
+    "sent_not_stored": 0,
+    "sent_not_stored_ranges": [],
+    "stored_not_sent": 0,
+    "stored_not_sent_ranges": [],
+    "start_loss_s": 0.0,
+    "end_loss_s": 0.04
+   }
+  }
+ ],
+ "trial": {
+  "kind": "development trial on one computer (loopback); not the real camera, not a real network",
+  "sentinel_version": "0.3.37",
+  "recorder": "service from the source tree, test harness",
+  "ffmpeg_dir": "ffmpeg-n9.0.2-48-gd4070a14ce-win64-lgpl-9.0",
+  "seconds": 330.0,
+  "segment_seconds": 60,
+  "fault_script": [],
+  "events": [
+   {
+    "ts_utc": "2026-12-14T16:39:11.927184Z",
+    "severity": "audit",
+    "code": "service_start",
+    "message": "Recorder service 0.3.37 started"
+   },
+   {
+    "ts_utc": "2026-12-14T16:39:11.929855Z",
+    "severity": "audit",
+    "code": "audio_enabled",
+    "message": "Sound recording is switched on in the settings"
+   },
+   {
+    "ts_utc": "2026-12-14T16:39:11.931680Z",
+    "severity": "audit",
+    "code": "audio_native_on",
+    "message": "The camera's own sound is kept unchanged beside the video"
+   },
+   {
+    "ts_utc": "2026-12-14T16:39:12.510352Z",
+    "severity": "audit",
+    "code": "self_test",
+    "message": "Start-up self-test passed"
+   },
+   {
+    "ts_utc": "2026-12-14T16:39:25.575982Z",
+    "severity": "info",
+    "code": "audio_source",
+    "message": "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy) for the video files. The camera's own sound is also kept unchanged, in the run's sound files (aud_NNNNNN.mka)."
+   },
+   {
+    "ts_utc": "2026-12-14T16:39:25.576767Z",
+    "severity": "info",
+    "code": "audio_recorded",
+    "message": "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+   },
+   {
+    "ts_utc": "2026-12-14T16:44:42.320363Z",
+    "severity": "info",
+    "code": "run_end_graceful_stop",
+    "message": "Recording run ended: graceful_stop"
+   },
+   {
+    "ts_utc": "2026-12-14T16:44:49.979565Z",
+    "severity": "audit",
+    "code": "service_stop",
+    "message": "Recorder service stopped"
+   }
+  ],
+  "segment_states": [
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED"
+  ],
+  "sound_file_states": [
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED"
+  ]
+ }
+}

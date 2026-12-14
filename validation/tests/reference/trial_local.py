@@ -122,8 +122,7 @@ def main() -> int:
         "ffmpeg_dir": a.tools_dir.name if a.tools_dir.name != "bin" else a.tools_dir.parent.name,
         "seconds": a.seconds, "segment_seconds": a.segment_seconds,
         "fault_script": a.script.read_text("utf-8").splitlines() if a.script else [],
-        "events": [{"code": e["code"], "utc": e.get("utc") or e.get("created_utc")} for e in h.q(
-            "SELECT * FROM events ORDER BY rowid") if e["code"] not in ("heartbeat",)][:400],
+        "events": h.q("SELECT ts_utc, severity, code, message FROM events ORDER BY event_id")[:400],
         "segment_states": [r["state"] for r in h.q("SELECT state FROM segments ORDER BY rowid")],
         "sound_file_states": [r["state"] for r in h.q("SELECT state FROM audio_files ORDER BY rowid")],
     }

@@ -1,0 +1,14 @@
+A: firmware-camsim.json   B: refcam.json
+53 properties the same, 4 different
+  sdp_session_name:
+    A: "SentinelCam-sim"
+    B: "SentinelRefCam"
+  server_name:
+    A: "SentinelCam-sim"
+    B: "SentinelRefCam"
+  video.picture_counter_present:
+    A: false
+    B: true
+  video.time_stamp_steps_seen:
+    A: 2
+    B: 1

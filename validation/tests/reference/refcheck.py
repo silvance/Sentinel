@@ -245,6 +245,8 @@ class VideoCheck:
         self.examples: list[dict] = []
         self.prev: tuple[int, int] | None = None           # (number, pts) of the picture before
         self.pts_off = 0                                   # pictures whose time stamp step is not the spacing
+        self.pts_off_at_start = 0                          # ... of these, the first two pictures of a run
+        self.first_file_of_run = True
         self.pts_worst = 0
         self.pts_examples: list[dict] = []
         self.extra_nal_types: dict[int, int] = {}
@@ -292,6 +294,7 @@ class VideoCheck:
                 err = abs(step - (n - self.prev[0]) * self.tick)
                 if err:
                     self.pts_off += 1
+                    self.pts_off_at_start += info["pictures"] <= 3 and self.first_file_of_run
                     self.pts_worst = max(self.pts_worst, err)
                     if len(self.pts_examples) < KEEP:
                         self.pts_examples.append({"file": name, "picture": n, "before": self.prev[0],
@@ -299,6 +302,7 @@ class VideoCheck:
             if pts is not None:
                 self.prev = (n, pts)
         info["last_picture_differs"] = last_bad is not None       # a file cut off while its last picture was written
+        self.first_file_of_run = False
         self.files.append(info)
         return info
 
@@ -319,6 +323,7 @@ class VideoCheck:
 
     def new_run(self) -> None:
         self.prev = None
+        self.first_file_of_run = True
 
 
 class SoundCheck:
@@ -551,7 +556,8 @@ def main(argv: list[str] | None = None) -> int:
                   {"start_loss_s": v_total["start_loss"], "end_loss_s": v_total["end_loss"]})
         criterion("REF-V4", "each stored picture's time stamp is exactly its number's distance after the one before",
                   vc.pts_off == 0 and vc.no_pts == 0,
-                  {"off": vc.pts_off, "worst_ticks_of_90kHz": vc.pts_worst, "without_time_stamp": vc.no_pts})
+                  {"off": vc.pts_off, "of_these_among_the_first_two_pictures_of_a_run": vc.pts_off_at_start,
+                   "worst_ticks_of_90kHz": vc.pts_worst, "without_time_stamp": vc.no_pts})
     if a_stored:
         criterion("REF-S1", "every stored sound byte equals the reference sound at its place, in whole packets",
                   sc.different_bytes == 0 and sc.unplaced_bytes == 0 and sc.not_whole_packets == 0,
