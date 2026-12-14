@@ -1,0 +1,62 @@
+Reference comparison: reconnect-2
+data set 1920x1080 at 30 pictures a second, SHA-256 b0173d1a98905c2a...
+reference camera started 2026-12-14T17:09:52.192464Z, log covers 137 s, 5 connections, 3 fault records
+recording: 3 runs, 6 video files, 6 sound files, 3824 pictures, 126.5 s of sound
+
+PASS  REF-V1  every stored picture has the coded bytes that were sent for its number (the picture being written when a file was cut off is set aside)
+      {"stored": 3824, "equal": 3824, "different": 0, "cut_off_last_pictures": 0, "not_of_the_data_set": 0, "without_counter": 0}
+PASS  REF-V2  within each run the stored pictures are the pictures sent on its connection between the first and the last stored one: none missing, none that was not sent, none twice or out of order
+      {"sent_not_stored": 0, "stored_not_sent": 0, "twice_or_out_of_order": 0}
+PASS  REF-V3  start loss at most 0.0 s; in flight at the end of a run at most 0.5 s (a run ended by a fault of the reference camera: reported, not judged)
+      {"start_loss_s": [0.0, 0.0], "end_loss_s": [0.0, 0.067]}
+FAIL  REF-V4  each stored picture's time stamp is exactly its number's distance after the one before
+      {"off": 4, "of_these_among_the_first_two_pictures_of_a_run": 4, "worst_ticks_of_90kHz": 2999, "without_time_stamp": 0}
+PASS  REF-S1  every stored sound byte equals the reference sound at its place, in whole packets
+      {"stored_bytes": 4049280, "equal": 4049280, "different": 0, "not_placed": 0, "blocks_not_whole_packets": 0, "formats": {"A_PCM/INT/BIG 16 bit 16000 Hz 1 ch": 6}}
+PASS  REF-S2  within each run the stored sound packets are the packets sent on its connection between the first and the last stored one: none missing, none that was not sent, none twice or out of order
+      {"sent_not_stored": 0, "stored_not_sent": 0, "twice_or_out_of_order": 0}
+PASS  REF-S3  start loss at most 0.0 s; in flight at the end of a run at most 0.5 s (a run ended by a fault of the reference camera: reported, not judged)
+      {"start_loss_s": [0.0, 0.0, 0.0], "end_loss_s": [0.0, 0.0, 0.02]}
+PASS  REF-S4  each sound block's time stamp is within 1 ms of the end of the block before it, except where the reference camera left sound out
+      {"off": 0, "worst_ms": 0.0, "places_where_sound_was_left_out": 0, "of_these_the_time_stamp_steps_by_what_was_left_out": 0}
+
+Holes in the stored pictures (reported, not judged; a hole is pictures the reference camera did not send, or sent while nothing was recording):
+     2.000 s  2026-12-14T17:11:12.191217Z  between two runs              listed as a gap
+
+Times (reported, not judged): {
+ "note": "Sentinel's stated start of a file minus the reference computer's clock when that file's first picture or sound packet was due (seconds; includes the delay through the network and the recorder, and the difference between the two computers' clocks)",
+ "video_file_start_minus_reference_s": {
+  "n": 6,
+  "min": 0.002,
+  "median": 0.0214,
+  "max": 0.0678
+ },
+ "sound_file_start_minus_reference_s": {
+  "n": 6,
+  "min": 0.0027,
+  "median": 0.0045,
+  "max": 0.0081
+ },
+ "sound_minus_video_s": {
+  "n": 6,
+  "min": -0.0651,
+  "median": -0.0154,
+  "max": 0.0018
+ },
+ "first_sound_in_a_file_after_its_stated_start_s": {
+  "n": 6,
+  "min": 0.0,
+  "median": 0.0,
+  "max": 0.0
+ },
+ "first_sound_in_a_file_by_its_own_time_stamps_minus_reference_s": {
+  "n": 6,
+  "min": 0.0027,
+  "median": 0.0045,
+  "max": 0.0081
+ }
+}
+
+RESULT: FAIL (7 of 8 criteria)
+PASS  REF-L1  Sentinel's own check of the recording log: INTACT, every file checked
+      {"ok": true, "files_checked": 12, "files_in_the_log": 12}

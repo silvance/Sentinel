@@ -1,0 +1,44 @@
+{"e":"start","t":1797268192.192464,"ref_s":0.001245,"wall0":1797268192.19123,"host":"127.0.0.1","port":50466,"stream":"stream0","login":false,"counter":true,"server_name":"SentinelRefCam","dataset_sha256":"b0173d1a98905c2ad53eb229f52443d3861b41a99f8a459f33b3bbf855843324","loop_pictures":1800,"pictures_per_second":30,"width":1920,"height":1080,"boot_us":60000000,"sound":{"rate":16000,"packet_samples":320},"python":"3.14.3","platform":"win32"}
+{"e":"connect","t":1797268192.600343,"ref_s":0.409129,"c":0,"peer":"127.0.0.1:50471"}
+{"e":"close","t":1797268192.613315,"ref_s":0.422137,"c":0,"pictures":0,"picture_ranges":[],"sound_packets":0,"sound_ranges":[],"why":"closed by peer"}
+{"e":"connect","t":1797268193.19801,"ref_s":1.006787,"c":1,"peer":"127.0.0.1:50472"}
+{"e":"play","t":1797268193.232297,"ref_s":1.04108,"c":1,"video":true,"sound":true,"next_picture":32,"next_sound_packet":52,"video_ssrc":"691A6DC2","sound_ssrc":"C29866D3"}
+{"e":"close","t":1797268194.151484,"ref_s":1.960262,"c":1,"pictures":29,"picture_ranges":[[30,58]],"sound_packets":45,"sound_ranges":[[52,96]],"why":"closed by peer"}
+{"e":"connect","t":1797268194.196151,"ref_s":2.004928,"c":2,"peer":"127.0.0.1:50474"}
+{"e":"play","t":1797268194.200509,"ref_s":2.009284,"c":2,"video":true,"sound":true,"next_picture":61,"next_sound_packet":100,"video_ssrc":"A461C018","sound_ssrc":"7FF4F568"}
+{"e":"clock","t":1797268202.19173,"ref_s":10.00053,"next_picture":301,"next_sound_packet":500}
+{"e":"sent","t":1797268202.192264,"ref_s":10.001053,"c":2,"pictures":240,"picture_ranges":[[60,299]],"sound_packets":399,"sound_ranges":[[100,498]]}
+{"e":"clock","t":1797268212.191778,"ref_s":20.000561,"next_picture":601,"next_sound_packet":1000}
+{"e":"sent","t":1797268212.192772,"ref_s":20.001576,"c":2,"pictures":540,"picture_ranges":[[60,599]],"sound_packets":899,"sound_ranges":[[100,998]]}
+{"e":"clock","t":1797268222.197202,"ref_s":30.005992,"next_picture":901,"next_sound_packet":1500}
+{"e":"sent","t":1797268222.197405,"ref_s":30.006186,"c":2,"pictures":841,"picture_ranges":[[60,900]],"sound_packets":1400,"sound_ranges":[[100,1499]]}
+{"e":"fault","t":1797268232.191916,"ref_s":40.000693,"kind":"drop","seconds":0.0,"picture":1200,"sound_packet":1999}
+{"e":"close","t":1797268232.192199,"ref_s":40.000975,"c":2,"pictures":1140,"picture_ranges":[[60,1199]],"sound_packets":1899,"sound_ranges":[[100,1998]],"why":"fault: drop"}
+{"e":"clock","t":1797268232.197252,"ref_s":40.006033,"next_picture":1201,"next_sound_packet":2000}
+{"e":"connect","t":1797268232.917928,"ref_s":40.726704,"c":3,"peer":"127.0.0.1:63847"}
+{"e":"play","t":1797268232.9215,"ref_s":40.730274,"c":3,"video":true,"sound":true,"next_picture":1222,"next_sound_packet":2036,"video_ssrc":"857257AF","sound_ssrc":"F9966DA1"}
+{"e":"clock","t":1797268242.197314,"ref_s":50.006096,"next_picture":1501,"next_sound_packet":2500}
+{"e":"sent","t":1797268242.197452,"ref_s":50.006226,"c":3,"pictures":301,"picture_ranges":[[1200,1500]],"sound_packets":464,"sound_ranges":[[2036,2499]]}
+{"e":"clock","t":1797268252.197379,"ref_s":60.006175,"next_picture":1801,"next_sound_packet":3000}
+{"e":"sent","t":1797268252.197663,"ref_s":60.006442,"c":3,"pictures":601,"picture_ranges":[[1200,1800]],"sound_packets":964,"sound_ranges":[[2036,2999]]}
+{"e":"clock","t":1797268262.202749,"ref_s":70.011551,"next_picture":2101,"next_sound_packet":3500}
+{"e":"sent","t":1797268262.203099,"ref_s":70.011882,"c":3,"pictures":901,"picture_ranges":[[1200,2100]],"sound_packets":1464,"sound_ranges":[[2036,3499]]}
+{"e":"fault","t":1797268272.191694,"ref_s":80.000473,"kind":"offline","seconds":2.0,"picture":2400,"sound_packet":3999}
+{"e":"clock","t":1797268272.207609,"ref_s":80.016385,"next_picture":2401,"next_sound_packet":4000}
+{"e":"sent","t":1797268272.207659,"ref_s":80.016431,"c":3,"pictures":1200,"picture_ranges":[[1200,2399]],"sound_packets":1963,"sound_ranges":[[2036,3998]]}
+{"e":"close","t":1797268272.225263,"ref_s":80.034042,"c":3,"pictures":1200,"picture_ranges":[[1200,2399]],"sound_packets":1963,"sound_ranges":[[2036,3998]],"why":"fault: offline"}
+{"e":"online","t":1797268274.19257,"ref_s":82.001353,"picture":2460,"sound_packet":4099,"boot_us":60000000}
+{"e":"connect","t":1797268274.331553,"ref_s":82.14033,"c":4,"peer":"127.0.0.1:53938"}
+{"e":"play","t":1797268274.352213,"ref_s":82.16099,"c":4,"video":true,"sound":true,"next_picture":2465,"next_sound_packet":4108,"video_ssrc":"4A3871C3","sound_ssrc":"EAD56B02"}
+{"e":"clock","t":1797268282.208199,"ref_s":90.016974,"next_picture":2701,"next_sound_packet":4500}
+{"e":"sent","t":1797268282.208249,"ref_s":90.017022,"c":4,"pictures":241,"picture_ranges":[[2460,2700]],"sound_packets":392,"sound_ranges":[[4108,4499]]}
+{"e":"clock","t":1797268292.208267,"ref_s":100.017044,"next_picture":3001,"next_sound_packet":5000}
+{"e":"sent","t":1797268292.208342,"ref_s":100.017115,"c":4,"pictures":541,"picture_ranges":[[2460,3000]],"sound_packets":892,"sound_ranges":[[4108,4999]]}
+{"e":"clock","t":1797268302.211637,"ref_s":110.020439,"next_picture":3301,"next_sound_packet":5501}
+{"e":"sent","t":1797268302.212091,"ref_s":110.020879,"c":4,"pictures":841,"picture_ranges":[[2460,3300]],"sound_packets":1392,"sound_ranges":[[4108,5499]]}
+{"e":"clock","t":1797268312.211731,"ref_s":120.020511,"next_picture":3601,"next_sound_packet":6001}
+{"e":"sent","t":1797268312.211812,"ref_s":120.020584,"c":4,"pictures":1141,"picture_ranges":[[2460,3600]],"sound_packets":1892,"sound_ranges":[[4108,5999]]}
+{"e":"clock","t":1797268322.212022,"ref_s":130.020823,"next_picture":3901,"next_sound_packet":6501}
+{"e":"sent","t":1797268322.212369,"ref_s":130.021153,"c":4,"pictures":1441,"picture_ranges":[[2460,3900]],"sound_packets":2392,"sound_ranges":[[4108,6499]]}
+{"e":"close","t":1797268323.691818,"ref_s":131.500594,"c":4,"pictures":1486,"picture_ranges":[[2460,3945]],"sound_packets":2466,"sound_ranges":[[4108,6573]],"why":"closed by peer"}
+{"e":"stop","t":1797268329.668756,"ref_s":137.477542,"next_picture":4122,"next_sound_packet":6868}

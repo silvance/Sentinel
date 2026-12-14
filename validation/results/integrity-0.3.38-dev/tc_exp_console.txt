@@ -1,0 +1,24 @@
+TC-EXP-01 review: genuine                                                        V=not detected SUMS=not detected FORM=not detected LOG=not detected SENTINEL=not detected
+TC-EXP-02 review: file missing                                                   V=detected SUMS=detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-03 review: file duplicated                                                V=detected SUMS=detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-04 review: file renamed                                                   V=detected SUMS=detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-05 review: MP4 truncated                                                  V=detected SUMS=detected FORM=not detected LOG=not detected FRAMES=detected SENTINEL=detected
+TC-EXP-06 review: original damaged (1 bit)                                       V=detected SUMS=detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-07 review: MP4 damaged, same size                                         V=detected SUMS=detected FORM=not detected LOG=not detected FRAMES=detected SENTINEL=detected
+TC-EXP-08 review: file added                                                     V=detected SUMS=detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-09 review: MP4 changed + lists rewritten consistently (form left)         V=detected SUMS=not detected FORM=detected LOG=detected FRAMES=detected SENTINEL=detected
+TC-EXP-10 review: MP4 changed + lists AND custody form rewritten                 V=not detected SUMS=not detected FORM=not detected LOG=detected FRAMES=detected SENTINEL=detected
+TC-EXP-11 review: audio track added to an MP4, pictures untouched, lists and for V=not detected SUMS=not detected FORM=not detected LOG=detected FRAMES=not detected SENTINEL=detected
+TC-EXP-12 review: custody form's SHA-256 edited                                  V=detected SUMS=not detected FORM=detected LOG=not detected SENTINEL=detected
+TC-EXP-13 review: custody form's operator edited                                 V=not detected SUMS=not detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-14 review: forged custody form naming another export                      V=detected SUMS=not detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-15 review: forged custody form copying the genuine one, operator and came V=not detected SUMS=not detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-16 review: custody form deleted                                           V=not detected SUMS=not detected FORM=not detected LOG=not detected SENTINEL=detected
+TC-EXP-20 archive: genuine                                                       V=not detected SUMS=not detected LOG=not detected SENTINEL=not detected
+TC-EXP-21 archive: file missing                                                  V=detected SUMS=detected LOG=detected SENTINEL=detected
+TC-EXP-22 archive: file duplicated                                               V=detected SUMS=detected LOG=not detected SENTINEL=not detected
+TC-EXP-23 archive: file renamed                                                  V=detected SUMS=detected LOG=detected SENTINEL=detected
+TC-EXP-24 archive: file truncated                                                V=detected SUMS=detected LOG=detected SENTINEL=detected
+TC-EXP-25 archive: file damaged, same size                                       V=detected SUMS=detected LOG=detected SENTINEL=detected
+TC-EXP-26 archive: file added                                                    V=detected SUMS=detected LOG=not detected SENTINEL=not detected
+TC-EXP-27 archive: file changed (same size) + all four lists rewritten           V=not detected SUMS=not detected LOG=detected SENTINEL=detected

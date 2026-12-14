@@ -199,3 +199,25 @@ They are listed in `14_PLAN_TO_SUBMISSION.md`, Phase 3, for the next issue of th
 
 One-computer development trials established them; each needs to be seen again on the test network before it
 is stated about the installed program with the real camera.
+
+## 7. After the changes for F-REF-2 and F-REF-3 (2026-12-14, development of 0.3.38)
+
+Two short trials of the same kind (one computer, loopback, recorder from the source tree, bundled FFmpeg) were
+run against the changed recorder, branch `work/findings-0.3.38`, commit `c86723e` (the version number in the
+reports is still 0.3.37: it has not been raised). They show the two changes end to end. They do not replace
+the trials above, and nothing here was tried on a network or with the real camera.
+
+| Trial | Script | Criteria | What it shows |
+|---|---|---|---|
+| `freeze-boundary-2` (110 s, 30-second files) | `scripts/freeze-boundary.txt`: pictures frozen for 5 s from second 60, across a cut time | 9 of 9 pass | **F-REF-2:** the 6.000 s hole between `seg_000001.ts` and `seg_000002.ts` of one run is now listed: a `within_segment` gap of 6.000 s, reason `timestamp_discontinuity_at_boundary`, and `seg_000002.ts` carries the warning `timestamp_gap_before_segment_start`. The gap's times are 0.070 s later than the reference camera's, as the other gaps' are |
+| `reconnect-2` (130 s, 30-second files) | `scripts/reconnect.txt`: connection dropped at second 40, camera offline 2 s at second 80 | 8 of 9 pass; REF-V4 fails as before (F-REF-1: 4 time stamps off, all among the first two pictures of a connection) | **F-REF-3:** the first sound file of the second and third run is stated to start 0.687 s and 0.127 s after the run's start, where its sound starts. The first sound in each of the 6 sound files is 0.000 s after the file's stated start (before: 0.087, 0.467 and 0.527 s), and each file's stated start is 0.003 to 0.008 s from the reference camera's time for that sound |
+
+* In `freeze-boundary-2` REF-V4 passed: the first picture of its one connection was stored at the right distance
+  from the second. FFmpeg printed the same message about a missing time stamp. So F-REF-1 does not show on every
+  connection. (The other three trials had 15 such time stamps over 11 connections; which connections had none
+  was not counted.) It is not fixed.
+* Unit tests: `tests/unit/test_time_review_findings.py` (a hole between two files is a gap; files that follow
+  each other have none; a run's first file has no file before it) and `tests/unit/test_native_audio.py` (a run's
+  first sound file starts when its sound starts; the listed start stays where the file's own time stamps do not
+  account for the difference).
+* F-REF-1 and F-REF-4 are unchanged.

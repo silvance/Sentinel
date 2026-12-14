@@ -112,20 +112,20 @@ the hardware at hand, of which the soak alone is three days.
 
 ### Phase 3. Close or disclose the open findings
 
-| Finding | Proposed action |
-|---|---|
-| F-PROV-1 | record Sentinel's build-manifest hash and commit in the log at every start |
-| F-EXP-3 | let `export verify-content` re-check a finished review drive |
-| F-EXP-4 | compare hashes, not sizes, when an archive drive is attached again |
-| F-AUD-1/2 | say plainly in docs, manifest and self-test that picture hashes do not cover sound; the file hash does |
-| F-VID-3 | name the recorder, not the camera, as the cause of that gap; or disclose |
-| F-AUD-6, F-AUD-7, F-AUD-8 | measure again with native sound; disclose in the export what remains |
-| F-VID-1 residual window, O-1 | disclose (13 §3); fix only if the real camera shows them |
-| F-REF-1 (reference stream, 2026-12-14) | the first picture of a connection gets no time stamp from FFmpeg: see whether the real camera shows it; disclose, or change how the stream is read |
-| F-REF-2 (reference stream) | list a gap when a file of a run starts later than the file before it ended |
-| F-REF-3 (reference stream) | state the start of a run's first sound file as the time of its first sound |
-| F-REF-4 (reference stream) | the cause of F-AUD-8: disclose, or keep the video file's time stamps where the native sound file's are |
-| Findings from Phase 2 | fix or disclose, each with its test |
+| Finding | Proposed action | State in the development of 0.3.38 (branch `work/findings-0.3.38`, 2026-12-14; not built, not released) |
+|---|---|---|
+| F-PROV-1 | record Sentinel's build-manifest hash and commit in the log at every start | done: the start-up self-test's log entry names the build (manifest SHA-256, commit, build time, program file SHA-256); a build that differs from its manifest is a warning in the log. Unit tests. Not yet seen with a built program |
+| F-EXP-3 | let `export verify-content` re-check a finished review drive | done: every exported file is read again and compared with the export record. TC-EXP re-run 24 of 24 (`results/integrity-0.3.38-dev/RESULT.md`) |
+| F-EXP-4 | compare hashes, not sizes, when an archive drive is attached again | done: each copy is read again in the background after the attach. Same re-run; limits in its section 6 |
+| F-AUD-1/2 | say plainly in docs, manifest and self-test that picture hashes do not cover sound; the file hash does | docs/04, docs/13 and the manifest say it since 0.3.34; the self-test's result line says it now. The independent verifier's `frames` report was left as it is (the same file since 0.3.34); docs/13 section 4 says it for the verifier |
+| F-VID-3 | name the recorder, not the camera, as the cause of that gap; or disclose | disclosed in the export: each gap lists the connection attempts inside it and says in words which the recorder ended itself (docs/04 section 6). The log's reason is not changed. The measured case no longer occurs since 0.3.34 |
+| F-AUD-6, F-AUD-7, F-AUD-8 | measure again with native sound; disclose in the export what remains | open |
+| F-VID-1 residual window, O-1 | disclose (13 §3); fix only if the real camera shows them | open |
+| F-REF-1 (reference stream, 2026-12-14) | the first picture of a connection gets no time stamp from FFmpeg: see whether the real camera shows it; disclose, or change how the stream is read | open |
+| F-REF-2 (reference stream) | list a gap when a file of a run starts later than the file before it ended | done: unit tests and trial `freeze-boundary-2` (`results/reference-stream/RESULT.md` section 7) |
+| F-REF-3 (reference stream) | state the start of a run's first sound file as the time of its first sound | done: unit tests and trial `reconnect-2` (same section) |
+| F-REF-4 (reference stream) | the cause of F-AUD-8: disclose, or keep the video file's time stamps where the native sound file's are | open |
+| Findings from Phase 2 | fix or disclose, each with its test | (Phase 2 not run) |
 
 Rules for this phase: defects and disclosures only, no new features; each fix keeps or tightens its acceptance
 criterion; a finding that cannot be removed is disclosed where an examiner will read it.

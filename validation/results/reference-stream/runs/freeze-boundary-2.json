@@ -1,0 +1,596 @@
+{
+ "what": "comparison of a recording with what the reference camera sent (validation/tests/reference)",
+ "made_utc": "2026-12-14T17:09:12.384248Z",
+ "dataset": {
+  "video_sha256": "b0173d1a98905c2ad53eb229f52443d3861b41a99f8a459f33b3bbf855843324",
+  "width": 1920,
+  "height": 1080,
+  "pictures_per_second": 30,
+  "loop_pictures": 1800
+ },
+ "reference_camera": {
+  "started_utc": "2026-12-14T17:07:13.972642Z",
+  "host": "127.0.0.1",
+  "port": 53460,
+  "counter": true,
+  "login": false,
+  "connections": 3,
+  "stopped_normally": true,
+  "log_covers_s": 117.8
+ },
+ "criteria": [
+  {
+   "id": "REF-V1",
+   "criterion": "every stored picture has the coded bytes that were sent for its number (the picture being written when a file was cut off is set aside)",
+   "pass": true,
+   "measured": {
+    "stored": 3097,
+    "equal": 3097,
+    "different": 0,
+    "cut_off_last_pictures": 0,
+    "not_of_the_data_set": 0,
+    "without_counter": 0
+   }
+  },
+  {
+   "id": "REF-V2",
+   "criterion": "within each run the stored pictures are the pictures sent on its connection between the first and the last stored one: none missing, none that was not sent, none twice or out of order",
+   "pass": true,
+   "measured": {
+    "sent_not_stored": 0,
+    "stored_not_sent": 0,
+    "twice_or_out_of_order": 0
+   }
+  },
+  {
+   "id": "REF-V3",
+   "criterion": "start loss at most 0.0 s; in flight at the end of a run at most 0.5 s (a run ended by a fault of the reference camera: reported, not judged)",
+   "pass": true,
+   "measured": {
+    "start_loss_s": [
+     0.0
+    ],
+    "end_loss_s": [
+     0.067
+    ]
+   }
+  },
+  {
+   "id": "REF-V4",
+   "criterion": "each stored picture's time stamp is exactly its number's distance after the one before",
+   "pass": true,
+   "measured": {
+    "off": 0,
+    "of_these_among_the_first_two_pictures_of_a_run": 0,
+    "worst_ticks_of_90kHz": 0,
+    "without_time_stamp": 0
+   }
+  },
+  {
+   "id": "REF-S1",
+   "criterion": "every stored sound byte equals the reference sound at its place, in whole packets",
+   "pass": true,
+   "measured": {
+    "stored_bytes": 3495680,
+    "equal": 3495680,
+    "different": 0,
+    "not_placed": 0,
+    "blocks_not_whole_packets": 0,
+    "formats": {
+     "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch": 4
+    }
+   }
+  },
+  {
+   "id": "REF-S2",
+   "criterion": "within each run the stored sound packets are the packets sent on its connection between the first and the last stored one: none missing, none that was not sent, none twice or out of order",
+   "pass": true,
+   "measured": {
+    "sent_not_stored": 0,
+    "stored_not_sent": 0,
+    "twice_or_out_of_order": 0
+   }
+  },
+  {
+   "id": "REF-S3",
+   "criterion": "start loss at most 0.0 s; in flight at the end of a run at most 0.5 s (a run ended by a fault of the reference camera: reported, not judged)",
+   "pass": true,
+   "measured": {
+    "start_loss_s": [
+     0.0
+    ],
+    "end_loss_s": [
+     0.02
+    ]
+   }
+  },
+  {
+   "id": "REF-S4",
+   "criterion": "each sound block's time stamp is within 1 ms of the end of the block before it, except where the reference camera left sound out",
+   "pass": true,
+   "measured": {
+    "off": 0,
+    "worst_ms": 0.0,
+    "places_where_sound_was_left_out": 0,
+    "of_these_the_time_stamp_steps_by_what_was_left_out": 0
+   }
+  },
+  {
+   "id": "REF-L1",
+   "criterion": "Sentinel's own check of the recording log: INTACT, every file checked",
+   "pass": true,
+   "measured": {
+    "ok": true,
+    "files_checked": 8,
+    "files_in_the_log": 8
+   }
+  }
+ ],
+ "times": {
+  "note": "Sentinel's stated start of a file minus the reference computer's clock when that file's first picture or sound packet was due (seconds; includes the delay through the network and the recorder, and the difference between the two computers' clocks)",
+  "video_file_start_minus_reference_s": {
+   "n": 4,
+   "min": 0.0039,
+   "median": 0.0685,
+   "max": 0.0705
+  },
+  "sound_file_start_minus_reference_s": {
+   "n": 4,
+   "min": 0.0014,
+   "median": 0.0063,
+   "max": 0.0065
+  },
+  "sound_minus_video_s": {
+   "n": 4,
+   "min": -0.0655,
+   "median": -0.064,
+   "max": 0.0026
+  },
+  "first_sound_in_a_file_after_its_stated_start_s": {
+   "n": 4,
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  },
+  "first_sound_in_a_file_by_its_own_time_stamps_minus_reference_s": {
+   "n": 4,
+   "min": 0.0014,
+   "median": 0.0063,
+   "max": 0.0065
+  }
+ },
+ "pictures": {
+  "stored": 3097,
+  "breaks": [
+   {
+    "after": 1799,
+    "next": 1980,
+    "step": 181,
+    "where": "CAM01/20261214T170715Z-d23b4556/seg_000002.ts",
+    "where_before": "CAM01/20261214T170715Z-d23b4556/seg_000001.ts"
+   }
+  ],
+  "examples_of_differences": [],
+  "time_stamp_examples": [],
+  "nal_types_stored_but_not_sent": {}
+ },
+ "sound": {
+  "stored_bytes": 3495680,
+  "seconds": 109.24,
+  "breaks": [],
+  "examples_of_differences": []
+ },
+ "holes_in_the_stored_pictures": [
+  {
+   "pictures_not_stored": [
+    1800,
+    1979
+   ],
+   "seconds": 6.0,
+   "from_utc": "2026-12-14T17:08:13.971156Z",
+   "to_utc": "2026-12-14T17:08:19.971157Z",
+   "place": "between two files of one run",
+   "file_before": "CAM01/20261214T170715Z-d23b4556/seg_000001.ts",
+   "file_after": "CAM01/20261214T170715Z-d23b4556/seg_000002.ts",
+   "stated_end_of_the_file_before": "2026-12-14T17:08:14.041245Z",
+   "stated_start_of_the_file_after": "2026-12-14T17:08:20.041245Z",
+   "listed_as_a_gap": true,
+   "gaps": [
+    {
+     "kind": "within_segment",
+     "reason": "timestamp_discontinuity_at_boundary",
+     "start_utc": "2026-12-14T17:08:14.041245Z",
+     "end_utc": "2026-12-14T17:08:20.041245Z",
+     "duration_s": 5.999999999999993
+    }
+   ]
+  }
+ ],
+ "faults": [
+  {
+   "what": "fault:freeze",
+   "utc": "2026-12-14T17:08:13.971348Z",
+   "seconds": 5.0,
+   "picture": 1800,
+   "sound_packet": 2999,
+   "gaps_in_the_recording_log_within_60_s": [
+    {
+     "kind": "within_segment",
+     "reason": "timestamp_discontinuity_at_boundary",
+     "start_utc": "2026-12-14T17:08:14.041245Z",
+     "end_utc": "2026-12-14T17:08:20.041245Z",
+     "duration_s": 5.999999999999993
+    },
+    {
+     "kind": "between_runs",
+     "reason": "graceful_stop",
+     "start_utc": "2026-12-14T17:09:05.269914Z",
+     "end_utc": null,
+     "duration_s": null
+    }
+   ]
+  },
+  {
+   "what": "fault_end:freeze",
+   "utc": "2026-12-14T17:08:19.971799Z",
+   "seconds": null,
+   "picture": 1980,
+   "sound_packet": null,
+   "gaps_in_the_recording_log_within_60_s": [
+    {
+     "kind": "within_segment",
+     "reason": "timestamp_discontinuity_at_boundary",
+     "start_utc": "2026-12-14T17:08:14.041245Z",
+     "end_utc": "2026-12-14T17:08:20.041245Z",
+     "duration_s": 5.999999999999993
+    },
+    {
+     "kind": "between_runs",
+     "reason": "graceful_stop",
+     "start_utc": "2026-12-14T17:09:05.269914Z",
+     "end_utc": null,
+     "duration_s": null
+    }
+   ]
+  }
+ ],
+ "gaps_in_the_recording_log": [
+  {
+   "kind": "within_segment",
+   "reason": "timestamp_discontinuity_at_boundary",
+   "start_utc": "2026-12-14T17:08:14.041245Z",
+   "end_utc": "2026-12-14T17:08:20.041245Z",
+   "duration_s": 5.999999999999993
+  },
+  {
+   "kind": "between_runs",
+   "reason": "graceful_stop",
+   "start_utc": "2026-12-14T17:09:05.269914Z",
+   "end_utc": null,
+   "duration_s": null
+  }
+ ],
+ "runs": [
+  {
+   "run_id": "20261214T170715Z-d23b4556",
+   "launched_utc": "2026-12-14T17:07:15.911621Z",
+   "ended_utc": "2026-12-14T17:09:05.290190Z",
+   "end_reason": "graceful_stop",
+   "app_version": "0.3.37",
+   "video_files": [
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/seg_000000.ts",
+     "pictures": 900,
+     "first": 60,
+     "last": 959,
+     "first_pts": 131760,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:07:15.975077Z",
+     "log_packets": 900,
+     "start_minus_reference_s": 0.0039
+    },
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/seg_000001.ts",
+     "pictures": 840,
+     "first": 960,
+     "last": 1799,
+     "first_pts": 2831760,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:07:46.041605Z",
+     "log_packets": 840,
+     "start_minus_reference_s": 0.0705
+    },
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/seg_000002.ts",
+     "pictures": 780,
+     "first": 1980,
+     "last": 2759,
+     "first_pts": 5891760,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:08:20.041245Z",
+     "log_packets": 780,
+     "start_minus_reference_s": 0.0701
+    },
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/seg_000003.ts",
+     "pictures": 577,
+     "first": 2760,
+     "last": 3336,
+     "first_pts": 8231760,
+     "different": 0,
+     "last_picture_differs": false,
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:08:46.038015Z",
+     "log_packets": 577,
+     "start_minus_reference_s": 0.0669
+    }
+   ],
+   "sound_files": [
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/aud_000000.mka",
+     "blocks": 1500,
+     "bytes": 960000,
+     "first_packet": 100,
+     "last_packet": 1599,
+     "first_ms": 0.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:07:15.977605Z",
+     "log_bytes": 960000,
+     "start_minus_reference_s": 0.0065,
+     "first_sound_after_stated_start_s": 0.0
+    },
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/aud_000001.mka",
+     "blocks": 1500,
+     "bytes": 960000,
+     "first_packet": 1600,
+     "last_packet": 3099,
+     "first_ms": 30000.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:07:45.977605Z",
+     "log_bytes": 960000,
+     "start_minus_reference_s": 0.0065,
+     "first_sound_after_stated_start_s": 0.0
+    },
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/aud_000002.mka",
+     "blocks": 1500,
+     "bytes": 960000,
+     "first_packet": 3100,
+     "last_packet": 4599,
+     "first_ms": 60000.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:08:15.977245Z",
+     "log_bytes": 960000,
+     "start_minus_reference_s": 0.0061,
+     "first_sound_after_stated_start_s": 0.0
+    },
+    {
+     "file": "CAM01/20261214T170715Z-d23b4556/aud_000003.mka",
+     "blocks": 962,
+     "bytes": 615680,
+     "first_packet": 4600,
+     "last_packet": 5561,
+     "first_ms": 90000.0,
+     "truncated": false,
+     "format": "A_PCM/INT/BIG 16 bit 16000 Hz 1 ch",
+     "state": "FINALIZED",
+     "start_utc": "2026-12-14T17:08:45.972581Z",
+     "log_bytes": 615680,
+     "start_minus_reference_s": 0.0014,
+     "first_sound_after_stated_start_s": 0.0
+    }
+   ],
+   "pictures": {
+    "first": 60,
+    "last": 3336,
+    "stored": 3097,
+    "stored_ranges": [
+     [
+      60,
+      1799
+     ],
+     [
+      1980,
+      3336
+     ]
+    ],
+    "connection": 2,
+    "connection_closed": true,
+    "connection_end": "closed by peer",
+    "start_loss": 0,
+    "end_loss": 2,
+    "sent_not_stored": 0,
+    "sent_not_stored_ranges": [],
+    "stored_not_sent": 0,
+    "stored_not_sent_ranges": [],
+    "start_loss_s": 0.0,
+    "end_loss_s": 0.067
+   },
+   "sound": {
+    "first": 100,
+    "last": 5561,
+    "stored": 5462,
+    "stored_ranges": [
+     [
+      100,
+      5561
+     ]
+    ],
+    "connection": 2,
+    "connection_closed": true,
+    "connection_end": "closed by peer",
+    "start_loss": 0,
+    "end_loss": 1,
+    "sent_not_stored": 0,
+    "sent_not_stored_ranges": [],
+    "stored_not_sent": 0,
+    "stored_not_sent_ranges": [],
+    "start_loss_s": 0.0,
+    "end_loss_s": 0.02
+   }
+  }
+ ],
+ "trial": {
+  "kind": "development trial on one computer (loopback); not the real camera, not a real network",
+  "sentinel_version": "0.3.37",
+  "recorder": "service from the source tree, test harness",
+  "ffmpeg_dir": "ffmpeg-n9.0.2-48-gd4070a14ce-win64-lgpl-9.0",
+  "seconds": 110.0,
+  "segment_seconds": 30,
+  "fault_script": [
+   "# pictures stop for 5 s across a cut time (30-second files) and come back with a key picture; the sound goes on",
+   "60 freeze 5"
+  ],
+  "events": [
+   {
+    "ts_utc": "2026-12-14T17:07:14.468544Z",
+    "severity": "audit",
+    "code": "service_start",
+    "message": "Recorder service 0.3.37 started"
+   },
+   {
+    "ts_utc": "2026-12-14T17:07:14.469000Z",
+    "severity": "audit",
+    "code": "audio_enabled",
+    "message": "Sound recording is switched on in the settings"
+   },
+   {
+    "ts_utc": "2026-12-14T17:07:14.469510Z",
+    "severity": "audit",
+    "code": "audio_native_on",
+    "message": "The camera's own sound is kept unchanged beside the video"
+   },
+   {
+    "ts_utc": "2026-12-14T17:07:14.893048Z",
+    "severity": "audit",
+    "code": "self_test",
+    "message": "Start-up self-test passed"
+   },
+   {
+    "ts_utc": "2026-12-14T17:07:28.113122Z",
+    "severity": "info",
+    "code": "audio_source",
+    "message": "Sound of this recording run: the camera sent L16 (uncompressed 16-bit PCM), 16000 Hz, 1 channel, 16 bits per sample; the recorder converted it to AAC, 16000 Hz, 1 channel (lossy) for the video files. The camera's own sound is also kept unchanged, in the run's sound files (aud_NNNNNN.mka)."
+   },
+   {
+    "ts_utc": "2026-12-14T17:07:28.113710Z",
+    "severity": "info",
+    "code": "audio_recorded",
+    "message": "Sound is recorded with the video (AAC, 16000 Hz, 1 channel; converted to AAC by the recorder)"
+   },
+   {
+    "ts_utc": "2026-12-14T17:09:05.297518Z",
+    "severity": "info",
+    "code": "run_end_graceful_stop",
+    "message": "Recording run ended: graceful_stop"
+   },
+   {
+    "ts_utc": "2026-12-14T17:09:10.654456Z",
+    "severity": "audit",
+    "code": "service_stop",
+    "message": "Recorder service stopped"
+   }
+  ],
+  "segment_states": [
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED"
+  ],
+  "sound_file_states": [
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED",
+   "FINALIZED"
+  ],
+  "video_files_in_the_log": [
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/seg_000000.ts",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.064,
+    "start_utc": "2026-12-14T17:07:15.975077Z",
+    "end_utc": "2026-12-14T17:07:46.041605Z",
+    "duration_s": 30.064,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/seg_000001.ts",
+    "stream_start_s": 30.064,
+    "stream_end_s": 58.064,
+    "start_utc": "2026-12-14T17:07:46.041605Z",
+    "end_utc": "2026-12-14T17:08:14.041245Z",
+    "duration_s": 33.872,
+    "warnings": "[\"duration_mismatch\"]"
+   },
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/seg_000002.ts",
+    "stream_start_s": 64.064,
+    "stream_end_s": 90.064,
+    "start_utc": "2026-12-14T17:08:20.041245Z",
+    "end_utc": "2026-12-14T17:08:46.038015Z",
+    "duration_s": 26.0,
+    "warnings": "[\"timestamp_gap_before_segment_start\"]"
+   },
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/seg_000003.ts",
+    "stream_start_s": 90.064,
+    "stream_end_s": 109.297333,
+    "start_utc": "2026-12-14T17:08:46.038015Z",
+    "end_utc": "2026-12-14T17:09:05.269914Z",
+    "duration_s": 19.233333,
+    "warnings": "[]"
+   }
+  ],
+  "sound_files_in_the_log": [
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/aud_000000.mka",
+    "stream_start_s": 0.0,
+    "stream_end_s": 30.0,
+    "start_utc": "2026-12-14T17:07:15.977605Z",
+    "end_utc": "2026-12-14T17:07:45.977605Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/aud_000001.mka",
+    "stream_start_s": 30.0,
+    "stream_end_s": 60.0,
+    "start_utc": "2026-12-14T17:07:45.977605Z",
+    "end_utc": "2026-12-14T17:08:15.977605Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/aud_000002.mka",
+    "stream_start_s": 60.0,
+    "stream_end_s": 90.0,
+    "start_utc": "2026-12-14T17:08:15.977245Z",
+    "end_utc": "2026-12-14T17:08:45.977245Z",
+    "duration_s": 30.0,
+    "warnings": "[]"
+   },
+   {
+    "rel_path": "CAM01/20261214T170715Z-d23b4556/aud_000003.mka",
+    "stream_start_s": 90.0,
+    "stream_end_s": 109.24,
+    "start_utc": "2026-12-14T17:08:45.972581Z",
+    "end_utc": "2026-12-14T17:09:05.212581Z",
+    "duration_s": 19.24,
+    "warnings": "[]"
+   }
+  ]
+ }
+}

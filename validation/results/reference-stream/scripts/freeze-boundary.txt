@@ -1,0 +1,2 @@
+# pictures stop for 5 s across a cut time (30-second files) and come back with a key picture; the sound goes on
+60 freeze 5

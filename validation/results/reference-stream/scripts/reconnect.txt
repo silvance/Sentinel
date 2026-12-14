@@ -1,0 +1,3 @@
+# two new connections that begin between key pictures: the first sound of each run is later than its first picture
+40 drop
+80 offline 2
