@@ -240,6 +240,15 @@ def run_self_test(seconds: float = 60.0, ffmpeg: str | None = None, ffprobe: str
         ok = "sha256" in t and t.get("manifest") != "DIFFERS"
         add(Result(f"tool: {name}", ok, f"{t.get('path')}  sha256 {t.get('sha256', '?')}  ({t.get('manifest', t.get('problem'))})",
                    t))
+    from .selftest import build_concerns, build_identity
+
+    build = build_identity()
+    concerns = build_concerns(build)
+    add(Result("this program's build", not concerns,
+               "; ".join(concerns) if concerns else
+               (f"build manifest sha256 {build.get('manifest_sha256')}  commit {build.get('git_commit')}  built "
+                f"{build.get('built_utc')}" if build.get("frozen") else
+                f"source checkout at commit {build.get('git_commit') or 'unknown'} (not a built program)"), build))
     folder = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else None
     if folder is not None:
         from .launcher.cli import read_manifest, verify_manifest

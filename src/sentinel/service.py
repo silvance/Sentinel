@@ -244,6 +244,14 @@ class RecorderService:
                                   "Start-up self-test failed" if st_problems else "Start-up self-test passed",
                                   st_record)
             problems += st_problems
+            # F-PROV-1: the event above names the build that is running. What is odd about it is said aloud too;
+            # it does not stop the recorder.
+            from .selftest import build_concerns
+
+            for concern in build_concerns(st_record.get("build") or {}):
+                log.warning("this program's build: %s", concern)
+                self.ledger.add_event("warning", "recorder", "build_identity", f"This program's build: {concern}",
+                                      {"build": st_record.get("build")})
         if problems:
             for p in problems:
                 log.error("cannot start recording: %s", p)

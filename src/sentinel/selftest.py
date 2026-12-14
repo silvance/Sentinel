@@ -18,6 +18,10 @@ Every recorder start runs these before it records, and ``Sentinel.exe self-test`
 * **Which tool made the recordings?** The SHA-256 of the FFmpeg and FFprobe programs actually used, compared
   with the build manifest when this is a built program. They are written into the recording log at every start
   (event ``self_test``), so each recording period names the exact binaries that made it.
+* **Which Sentinel made them?** (F-PROV-1, 0.3.38.) The same event names the build: the SHA-256 of the build
+  manifest (which lists the SHA-256 of every file of the build), the source commit and build time the manifest
+  states, and the SHA-256 of the program file that is running, compared with the manifest. A version string
+  alone does not tell two builds of one version apart.
 
 Nothing here reads or changes recordings, settings or the network.
 """
@@ -250,6 +254,109 @@ def tool_identity(tools: dict[str, str | None], folder: Path | None = None,
     return out
 
 
+def _source_commit(root: Path) -> str | None:
+    """The commit a source checkout is at, read from its ``.git`` (no program is run). None when it cannot be
+    read; a built program takes the commit from its build manifest instead."""
+    try:
+        git = root / ".git"
+        if git.is_file():                              # a worktree: "gitdir: <folder>"
+            line = git.read_text("utf-8").strip()
+            if not line.startswith("gitdir:"):
+                return None
+            git = (root / line[7:].strip()).resolve()
+        head = (git / "HEAD").read_text("utf-8").strip()
+        if not head.startswith("ref:"):
+            return head if len(head) == 40 else None
+        ref = head[4:].strip()
+        common = git
+        if (git / "commondir").is_file():              # a worktree keeps its branches in the main checkout
+            common = (git / (git / "commondir").read_text("utf-8").strip()).resolve()
+        for base in (git, common):
+            if (base / ref).is_file():
+                return (base / ref).read_text("utf-8").strip()[:40] or None
+        for line in (common / "packed-refs").read_text("utf-8").splitlines():
+            if line.endswith(" " + ref):
+                return line.split(" ", 1)[0][:40]
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def build_identity(folder: Path | None = None, program: Path | None = None) -> dict[str, Any]:
+    """Which Sentinel is running, for the recording log (F-PROV-1).
+
+    A built program: the SHA-256 of ``BUILD-MANIFEST.json`` (the manifest lists the SHA-256 of every file of the
+    build, so its own hash names the whole build), what the manifest states (version, source commit, whether
+    the source was changed, build time), and the SHA-256 of the program file that is running with ``manifest``
+    "matches", "DIFFERS" or "not listed". ``manifest_state`` is "present", "missing" or "unreadable".
+    A source checkout: ``frozen`` false and the commit of the checkout when it can be read."""
+    from . import __version__
+
+    frozen = bool(getattr(sys, "frozen", False))
+    if folder is None and not frozen:
+        return {"version": __version__, "frozen": False, "manifest_state": "source checkout",
+                "git_commit": _source_commit(Path(__file__).resolve().parents[2])}
+    folder = folder if folder is not None else _program_folder()
+    assert folder is not None
+    out: dict[str, Any] = {"version": __version__, "frozen": frozen}
+    path = folder / "BUILD-MANIFEST.json"
+    manifest: dict[str, Any] = {}
+    try:
+        raw = path.read_bytes()
+        out["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
+        doc = json.loads(raw.decode("utf-8"))
+        if not isinstance(doc, dict):
+            raise ValueError("not an object")
+        manifest = doc
+        out["manifest_state"] = "present"
+        out.update(manifest_version=manifest.get("version"), git_commit=manifest.get("git_commit"),
+                   git_dirty=manifest.get("git_dirty"), built_utc=manifest.get("built_utc"),
+                   file_count=manifest.get("file_count"))
+    except FileNotFoundError:
+        out["manifest_state"] = "missing"
+    except (OSError, ValueError):
+        out["manifest_state"] = "unreadable"
+    program = program if program is not None else Path(sys.executable)
+    entry: dict[str, Any] = {"name": program.name}
+    try:
+        p = program.resolve()
+        entry["sha256"], entry["size_bytes"] = sha256_file(p)
+        try:
+            rel: str | None = p.relative_to(folder.resolve()).as_posix()
+        except ValueError:
+            rel = None
+        listed = manifest.get("files") or {}
+        if out["manifest_state"] != "present":
+            entry["manifest"] = "no build manifest"
+        elif rel is None or rel not in listed:
+            entry["manifest"] = "not listed"
+        else:
+            entry["manifest"] = "matches" if listed[rel] == entry["sha256"] else "DIFFERS"
+    except OSError as exc:
+        entry["problem"] = f"cannot be read: {exc}"
+    out["program"] = entry
+    return out
+
+
+def build_concerns(build: dict[str, Any]) -> list[str]:
+    """What about :func:`build_identity` an administrator should be told (it does not stop the recorder: the
+    recording log names what ran, and the update and self-test commands check the whole program folder)."""
+    if not build.get("frozen"):
+        return []
+    out = []
+    if build.get("manifest_state") != "present":
+        out.append(f"the program folder's build manifest is {build.get('manifest_state')}")
+    elif build.get("manifest_version") is not None and str(build["manifest_version"]) != str(build.get("version")):
+        out.append(f"the build manifest is for version {build['manifest_version']}, the program is "
+                   f"{build.get('version')}")
+    prog = build.get("program") or {}
+    if prog.get("manifest") == "DIFFERS":
+        out.append(f"the running program file {prog.get('name')} differs from the build manifest")
+    elif prog.get("problem"):
+        out.append(f"the running program file {prog.get('name')} {prog['problem']}")
+    return out
+
+
 def startup_check(ffmpeg: str | None, ffprobe: str | None,
                   work_dir: Path | None = None) -> tuple[list[str], dict[str, Any]]:
     """What the recorder runs before it records: (problems that must stop it, the record for the log).
@@ -264,6 +371,6 @@ def startup_check(ffmpeg: str | None, ffprobe: str | None,
         if t.get("manifest") == "DIFFERS":
             problems.append(f"the bundled {name} differs from the build manifest ({t['path']}); install this "
                             "version again from its signed update file")
-    record = {"checks": [asdict(c) for c in checks], "tools": tools,
+    record = {"checks": [asdict(c) for c in checks], "tools": tools, "build": build_identity(),
               "pid": os.getpid(), "frozen": bool(getattr(sys, "frozen", False))}
     return problems, record
