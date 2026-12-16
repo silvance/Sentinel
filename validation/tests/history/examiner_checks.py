@@ -317,12 +317,16 @@ def check_retention(log: Log) -> dict:
     if "retention_deletions" in log.tables:
         out["deletions_by_state"] = log.q("SELECT state, COUNT(*) n, MIN(decided_utc) first, MAX(decided_utc) last "
                                           "FROM retention_deletions GROUP BY state")
+        # 0.3.38: rows a person added for files already gone (sentinel.removed), not the retention rule
+        out["stated_removed_by_hand"] = log.q("SELECT COUNT(*) n FROM retention_deletions WHERE reason LIKE "
+                                              "'removed by hand%'")[0]["n"]
     if "local_deleted_utc" in log.cols("segments"):
         out["segments_deleted_locally"] = log.q("SELECT COUNT(*) n FROM segments WHERE local_deleted_utc IS NOT NULL")[0]["n"]
     out["flag"] = bool(out.get("segments_deleted_locally"))
     out["note"] = ("each deletion row names the archive copies it relied on (archive_copies JSON); up to 0.3.32 a "
                    "drive still in the dock could be counted as gone. Check that each relied-on copy is on a drive "
-                   "that really left (archive_drive_sessions) and is still readable")
+                   "that really left (archive_drive_sessions) and is still readable. Rows counted under "
+                   "stated_removed_by_hand were added by a person for files already gone: they may have no copy")
     return out
 
 
