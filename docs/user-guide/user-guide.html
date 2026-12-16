@@ -173,11 +173,13 @@ administrator's password.</p>
 <tr><th width="24%">Where</th><th>What</th></tr>
 <tr><td>Settings, Schedule</td><td><b class="ui">Work hours, motion at other times</b> sets recording all the
     time Monday to Friday 07:00 to 18:00 and on motion otherwise. <b class="ui">Days off…</b> enters leave and
-    holidays; recording starts again by itself afterwards.</td></tr>
+    holidays; recording starts again by itself afterwards. The periods on this page count only while
+    <b class="ui">Use a recording schedule</b> is ticked. If it is not, Sentinel asks when you save.</td></tr>
 <tr><td>Settings, Camera</td><td><b class="ui">Test connection</b> says whether the camera answers and
     whether it sends sound. <b class="ui">Test picture and sound</b> records ten seconds, says what arrived
     and how loud the sound was, and plays the clip (<b class="ui">Play the test clip</b>); the clip is not
-    kept. <b class="ui">Play the last minute of the recording</b> plays a copy of the last minute of what the
+    kept. While it runs the page says what it is doing; with a camera that is slow to answer or sends no sound
+    it can take up to two minutes, and it ends by itself. <b class="ui">Play the last minute of the recording</b> plays a copy of the last minute of what the
     recorder is writing, without waiting for the file to be finished; the recording is not changed, and the
     copy is not evidence and is not kept. <b class="ui">Record the camera's sound with the video</b> switches sound recording on; do this
     only where recording sound is authorised.</td></tr>
@@ -209,8 +211,8 @@ administrator's password.</p>
 </table>
 <h3>After testing, before the real recordings start</h3>
 <p><b>Never delete recordings by hand</b>, not from the computer and not from an archive drive. Sentinel
-keeps a log of every recording and reports each missing one (codes V-001, A-006, A-008), with no way to clear
-it. To remove test recordings there is one step, done once:</p>
+keeps a log of every recording and reports each missing one (codes V-001, A-006, A-008). If it has happened, see
+"Recordings that were deleted by hand" below. To remove test recordings there is one step, done once:</p>
 <ol>
 <li>Close the Sentinel window. Plug in every archive drive.</li>
 <li>Right-click <b>START-A-NEW-RECORDING-LOG.cmd</b> (in the folder the program came in), choose
@@ -230,6 +232,21 @@ done by the command "Sentinel.exe new-recording-log" in a Command Prompt opened 
 <p><b>Once only.</b> If the step was done on this computer before, what has been recorded since is most likely
 real. Sentinel then says so in lines marked !!, and NEW LOG is no longer enough: it asks for words that name the
 number of recordings that would be deleted. If any of them may be needed, type NO.</p>
+<h3>Recordings that were deleted by hand</h3>
+<p>If somebody deleted recordings from the computer on purpose, for example because the storage was full of
+recordings made by mistake, say so in the recording log. The messages about them then end, and review drives
+can be made again:</p>
+<ol>
+<li>Unlock the settings, then open System, Diagnostics and press
+    <b class="ui">Recordings removed by hand…</b>. Sentinel lists the recordings that are in its log but not on the
+    computer.</li>
+<li>Choose the dates. Choose only days whose recordings were deleted on purpose.</li>
+<li>Enter your name and the reason, tick the box, and press <b class="ui">Record the removal</b>.</li>
+</ol>
+<p>This deletes nothing, and the log keeps its entries about the recordings: what they were, who said that they
+were removed, when and why. A review drive that covers those days names them. <b>It cannot be taken back.</b> If
+you do not know why a recording is missing, do not use it; find out first. Do not start a new recording log to
+clear such messages: that deletes all recordings.</p>
 <p class="small">The file READ-ME-FIRST.txt beside the program lists the commands for technical support.</p>
 
 <h2 style="page-break-before: always">7. Messages and their codes</h2>
@@ -239,6 +256,26 @@ versions.</p>
 
 <h2 style="page-break-before: always">8. What changed</h2>
 <p>Changes that matter to the people who use the recorder, newest first.</p>
+<h3>0.3.38</h3>
+<ul>
+<li>For the person who looks after the system: recordings that were deleted from the computer by hand can now be
+    accounted for, under System, Diagnostics, <b class="ui">Recordings removed by hand…</b> (part 6). Before,
+    Sentinel reported them as missing for good. An older version still accepts the log afterwards, but counts
+    these recordings as removed by Sentinel to make room.</li>
+<li>For the person who looks after the system: saving periods on the Schedule page while the schedule is switched
+    off now asks whether to turn it on. Without it, Sentinel records all the time, also on days off.</li>
+<li>The Recordings page shows time that is recorded but not yet sealed as <b class="ui">still being checked</b>
+    (green stripes). Before, after a restart, such time could be shown as "no information".</li>
+<li>For the person who looks after the system: after an archive drive is connected, every recording already on it
+    is read again in the background and compared with the recording log. A copy that no longer matches is not
+    counted as archived any more, and the recording is copied again if the computer still has it.</li>
+<li>Settings, Camera, <b class="ui">Test picture and sound</b> says what it is doing while it runs.</li>
+<li>For the office: checking a finished review drive again now reads every file on it and compares it with the
+    export record. Before, a drive that had been checked once was not read again.</li>
+<li>For the office: the recording log names the exact build of Sentinel at every start. A short hole in the
+    camera's pictures between two files is listed as a gap. The export says, for a gap, how often the recorder
+    tried again meanwhile, and names the sound file that covers a video file without one of its own.</li>
+</ul>
 <h3>0.3.37</h3>
 <ul>
 <li>Settings, Camera, <b class="ui">Test picture and sound</b>: a camera that says it sends sound and then

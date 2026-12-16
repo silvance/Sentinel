@@ -59,5 +59,10 @@ For the installing technician
   delete recordings by hand: Sentinel then reports every one as missing.
   "--dry-run" only shows what would be removed. Every run, done or not,
   leaves a line in new-recording-log.log in the Sentinel log folder.
+* Recordings were deleted by hand all the same, on purpose: say so in System >
+  Diagnostics > "Recordings removed by hand...", or with "Sentinel.exe
+  removed-by-hand" (Command Prompt as administrator; "--list" only shows which
+  recordings are missing). It records who removed them and why, and their
+  alerts end. It deletes nothing and cannot be taken back.
 * licences\ contains the third-party licences and SOURCE-OFFER.txt.
 * ffmpeg\ contains FFmpeg and its licence; see ffmpeg\FFMPEG-LICENCE-NOTE.txt.
