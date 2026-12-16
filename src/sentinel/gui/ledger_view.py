@@ -49,6 +49,11 @@ GAP_REASON_WORDS: dict[str, str] = {
 }
 UNKNOWN_REASON = "reason not recorded"
 NO_INFO_REASON = "no record of the system running"
+PENDING_REASON = "the log lists a recording file here; how much it holds is known once it is checked"
+NOT_CHECKED_REASON = "this recording could not be checked (V-001); contact technical support"
+# A file that was open in the window's copy of the log (written every 5 minutes) is taken to reach the restart that
+# followed when the run's last stored progress (every 10 s) is at most this much older; otherwise only that progress.
+OPEN_FILE_SLACK_S = 600.0
 
 
 def reason_words(reason: str | None) -> str:
@@ -133,6 +138,7 @@ class SpanKind(StrEnum):
     GAP = "gap"              # no recording, with a reason from the ledger
     DAMAGED = "damaged"      # recorded but the segment is unreadable
     LIVE = "live"            # being recorded right now, not yet saved
+    PENDING = "pending"      # the log lists a file for this time that is not sealed yet (0.3.38)
     NO_INFO = "no_info"      # nothing in the ledger covers this time
 
 
@@ -160,6 +166,11 @@ class Timeline:
     @property
     def recorded_s(self) -> float:
         return sum(s.seconds for s in self.spans if s.kind in (SpanKind.RECORDED, SpanKind.LIVE))
+
+    @property
+    def pending_s(self) -> float:
+        """Time of files still being checked: neither recorded nor missing."""
+        return sum(s.seconds for s in self.spans if s.kind is SpanKind.PENDING)
 
     @property
     def interruptions(self) -> list[Span]:
@@ -204,7 +215,8 @@ def _overlap(a0: float, a1: float, b0: float, b1: float) -> float:
 
 def build_timeline(segments: list[dict[str, Any]], gaps: list[dict[str, Any]], window_start: float,
                    now: float, live: bool, live_slack_s: float, merge_tol_s: float = 2.0,
-                   min_gap_s: float = 1.0, live_since: float | None = None) -> Timeline:
+                   min_gap_s: float = 1.0, live_since: float | None = None,
+                   pending: list[tuple[float, float, str]] | None = None) -> Timeline:
     """Recorded spans vs. gaps in [window_start, now].
 
     * recorded = union of segment intervals (corrupt segments are "damaged"), minus closed
@@ -215,7 +227,10 @@ def build_timeline(segments: list[dict[str, Any]], gaps: list[dict[str, Any]], w
     * uncovered time no gap row explains is "no information" (never presented as recorded);
     * ``live_since`` (the recorder's current run start, while it reports recording): a gap still open in the ledger
       ends there. Field report 2026-11-13: after a restart the gap stays open until the first new file is sealed,
-      so the table said "not recorded ... now" for minutes while recording was going on.
+      so the table said "not recorded ... now" for minutes while recording was going on;
+    * ``pending`` (:func:`pending_files`): files not sealed yet. Field report 2026-12-15: after a restart the file that
+      was open in the window's copy of the log came out as "no information". They are "still being checked", never
+      "recorded"; sealed files and gap rows win over them.
     """
     def clip(a: float, b: float) -> tuple[float, float] | None:
         a, b = max(a, window_start), min(b, now)
@@ -252,8 +267,16 @@ def build_timeline(segments: list[dict[str, Any]], gaps: list[dict[str, Any]], w
     inner_cuts = [(a, b) for a, b, _r, op in gap_iv if not op and b - a >= min_gap_s]
     recorded = _subtract(recorded, inner_cuts)
     damaged = _subtract(damaged, recorded)
+    waiting: list[tuple[float, float, str]] = []
+    taken = recorded + damaged + [(a, b) for a, b, _r, _op in gap_iv]
+    for p0, p1, why in sorted(pending or []):
+        c = clip(p0, p1)
+        for a, b in _subtract([c], taken) if c is not None else []:
+            if b - a >= min_gap_s:
+                waiting.append((a, b, why))
+                taken.append((a, b))
 
-    covered = _merge(recorded + damaged, 0.0)
+    covered = _merge(recorded + damaged + [(a, b) for a, b, _w in waiting], 0.0)
     holes: list[tuple[float, float]] = []
     cursor = window_start
     for a, b in covered:
@@ -269,6 +292,7 @@ def build_timeline(segments: list[dict[str, Any]], gaps: list[dict[str, Any]], w
 
     spans: list[Span] = [Span(a, b, SpanKind.RECORDED) for a, b in recorded]
     spans += [Span(a, b, SpanKind.DAMAGED, reason_words("corrupt_segment")) for a, b in damaged]
+    spans += [Span(a, b, SpanKind.PENDING, why) for a, b, why in waiting]
     has_open_gap = any(op for *_x, op in gap_iv)
     for a, b in holes:
         if b - a < min_gap_s and b < now:
@@ -288,6 +312,38 @@ def build_timeline(segments: list[dict[str, Any]], gaps: list[dict[str, Any]], w
                               ongoing=tail))
     spans.sort(key=lambda s: s.start)
     return Timeline(window_start, now, tuple(spans))
+
+
+def pending_files(rows: list[dict[str, Any]], live: bool, live_since: float | None,
+                  given_up_after: int) -> list[tuple[float, float, str]]:
+    """(start, end, reason) of the files that are not sealed yet (state ACTIVE or CLOSED), as far as the log knows.
+
+    A closed file has its times in the log. An open one does not: it starts where the file before it ended (else with
+    its run) and ends where the next one starts, else at the last progress stored for its run. The file the recorder is
+    writing now is left out (it is "recording now"). When the log is older than the restart that ended the run, the
+    file reaches that restart only if the stored progress is close to it (OPEN_FILE_SLACK_S): an outage of hours must
+    never read as "still being checked"."""
+    out: list[tuple[float, float, str]] = []
+    for r in rows:
+        why = NOT_CHECKED_REASON if int(r.get("finalize_attempts") or 0) >= given_up_after else PENDING_REASON
+        a, b = _ep(r.get("start_utc")), _ep(r.get("end_utc"))
+        if a is None or b is None:
+            launched, ended = _ep(r.get("launched_utc")), _ep(r.get("ended_utc"))
+            if ended is None and live and (live_since is None or launched is None or launched >= live_since - 1.0):
+                continue                                    # the run that is recording now
+            anchor = _ep(r.get("anchor_utc"))
+            a = _ep(r.get("prev_end_utc"))
+            if a is None:
+                a = (anchor or launched) if not r.get("earlier_files") else _ep(r.get("observed_first_utc"))
+            b = _ep(r.get("next_start_utc"))
+            if b is None:
+                last = r.get("last_stream_time_s")
+                b = anchor + float(last) if anchor is not None and last is not None else ended
+                if b is not None and ended is None and live_since is not None and 0 <= live_since - b <= OPEN_FILE_SLACK_S:
+                    b = live_since
+        if a is not None and b is not None and b > a:
+            out.append((a, b, why))
+    return out
 
 
 def motion_periods(rows: list[dict[str, Any]], camera_id: str, window_start: float, now: float) -> tuple[tuple[float, float], ...]:
@@ -311,6 +367,8 @@ def motion_periods(rows: list[dict[str, Any]], camera_id: str, window_start: flo
 
 def load_timeline(db_path: Path, camera_id: str, now: float, *, hours: float = 24.0, live: bool = False,
                   live_slack_s: float = 600.0, live_since: float | None = None) -> Timeline:
+    from ..recorder.finalizer import MAX_FINALIZE_ATTEMPTS
+
     start = now - hours * 3600.0
     lo, hi = iso_utc(start), iso_utc(now)
     try:
@@ -318,8 +376,17 @@ def load_timeline(db_path: Path, camera_id: str, now: float, *, hours: float = 2
             if led is None:
                 return Timeline(start, now, (), available=False)
             segs = [dict(r) for r in led.query(
-                "SELECT start_utc, end_utc, state FROM segments WHERE camera_id=? AND start_utc IS NOT NULL "
+                "SELECT start_utc, end_utc, state FROM segments WHERE camera_id=? AND state NOT IN ('ACTIVE','CLOSED') "
+                "AND start_utc IS NOT NULL "
                 "AND end_utc IS NOT NULL AND end_utc >= ? AND start_utc <= ?", (camera_id, lo, hi))]
+            unsealed = [dict(r) for r in led.query(
+                "SELECT s.start_utc, s.end_utc, s.observed_first_utc, s.finalize_attempts, r.launched_utc, r.ended_utc, "
+                "r.anchor_utc, r.last_stream_time_s, "
+                "(SELECT p.end_utc FROM segments p WHERE p.run_id=s.run_id AND p.seq=s.seq-1) AS prev_end_utc, "
+                "(SELECT COUNT(*) FROM segments p WHERE p.run_id=s.run_id AND p.seq<s.seq) AS earlier_files, "
+                "(SELECT n.start_utc FROM segments n WHERE n.run_id=s.run_id AND n.seq=s.seq+1) AS next_start_utc "
+                "FROM segments s JOIN recording_runs r ON r.run_id=s.run_id "
+                "WHERE s.camera_id=? AND s.state IN ('ACTIVE','CLOSED') ORDER BY s.rowid", (camera_id,))]
             gaps = [dict(r) for r in led.query(
                 "SELECT start_utc, end_utc, reason, kind FROM recording_gaps WHERE camera_id=? "
                 "AND (end_utc IS NULL OR end_utc >= ?) AND (start_utc IS NULL OR start_utc <= ?)",
@@ -328,7 +395,8 @@ def load_timeline(db_path: Path, camera_id: str, now: float, *, hours: float = 2
                 "SELECT detail FROM events WHERE code='motion_period' AND ts_utc >= ?", (iso_utc(start - 600.0),))]
     except sqlite3.Error:
         return Timeline(start, now, (), available=False)
-    tl = build_timeline(segs, gaps, start, now, live, live_slack_s, live_since=live_since)
+    tl = build_timeline(segs, gaps, start, now, live, live_slack_s, live_since=live_since,
+                        pending=pending_files(unsealed, live, live_since, MAX_FINALIZE_ATTEMPTS))
     return replace(tl, motion=motion_periods(motion, camera_id, start, now))
 
 

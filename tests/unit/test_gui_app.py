@@ -1534,6 +1534,25 @@ def test_the_hour_being_recorded_counts_as_live_on_the_timeline(app, tmp_path: P
     w.close()
 
 
+def test_files_still_being_checked_are_named_on_the_recordings_page(app, tmp_path: Path, monkeypatch) -> None:  # noqa: ANN001
+    """Field report 2026-12-15: time of a file not sealed yet looked like a gap. It is neither recorded nor missing."""
+    from sentinel.gui.app import status_pages
+
+    now = time.time()
+    tl = Timeline(now - 86400, now, (Span(now - 86400, now - 3600, SpanKind.RECORDED),
+                                     Span(now - 3600, now - 600, SpanKind.PENDING, "checked soon"),
+                                     Span(now - 600, now, SpanKind.LIVE, "being recorded now", ongoing=True)))
+    monkeypatch.setattr(status_pages, "load_timeline", lambda *_a, **_kw: tl)
+    w = _window(app, tmp_path, admin=False)
+    page = w.pages["recordings"]
+    page.on_show()
+    assert "in 0 gap(s). Still being checked: 50 min." in page.summary.text()
+    assert [page.spans.item(r, 3).text() for r in range(3)] == ["recording now", "still being checked", "recorded"]
+    kinds = (SpanKind.PENDING, SpanKind.RECORDED, SpanKind.GAP, SpanKind.DAMAGED, SpanKind.NO_INFO)
+    assert len({page.bar.brush_for(k)[0].style() for k in kinds}) == len(kinds)      # told apart without colour
+    w.close()
+
+
 def test_a_status_that_stopped_updating_shows_nothing_old_as_current(app, tmp_path: Path) -> None:  # noqa: ANN001
     """Review 2026-11-12: a 10-minute-old document still showed the camera 'connected' and its old alerts."""
     now = time.time()

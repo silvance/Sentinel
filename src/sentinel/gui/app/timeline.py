@@ -1,6 +1,6 @@
-"""Recording timeline bar: recorded = solid green, not recorded = red hatching, damaged = cross-hatching,
-no information = dots; motion periods as a blue strip along the top. Patterns, not only colour,
-tell the kinds apart. Click a point to select the matching row in the table below it."""
+"""Recording timeline bar: recorded = solid green, still being checked = green stripes, not recorded = red
+hatching, damaged = cross-hatching, no information = dots; motion periods as a blue strip along the top.
+Patterns, not only colour, tell the kinds apart. Click a point to select the matching row in the table below it."""
 
 from __future__ import annotations
 
@@ -50,6 +50,9 @@ class TimelineBar(QWidget):
         if kind in (SpanKind.RECORDED, SpanKind.LIVE):
             c = QColor(p.ok)
             return QBrush(c), c
+        if kind is SpanKind.PENDING:
+            c = QColor(p.ok)
+            return QBrush(c, Qt.BrushStyle.HorPattern), c
         if kind is SpanKind.GAP:
             c = QColor(p.critical)
             return QBrush(c, Qt.BrushStyle.BDiagPattern), c
@@ -85,7 +88,7 @@ class TimelineBar(QWidget):
                 brush, edge = self.brush_for(s.kind)
                 if s.kind not in (SpanKind.RECORDED, SpanKind.LIVE):
                     tint = QColor(edge)
-                    tint.setAlphaF(0.14)
+                    tint.setAlphaF(0.45 if s.kind is SpanKind.PENDING else 0.14)   # nearer to recorded than to missing
                     qp.fillRect(rect, tint)
                 qp.fillRect(rect, brush)
                 if s.kind is SpanKind.GAP:

@@ -659,8 +659,8 @@ class RecordingsPage(Page):
         self.bar.setToolTip("Click a point in time to find it in the table below")
         self.bar.clicked_at.connect(self._select_time)
         tb.addWidget(self.bar)
-        tb.addWidget(muted("Green = recorded · red hatching = not recorded · yellow cross-hatching = damaged · "
-                           "grey dots = no information · blue strip along the top = motion"))
+        tb.addWidget(muted("Green = recorded · green stripes = still being checked · red hatching = not recorded · "
+                           "yellow cross-hatching = damaged · grey dots = no information · blue strip along the top = motion"))
         self.body.addWidget(tl_box)
         tabs = QTabWidget()
         self.spans = table(["From", "To", "Length", "What", "Reason"])
@@ -697,9 +697,11 @@ class RecordingsPage(Page):
             self.summary.setText("The recording log cannot be read from this account.")
         else:
             self.summary.setText(f"Recorded {tf.duration(tl.recorded_s)}; not recorded {tf.duration(tl.missing_s)} "
-                                 f"in {len(tl.interruptions)} gap(s).")
+                                 f"in {len(tl.interruptions)} gap(s)."
+                                 + (f" Still being checked: {tf.duration(tl.pending_s)}." if tl.pending_s else ""))
         words = {SpanKind.RECORDED: "recorded", SpanKind.LIVE: "recording now", SpanKind.GAP: "not recorded",
-                 SpanKind.DAMAGED: "damaged", SpanKind.NO_INFO: "no information"}
+                 SpanKind.DAMAGED: "damaged", SpanKind.NO_INFO: "no information",
+                 SpanKind.PENDING: "still being checked"}
         rows = [[tf.when(s.start, tz, now, seconds=True), "now" if s.ongoing else tf.when(s.end, tz, now, seconds=True),
                  tf.duration(s.seconds), words.get(s.kind, str(s.kind)), s.reason]
                 for s in reversed(tl.spans)]

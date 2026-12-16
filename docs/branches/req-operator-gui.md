@@ -610,3 +610,32 @@ in a box that does not wait for a click (before, a modal box held the check up u
 **Not tried.** A real UAC prompt and hand-over, a real Windows lock or user switch, and a Windows 11 Notepad that
 hands the file to another process (closing it is best effort). The tests run offscreen with a moved clock and a
 session-change message fed to the filter.
+
+## Field report 2026-12-15: gaps on the Recordings page while the recorder was recording (0.3.38)
+
+**Report (owner, recorder laptop, after the update from 0.3.28).** The page showed recording until about 17:13 and
+again from 18:00, and nothing from about 03:00 to 06:15, "but it looked like it kept recording regardless". A
+screenshot of 18:11 shows no break at either time. The screen with the gaps was not saved and the laptop's recording
+log has not been read here.
+
+**What was found.** The page reads the copy of the log that the recorder writes every 5 minutes. A file that is
+still open has no times in it. While the same run goes on, the page calls that time "recording now"; after a restart
+(saving a settings tab is one) the run is another one, and the time from the last finished file to the restart came
+out as "no information, reason not recorded" until the next copy **and** a press of Refresh. With one-hour files that
+can be almost an hour. The page's own code gives exactly 17:13 to 18:00 for a restart at 18:00.
+
+**Change.** The page has a fifth kind of time, **still being checked** (green stripes): the log lists a file for it
+that is not sealed yet. It counts neither as recorded nor as not recorded; the line above the bar gives it
+separately. How far an open file reaches is taken from what the log holds: the next file, else the run's last stored
+progress (every 10 s), and the restart only if that progress is at most 10 minutes older. Time beyond that stays "no
+information", and a gap in the log always wins. A finished file that is not sealed yet was shown as recorded; it is
+now "still being checked" too, and one that Sentinel gave up checking says so with V-001.
+Code: `ledger_view.pending_files`, `build_timeline`. Tests: `tests/unit/test_timeline_unsealed_files.py` (six of its
+seven fail without the change; the seventh is about the file being recorded now) and one for the page in
+`test_gui_app.py`.
+
+**Not explained: 03:00 to 06:15.** Finished files have their times in the log before they are sealed, so three
+one-hour files waiting to be sealed would **not** have looked like a gap. The laptop's log is needed for this one.
+
+**Not changed.** What is recorded, sealed, exported or archived; the 5-minute copy; the page is still read when it
+is opened or Refresh is pressed. Not tried on the laptop or with a built program.
