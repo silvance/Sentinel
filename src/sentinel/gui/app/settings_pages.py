@@ -1152,6 +1152,32 @@ class SchedulePage(SettingsPage):
         self.weekly.add("record", set(DAY_KEYS[:5]), "07:00", "18:00")
         self.preview()
 
+    def save(self) -> None:
+        """Field report 2026-12-15: a leave period was entered by hand, the box at the top was not ticked, and the
+        recorder recorded for two weeks until the drive was full. The grey note beside the box did not prevent it."""
+        if self.ctx.cfg_path is not None and not self.enabled.isChecked():
+            table = self.tables()["schedule"]
+            if table.get("weekly") or table.get("dates"):
+                answer = self._ask_schedule_off()
+                if answer == "on":
+                    self.enabled.setChecked(True)
+                    self.preview()
+                elif answer != "off":
+                    return
+        super().save()
+
+    def _ask_schedule_off(self) -> str:
+        """"on", "off" (leave it off) or "" (cancel: nothing is saved)."""
+        box = QMessageBox(QMessageBox.Icon.Warning, "Sentinel",
+                          "The schedule is switched off, so the periods on this page are NOT used: Sentinel records "
+                          "all the time, also on days off.\n\nTurn the schedule on?", parent=self)
+        on = box.addButton("Turn it on and save", QMessageBox.ButtonRole.AcceptRole)
+        off = box.addButton("Leave it off and save", QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(on)
+        box.exec()
+        return "on" if box.clickedButton() is on else "off" if box.clickedButton() is off else ""
+
     def _days_off(self) -> None:
         dlg = DaysOffDialog(self)
         if dlg.exec() != QDialog.DialogCode.Accepted:

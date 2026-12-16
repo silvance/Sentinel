@@ -1549,7 +1549,9 @@ class ArchiveWorker:
     def _expire_source_failures(self) -> None:
         now = self.mono()
         for sid, t in list(self.source_failed.items()):
-            if now - t >= SOURCE_RETRY_S:
+            # 0.3.38: accounted for meanwhile (sentinel.removed, or the retention rule): nothing left to copy
+            if now - t >= SOURCE_RETRY_S or self.ledger.query(
+                    "SELECT 1 FROM segments WHERE segment_id=? AND local_deleted_utc IS NOT NULL", (sid,)):
                 del self.source_failed[sid]
 
     def _archive_segment(self, seg: Any) -> None:

@@ -608,6 +608,9 @@ For each `segments` and each `audio_files` key whose row passed 9.5 step 3 witho
   row with that `segment_id` and the same `sha256` (for an `audio_files` entry: a row whose `segment_id` is the
   entry's `segment_id`, the video file it goes with), it was removed by the retention rule after it was
   archived: counted and reported as such, not a finding. Otherwise `file_missing`.
+  If the `reason` of that `retention_deletions` row begins with `removed by hand` (0.3.38), it was not the
+  retention rule: a person stated that the file had been removed. It is counted and reported apart, with the
+  words that it may have no copy anywhere. Such a row is entered once, already in state `DONE`.
 * It exists: its SHA-256 must equal `sha256` and, if `size_bytes` is not null, its size must equal it;
   otherwise `file_altered`.
 

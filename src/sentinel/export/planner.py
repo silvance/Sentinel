@@ -282,6 +282,9 @@ class Planner:
             gone = self._rows(f"SELECT segment_id, start_utc, end_utc FROM segments s WHERE s.camera_id=? AND "
                               f"s.state IN ({marks}) AND s.local_deleted_utc IS NOT NULL AND s.start_utc >= ? AND "
                               f"s.end_utc <= ? ORDER BY s.rowid", (cam, *TERMINAL, start, end))
+            gone, by_hand = self._split_removed(gone)
+            if by_hand:
+                warnings.append(self._by_hand_warning("footage_removed_by_hand", by_hand))
             if gone:
                 warnings.append({"code": "footage_only_on_archive_drive", "segment_ids": [g["segment_id"] for g in gone],
                                  "message": "Some recordings in this period are kept only on archive drives and are "
@@ -295,7 +298,9 @@ class Planner:
                                    f"s.local_deleted_utc IS NOT NULL AND {not_anywhere} ORDER BY s.rowid",
                                    (cam, *TERMINAL, prev_end, I_VERIFIED, B_COMPLETE))
             named = self._named_as_archive_only()
-            late_gone = [g for g in late_gone if g["segment_id"] not in named]
+            late_gone, late_by_hand = self._split_removed([g for g in late_gone if g["segment_id"] not in named])
+            if late_by_hand:
+                warnings.append(self._by_hand_warning("late_footage_removed_by_hand", late_by_hand))
             if late_gone:
                 warnings.append({"code": "late_footage_only_on_archive_drive",
                                  "segment_ids": [g["segment_id"] for g in late_gone],
@@ -459,8 +464,36 @@ class Planner:
                     planned_bytes=sum(i.planned_bytes for i in items_out), segments=snap,
                     motion=self._motion(cam, group_meta))
 
+    def _split_removed(self, gone: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """(kept on archive drives, stated to have been removed by hand and with no checked archive copy) of the
+        recordings that were removed from this computer (sentinel.removed, 0.3.38)."""
+        from ..removed import is_by_hand
+
+        kept, lost = [], []
+        for g in gone:
+            why = self._rows("SELECT reason FROM retention_deletions WHERE segment_id=? ORDER BY deletion_id DESC LIMIT 1",
+                             (g["segment_id"],))
+            if why and is_by_hand(why[0]["reason"]) and not self._rows(
+                    "SELECT 1 FROM archive_copies WHERE segment_id=? AND kind IN ('original','quarantine') AND "
+                    "state IN ('VERIFIED','TRANSFERRED') LIMIT 1", (g["segment_id"],)):
+                lost.append({**g, "reason": why[0]["reason"]})
+            else:
+                kept.append(g)
+        return kept, lost
+
+    @staticmethod
+    def _by_hand_warning(code: str, gone: list[dict[str, Any]]) -> dict[str, Any]:
+        reasons = list(dict.fromkeys(g["reason"] for g in gone))
+        return {"code": code, "segment_ids": [g["segment_id"] for g in gone],
+                "periods": [{"start_utc": g["start_utc"], "end_utc": g["end_utc"]} for g in gone], "reasons": reasons,
+                "seconds": None,
+                "message": f"{len(gone)} recording(s) were made but are not on this review drive: they were removed "
+                           "from the recording computer by hand, and the recording log lists no copy of them on an "
+                           f"archive drive. The recording log says: {'; '.join(reasons)}."}
+
     def _named_as_archive_only(self) -> set[str]:
-        """Segment ids already named as 'kept only on archive drives' by a COMPLETE export."""
+        """Segment ids already named as not on this computer any more (kept only on archive drives, or removed by
+        hand) by a COMPLETE export."""
         out: set[str] = set()
         for r in self._rows("SELECT plan FROM export_batches WHERE camera_id=? AND purpose='review' AND state=?",
                             (self.camera_id, B_COMPLETE)):
@@ -470,7 +503,8 @@ class Planner:
                 continue
             for w in plan.get("warnings") or []:
                 if isinstance(w, dict) and w.get("code") in ("footage_only_on_archive_drive",
-                                                             "late_footage_only_on_archive_drive"):
+                                                             "late_footage_only_on_archive_drive",
+                                                             "footage_removed_by_hand", "late_footage_removed_by_hand"):
                     out.update(str(x) for x in w.get("segment_ids") or [])
         return out
 

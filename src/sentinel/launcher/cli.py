@@ -465,6 +465,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="only show what would be set aside and removed")
     p.add_argument("--yes", action="store_true", help="do not ask; needs --confirm \"NEW LOG\"")
     p.add_argument("--confirm", help="the confirmation words, with --yes")
+    p = add("removed-by-hand", "state in the recording log that recordings which are already gone were removed by "
+                               "hand, and why; deletes nothing (administrator)")
+    p.add_argument("--list", action="store_true", dest="list_only", help="only show which recordings are missing")
+    p.add_argument("--json", action="store_true", help="the same list for the window")
+    p.add_argument("--from", dest="first_day", metavar="DATE", help="first local date, for example 2026-12-01")
+    p.add_argument("--until", dest="last_day", metavar="DATE", help="last local date (included)")
+    p.add_argument("--who", help="your name, for the record")
+    p.add_argument("--reason", help="why they were removed, for the record")
+    p.add_argument("--confirm", help="REMOVED: do not ask")
+    p.add_argument("--expect", help="the fingerprint of the list that was shown (--json)")
     sub.add_parser("update", help="apply a version update file, go back, or show update status (administrator)")
     p = sub.add_parser("self-test", help="record a test picture in a temporary folder and check the program's own "
                                          "work; writes a report (technician; the camera and recordings are not "
@@ -526,6 +536,12 @@ def main(argv: list[str] | None = None) -> int:
         return newlog.main(_resolve(args.config), who=args.who, reason=args.reason, yes=args.yes,
                            confirm=args.confirm, keep_drives=args.keep_drives, no_start=args.no_start,
                            dry_run=args.dry_run)
+    if args.cmd == "removed-by-hand":
+        from .. import removed
+
+        return removed.main(_resolve(args.config), list_only=args.list_only, as_json=args.json, who=args.who,
+                            reason=args.reason, first_day=args.first_day, last_day=args.last_day,
+                            confirm=args.confirm, expect=args.expect)
     if args.cmd == "about":
         return cmd_about(args)
     if args.cmd == "self-test":

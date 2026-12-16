@@ -80,7 +80,7 @@ docs/12 section 5):
 | `archive_copies` | every column: which segment is on which archive drive, its hash, when it was lost or transferred | — |
 | `archive_problems` | every column, and when and by whom a problem was acknowledged | — |
 | `archive_drive_sessions` | when an archive drive was seen and when and how it left | — |
-| `retention_deletions` | every local removal by the retention rule: what, why, the archive copies it relied on, when done | — |
+| `retention_deletions` | every local removal by the retention rule: what, why, the archive copies it relied on, when done; and (0.3.38) every recording a person stated to have removed by hand: by whom, why, which archive copies exist | — |
 
 Entry `n` holds a canonical JSON record (snapshot of the covered columns) and
 `h_n = SHA-256(h_{n-1} || record_n)`. Before every write the recorder also compares the row with
@@ -190,7 +190,9 @@ head of this log to compare (wrong folder, empty or foreign drive) makes the res
    and rows are compared with the chain). An original removed by the retention rule after it was
    archived (its chained `local_deleted_utc` is set and a chained `retention_deletions` record with
    the same SHA-256 names it) is reported as "removed by the retention rule; check it on the
-   archive drives", not as missing. Any other missing file is still ALTERED.
+   archive drives", not as missing. A recording that an administrator stated to have been removed by hand
+   (`removed-by-hand`, 0.3.38) is reported apart, "stated to have been removed by hand", with the warning that
+   it may have no copy anywhere. Any other missing file is still ALTERED.
 A log entry whose members have types the recorder never writes (for example a kind, table or key
 that is a JSON list or object, or a value that cannot be compared) is reported as altered at that
 entry; it never stops the check.

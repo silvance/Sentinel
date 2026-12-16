@@ -2833,3 +2833,124 @@ def test_after_a_folder_install_the_window_says_installed_and_not_as_a_warning(
     monkeypatch.setattr(w, "_notice", lambda text, warning=False: shown.append((text, warning)))
     w.show_update_result()
     assert shown == [(text, False)] and ap.read_result(folders)["shown"]
+
+
+# ---------------------------------------------------------------------- field report 2026-12-15
+def _schedule_with_a_day_off(w: AppWindow) -> Any:
+    page = w.pages["schedule"]
+    page.enabled.setChecked(False)
+    page.weekly.add("record", {"mon"}, "07:00", "18:00")
+    return page
+
+
+@pytest.mark.parametrize(("answer", "saved", "enabled"), [("on", True, True), ("off", True, False), ("", False, False)])
+def test_saving_periods_with_the_schedule_off_asks(app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                   answer: str, saved: bool, enabled: bool) -> None:
+    """The days of a leave were entered and saved, but the schedule was off: two weeks were recorded and the
+    computer's storage filled up."""
+    monkeypatch.setattr(base, "restart_recorder", lambda p, c: "Restarted.")
+    w = _window(app, tmp_path, admin=True)
+    page = _schedule_with_a_day_off(w)
+    asked: list[int] = []
+    monkeypatch.setattr(page, "_ask_schedule_off", lambda: asked.append(1) or answer)
+    page.save()
+    _drain(app, 0.3)
+    raw = tomllib.loads(Path(w.ctx.cfg_path).read_text(encoding="utf-8")).get("schedule", {})
+    assert asked == [1] and bool(raw.get("weekly")) is saved and bool(raw.get("enabled", False)) is enabled
+    w.close()
+
+
+def test_nothing_is_asked_when_the_schedule_is_on_or_has_no_periods(app: QApplication, tmp_path: Path,
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(base, "restart_recorder", lambda p, c: "Restarted.")
+    w = _window(app, tmp_path, admin=True)
+    page = w.pages["schedule"]
+    monkeypatch.setattr(page, "_ask_schedule_off", lambda: pytest.fail("asked"))
+    page.enabled.setChecked(False)
+    page.save()
+    _drain(app, 0.3)
+    _schedule_with_a_day_off(w).enabled.setChecked(True)
+    page.save()
+    _drain(app, 0.3)
+    assert load_config(w.ctx.cfg_path).schedule.enabled
+    w.close()
+
+
+FOUND = {"files": 3, "bytes": 3_000_000_000, "with_archive_copy": 1, "sound_still_here": 0, "fingerprint": "x",
+         "periods": [{"start_local": "2026-12-01 00:00:00", "end_local": "2026-12-02 00:00:00", "files": 3,
+                      "bytes": 3_000_000_000}],
+         "days": [{"day": "", "files": 1, "bytes": 1, "with_archive_copy": 0, "fingerprint": "a"},
+                  {"day": "2026-12-01", "files": 1, "bytes": 1, "with_archive_copy": 1, "fingerprint": "b"},
+                  {"day": "2026-12-02", "files": 1, "bytes": 1, "with_archive_copy": 0, "fingerprint": "c"}]}
+
+
+def test_the_removed_recordings_dialog_needs_a_name_a_reason_and_the_tick(app: QApplication) -> None:
+    from PySide6.QtCore import QDate
+
+    from sentinel.gui.app.removed_dialog import RemovedDialog, read_list
+    from sentinel.removed import fingerprint_of
+
+    d = RemovedDialog(FOUND)
+    assert not d.ok.isEnabled() and "3 of 3" in d.count.text() and "2 of them have no checked copy" in d.count.text()
+    d.who.setText("A. Technician")
+    d.why.setText("--leave period")
+    assert not d.ok.isEnabled()
+    d.checked.setChecked(True)
+    assert d.ok.isEnabled()
+    assert d.arguments() == ["--expect", fingerprint_of(FOUND["days"]), "--who=A. Technician", "--reason=--leave period"]
+    d.first.setDate(QDate(2026, 12, 2))
+    assert "1 of 3" in d.count.text()
+    assert d.arguments()[:6] == ["--from", "2026-12-02", "--until", "2026-12-02", "--expect",
+                                 fingerprint_of(FOUND["days"][2:])]
+    assert read_list(["words", "{\"days\": []}"]) == {"days": []} and read_list(["NOT DONE. x"]) is None
+    d.deleteLater()
+
+
+def test_the_removed_recordings_button_runs_the_command(app: QApplication, tmp_path: Path,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    """From the button to the recording log, with the real command for the list."""
+    from sentinel.db import Ledger
+    from sentinel.gui.app import removed_dialog
+    from tools.archive_bench import add_synthetic_run
+
+    w = _window(app, tmp_path, admin=True)
+    cfg = load_config(w.ctx.cfg_path)
+    led = Ledger(cfg.data_path / "sentinel.db")
+    ids = add_synthetic_run(led, cfg, 3, 10_000, seconds_each=300.0)
+    led.close()
+    page = w.pages["system"]
+    gone = cfg.spool_path / Ledger(cfg.data_path / "sentinel.db", readonly=True).get_segment(ids[0])["rel_path"]
+    os.chmod(gone, 0o600)
+    gone.unlink()
+    ran: list[list[str]] = []
+    monkeypatch.setattr(page, "_run", lambda argv, title: ran.append(argv))
+
+    def fill_in(dlg: Any) -> Any:
+        dlg.who.setText("A. Technician")
+        dlg.why.setText("by mistake")
+        dlg.checked.setChecked(True)
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(removed_dialog.RemovedDialog, "exec", fill_in)
+    page.b_removed.click()
+    end = time.time() + 30
+    while not ran and time.time() < end:
+        _drain(app, 0.1)
+    assert ran and "removed-by-hand" in ran[0]
+    from sentinel import removed
+    from sentinel.launcher.cli import build_parser
+
+    a = build_parser().parse_args(ran[0][ran[0].index("removed-by-hand"):])
+    assert removed.main(Path(a.config), who=a.who, reason=a.reason, confirm=a.confirm, expect=a.expect,
+                        admin=lambda: True, interactive=False) == 0
+    led = Ledger(cfg.data_path / "sentinel.db", readonly=True)
+    assert [r["segment_id"] for r in led.query("SELECT segment_id FROM segments WHERE local_deleted_utc IS NOT NULL")] \
+        == ids[:1]
+    led.close()
+    w.close()
+
+
+def test_the_removed_recordings_button_needs_an_administrator(app: QApplication, tmp_path: Path) -> None:
+    w = _window(app, tmp_path, admin=False)
+    assert not w.pages["system"].b_removed.isEnabled()
+    w.close()

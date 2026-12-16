@@ -709,6 +709,12 @@ _ROW_KINDS: dict[str, tuple[str, ...]] = {
 TABLE_KINDS: dict[str, frozenset[str]] = {t: frozenset({*_ROW_KINDS[t], "adopted", "chain_repair"}) for t in COVERED}
 
 
+def _how_removed(row: Any) -> str:
+    """From a ``retention_deletions`` row (its reason): "hand", "retention", or "" for no row. The prefix is
+    ``sentinel.removed.BY_HAND`` (unit-tested); this module imports no other part of the recorder."""
+    return "" if row is None else "hand" if str(row[0] or "").startswith("removed by hand") else "retention"
+
+
 def data_problem(table: str, data: Any) -> str | None:
     """Why ``data`` is not a snapshot of ``table``'s covered columns as :func:`projection` makes it (None: it
     is one). Exactly the covered columns (runs: plus ``RUN_END_FIELDS`` once ``ended_utc`` is set), and a
@@ -802,6 +808,7 @@ class VerifyReport:
     unconfirmed: list[Finding] = field(default_factory=list)
     drive_anchors_compared: dict[str, int] = field(default_factory=dict)   # per --anchors-from drive
     files_removed_by_retention: int = 0
+    files_removed_by_hand: int = 0      # stated by a person (sentinel.removed, 0.3.38)
     notes: list[str] = field(default_factory=list)
     anchors_checked: int = 0
     rows_checked: int = 0
@@ -839,6 +846,7 @@ class VerifyReport:
                 "drive_anchors_compared": dict(self.drive_anchors_compared),
                 "anchors_checked": self.anchors_checked, "rows_checked": self.rows_checked,
                 "files_checked": self.files_checked, "files_removed_by_retention": self.files_removed_by_retention,
+                "files_removed_by_hand": self.files_removed_by_hand,
                 "seconds": round(self.seconds, 3),
                 "transactions": self.transactions, "longest_read_s": round(self.longest_read_s, 3)}
 
@@ -867,6 +875,10 @@ class VerifyReport:
             lines.append(f"Not on this computer: {self.files_removed_by_retention} recording file(s) removed by the "
                          "retention rule after they were archived (recorded in the log); check them on the archive "
                          "drives.")
+        if self.files_removed_by_hand:
+            lines.append(f"Not on this computer: {self.files_removed_by_hand} recording file(s) stated to have been "
+                         "removed by hand (the log says by whom this was stated, and why). They may have no copy "
+                         "anywhere.")
         if self.head:
             lines.append(f"Log head: entry {self.head.seq}, fingerprint {self.head.hash}, written {self.head.utc}")
         for title, items in (("All problems", self.findings), ("Not checked", self.unconfirmed),
@@ -1218,7 +1230,7 @@ class _Verifier:
         self.other_log_anchors()
         if self.broken:
             self.rep.notes.append("Checks after the first broken entry are reported but cannot be fully trusted.")
-        files: list[tuple[int, str, str, int | None, bool]] = []
+        files: list[tuple[int, str, str, int | None, str]] = []
         for table in COVERED:
             self.key_pass(table, files if check_files else None, spool_path)
             self.unlogged_pass(table, expected)
@@ -1368,7 +1380,7 @@ class _Verifier:
             self.find(seq, "illegal_entry", f"Log entry {seq} does not hold what the recording software records for "
                                             f"the {_NOUN[table]} #{key}: {why}.")
 
-    def key_pass(self, table: str, files: list[tuple[int, str, str, int | None, bool]] | None,
+    def key_pass(self, table: str, files: list[tuple[int, str, str, int | None, str]] | None,
                  spool_path: Path | None) -> None:
         noun, last = _NOUN[table], ""
         while True:
@@ -1388,7 +1400,7 @@ class _Verifier:
             last = keys[-1]
 
     def check_key(self, c: sqlite3.Connection, table: str, noun: str, key: str,
-                  files: list[tuple[int, str, str, int | None, bool]] | None) -> None:
+                  files: list[tuple[int, str, str, int | None, str]] | None) -> None:
         pk, _ = COVERED[table]
         prev_seq, prev = None, None
         last_seq, last = None, None
@@ -1447,31 +1459,32 @@ class _Verifier:
             files.append((last_seq, str(last.get("rel_path")), str(last["sha256"]), last.get("size_bytes"), removed))
 
     @staticmethod
-    def _audio_removed_by_retention(c: sqlite3.Connection, last: dict[str, Any]) -> bool:
+    def _audio_removed_by_retention(c: sqlite3.Connection, last: dict[str, Any]) -> str:
         """(chain format 2) A native sound file goes with its video file (``segment_id``): it was removed by the
         retention rule when its latest entry has local_deleted_utc set and the retention rule's record of the
         removal names that video file."""
         if last.get("local_deleted_utc") is None or not last.get("segment_id"):
-            return False
+            return ""
         try:
-            return c.execute("SELECT 1 FROM retention_deletions WHERE segment_id=? LIMIT 1",
-                             (str(last["segment_id"]),)).fetchone() is not None
+            return _how_removed(c.execute("SELECT reason FROM retention_deletions WHERE segment_id=? LIMIT 1",
+                                          (str(last["segment_id"]),)).fetchone())
         except sqlite3.OperationalError:
-            return False
+            return ""
 
     @staticmethod
-    def _removed_by_retention(c: sqlite3.Connection, key: str, last: dict[str, Any]) -> bool:
+    def _removed_by_retention(c: sqlite3.Connection, key: str, last: dict[str, Any]) -> str:
         """(review 2026-11-12) The local original was removed by the retention rule after it was archived:
         its latest entry has local_deleted_utc set (a chained, set-once column) and the retention rule's
         own record of the removal (retention_deletions, chained in the same transaction) names the segment
-        with the same SHA-256. Such a file is expected to be absent from this computer."""
+        with the same SHA-256. Such a file is expected to be absent from this computer. Returns how: "retention",
+        "hand" (a person stated it, sentinel.removed), or "" (not removed)."""
         if last.get("local_deleted_utc") is None:
-            return False
+            return ""
         try:
-            return c.execute("SELECT 1 FROM retention_deletions WHERE segment_id=? AND sha256=? LIMIT 1",
-                             (key, str(last["sha256"]))).fetchone() is not None
+            return _how_removed(c.execute("SELECT reason FROM retention_deletions WHERE segment_id=? AND sha256=? "
+                                          "LIMIT 1", (key, str(last["sha256"]))).fetchone())
         except sqlite3.OperationalError:
-            return False
+            return ""
 
     def unlogged_pass(self, table: str, end_pos: int) -> None:
         pk, _ = COVERED[table]
@@ -1519,14 +1532,18 @@ class _Verifier:
                                   "the log was removed.")
                 last_rowid = int(rows[-1]["_rowid_"])
 
-    def check_files(self, files: list[tuple[int, str, str, int | None, bool]], spool_path: Path) -> None:
+    def check_files(self, files: list[tuple[int, str, str, int | None, str]], spool_path: Path) -> None:
         from .hashing import sha256_file
         for seq, rel, sha, size, removed in sorted(files):   # outside any read snapshot: hashing is slow
             p = spool_path / rel
             if not p.exists():
                 if removed:
-                    # Removed by the retention rule as recorded in the log: not checked here, and not missing.
-                    self.rep.files_removed_by_retention += 1
+                    # Removed by the retention rule, or stated by a person to have been removed, as recorded in
+                    # the log: not checked here, and not missing.
+                    if removed == "hand":
+                        self.rep.files_removed_by_hand += 1
+                    else:
+                        self.rep.files_removed_by_retention += 1
                     continue
                 self.rep.files_checked += 1
                 self.find(seq, "file_missing", f"The recording file {rel} recorded in log entry {seq} is missing.")

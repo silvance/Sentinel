@@ -7,8 +7,8 @@ from typing import Any
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QBoxLayout, QComboBox, QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
-                               QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QTabWidget,
+from PySide6.QtWidgets import (QBoxLayout, QComboBox, QDialog, QFormLayout, QFrame, QGridLayout, QGroupBox,
+                               QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QTabWidget,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .. import textfmt as tf
@@ -784,6 +784,7 @@ class SystemPage(Page):
         sl.addWidget(CommandPanel(self.log, ctx.palette), 1)
         sl.addStretch(1)                    # spare height below the boxes, not between them
         tabs.addTab(svc, "Service")
+        self.tabs = tabs
         self.b_status.clicked.connect(lambda: self._run(service_argv("status", "--config", self._cfgp()), "Service status"))
         self.b_check.clicked.connect(lambda: self._run(sentinel_argv("check-config", "--config", self._cfgp()),
                                                        "Check settings"))
@@ -806,6 +807,13 @@ class SystemPage(Page):
         b = icon_button("Verify installed files", "test", c)
         b.clicked.connect(lambda: self._run(sentinel_argv("about", "--verify"), "Verify installed files"))
         row.addWidget(b)
+        # 0.3.38: recordings deleted from the storage folder by hand were reported as missing for good.
+        self.b_removed = icon_button("Recordings removed by hand…", "document", c)
+        self.b_removed.setToolTip("State in the recording log that recordings which are already gone were removed on "
+                                  "purpose, and why. Deletes nothing.")
+        self.b_removed.clicked.connect(self._removed_by_hand)
+        self.b_removed.setEnabled(ctx.admin)
+        row.addWidget(self.b_removed)
         row.addStretch(1)
         dl.addLayout(row)
         inner = QTabWidget()
@@ -1044,6 +1052,37 @@ class SystemPage(Page):
         if QMessageBox.question(self, "Sentinel", "Remove the recorder service? Recording stops. Recordings and "
                                 "settings are kept.") == QMessageBox.StandardButton.Yes:
             self._run(service_argv("uninstall"), "Remove service")
+
+    def _removed_by_hand(self) -> None:
+        """Look first (a list can take a while on a full drive), then the dialog, then the command."""
+        from ...removed import CONFIRM_WORDS
+        from .removed_dialog import RemovedDialog, read_list
+
+        self.b_removed.setEnabled(False)
+        cmd = Command(sentinel_argv("removed-by-hand", "--json", "--config", self._cfgp()), self)
+
+        def done(_code: int) -> None:
+            self.b_removed.setEnabled(self.ctx.admin)
+            found = read_list(cmd.text)
+            if found is None:
+                self.problem("The missing recordings could not be listed.\n\n" + ("\n".join(cmd.text).strip()
+                             or "The command said nothing.") + "\n\nNothing was changed.")
+                return
+            if not found["files"]:
+                left = found.get("sound_still_here") or 0
+                self.info("No recording is missing from this computer without a reason in the recording log."
+                          + (f"\n\nThe picture of {left} recording(s) is gone but its sound file is still here: those "
+                             "are left alone." if left else ""))
+                return
+            dlg = RemovedDialog(found, self)
+            if dlg.exec() != QDialog.DialogCode.Accepted:
+                return
+            self._run(sentinel_argv("removed-by-hand", "--config", self._cfgp(), "--confirm", CONFIRM_WORDS,
+                                    *dlg.arguments()), "Recordings removed by hand")
+            self.tabs.setCurrentIndex(0)                     # the command's answer is shown on the Service tab
+
+        cmd.finished.connect(done)
+        self._removed_cmd = cmd.start()
 
     def _restart(self) -> None:
         self.b_restart.setEnabled(False)
