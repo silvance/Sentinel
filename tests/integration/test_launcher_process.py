@@ -96,6 +96,8 @@ def _q(tmp: Path, sql: str) -> list[dict]:
         return []
     led = Ledger(db, readonly=True)
     try:
+        if not led.query("SELECT 1 FROM sqlite_master LIMIT 1"):
+            return []          # the recorder has made the file but not its tables yet: like no file (O-4)
         return [dict(r) for r in led.query(sql)]
     finally:
         led.close()

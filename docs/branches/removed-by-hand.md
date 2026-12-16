@@ -51,3 +51,9 @@ dialog and the button through to the log.
 transactions of 100; the log check then passes.
 
 Not tried: the built program; the laptop and its log.
+
+Full suite on `47865b9`, 2026-12-15: 2288 passed, 1 failed, 2 skipped, 1 deselected. The failure,
+`test_credentials_never_leak`, is a race in the test's own reading of the log (O-4 in
+`validation/14_PLAN_TO_SUBMISSION.md`). It was reproduced, the test's reader was corrected, and the test then passed 8
+times in a row and once more with the other tests that use that reader. The full suite was not run again after that;
+only the two test files changed.
