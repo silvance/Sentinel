@@ -112,9 +112,9 @@ the hardware at hand, of which the soak alone is three days.
 
 ### Phase 3. Close or disclose the open findings
 
-| Finding | Proposed action | State in the development of 0.3.38 (branch `work/findings-0.3.38`, 2026-12-14; not built, not released) |
+| Finding | Proposed action | State in 0.3.38 (built 2026-12-16, `results/rehearsal-0.3.38`; not yet installed on the field laptop) |
 |---|---|---|
-| F-PROV-1 | record Sentinel's build-manifest hash and commit in the log at every start | done: the start-up self-test's log entry names the build (manifest SHA-256, commit, build time, program file SHA-256); a build that differs from its manifest is a warning in the log. Unit tests. Not yet seen with a built program |
+| F-PROV-1 | record Sentinel's build-manifest hash and commit in the log at every start | done: the start-up self-test's log entry names the build (manifest SHA-256, commit, build time, program file SHA-256); a build that differs from its manifest is a warning in the log. Unit tests; seen in the log of a run of the built program |
 | F-EXP-3 | let `export verify-content` re-check a finished review drive | done: every exported file is read again and compared with the export record. TC-EXP re-run 24 of 24 (`results/integrity-0.3.38-dev/RESULT.md`) |
 | F-EXP-4 | compare hashes, not sizes, when an archive drive is attached again | done: each copy is read again in the background after the attach. Same re-run; limits in its section 6 |
 | F-AUD-1/2 | say plainly in docs, manifest and self-test that picture hashes do not cover sound; the file hash does | docs/04, docs/13 and the manifest say it since 0.3.34; the self-test's result line says it now. The independent verifier's `frames` report was left as it is (the same file since 0.3.34); docs/13 section 4 says it for the verifier |

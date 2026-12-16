@@ -1,0 +1,47 @@
+OLD: Sentinel 0.3.28  (built program) (sound off)
+NEW: Sentinel 0.3.38  (built program)
+
+== 1. The old program records; recordings are then deleted by hand
+PASS  old program sealed 6 files  6 sealed
+PASS  old program: stopped properly  exit 0
+PASS  old program, before the deletion: the log check passes  exit 0: RECORDING LOG CHECK
+      deleted 4 files of 4 recordings
+PASS  old program, after the deletion: the log check reports the missing files  exit 1: RECORDING LOG CHECK
+
+== 2. The new program on the same folders
+PASS  new program reports them (V-001)  after 63 s
+PASS  new program, before the statement: the log check reports the missing files  exit 1: RECORDING LOG CHECK
+PASS  the list names 4 recordings  4 recordings (2.0 MB) in the recording log are not on this computer any more (times in America/New_York): |   2026-12-16 07:58:04  to  2026-12-16 07:58:40   4 file(s), 2.0 MB | Of these, 0 have a checked copy on an archive drive, 4 have none.
+PASS  the list for the window is the same  4 files
+PASS  the statement is refused without administrator rights  exit 3: This needs Windows administrator rights (right-click, "Run as administrator"). Nothing was changed.
+PASS  a review drive is refused before the statement  exit 2: Error E-006: A recording on this system could not be read for export. Contact technical support and provide diagnostic report.
+
+== 3. The statement, while the recorder is running (written from the source, see above)
+PASS  4 recordings were stated; the source and the built program see the same list
+PASS  the alert ends while the recorder goes on  after 2 s
+PASS  ... and does not come back  alerts ['T-002']
+PASS  recording goes on  23 sealed
+PASS  new program, after the statement: the log check passes  exit 0: RECORDING LOG CHECK
+      Not on this computer: 4 recording file(s) stated to have been removed by hand (the log says by whom this was stated, and why). They may have no copy anywhere.
+PASS  the log check counts them as removed by hand
+PASS  nothing is listed any more  No recording is missing from this computer without a reason in the recording log.
+PASS  a review drive is made again  Export complete and verified. Before unplugging the drive, click the "Safely Remove Hardware" icon near the clock, choose this drive, and wait for the message t
+PASS  the review drive names them
+PASS  the independent verifier finds nothing wrong with the log  exit 0: SENTINEL RECORDING LOG CHECK (independent verifier sentinel_verify.py, version 2) | ================================================================================= | Checked: <path>
+
+== 4. One more recording goes missing afterwards
+PASS  new program: stopped properly  exit 0
+PASS  new program, a later deletion: the log check reports the missing files  exit 1: RECORDING LOG CHECK
+      Not on this computer: 4 recording file(s) stated to have been removed by hand (the log says by whom this was stated, and why). They may have no copy anywhere.
+PASS  new program, with that file put back: the log check passes  exit 0: RECORDING LOG CHECK
+      Not on this computer: 4 recording file(s) stated to have been removed by hand (the log says by whom this was stated, and why). They may have no copy anywhere.
+
+== 5. Going back
+PASS  old program, on the log with the statement: the log check passes  exit 0: RECORDING LOG CHECK
+      Not on this computer: 4 recording file(s) removed by the retention rule after they were archived (recorded in the log); check them on the archive drives.
+PASS  old program records on  26 sealed
+PASS  old program again: stopped properly  exit 0
+PASS  new program, after going back and recording: the log check passes  exit 0: RECORDING LOG CHECK
+      Not on this computer: 4 recording file(s) stated to have been removed by hand (the log says by whom this was stated, and why). They may have no copy anywhere.
+
+REMOVED BY HAND Sentinel 0.3.28  (built program) -> Sentinel 0.3.38  (built program): PASS (27 of 27)

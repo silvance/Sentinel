@@ -34,3 +34,11 @@ with the two built `Sentinel.exe` and test cameras, without pytest:
 
 It ends with `REHEARSAL ...: PASS` or `FAIL`. It does not cover the update step itself, which needs an
 administrator. Results for 0.3.27 and 0.3.28 to 0.3.36: `validation/results/rehearsal-0.3.36/`.
+
+## Recordings deleted by hand (2026-12-16)
+
+`removed_built.py <old program folder> <new program folder> <empty site folder>`: the old program records, sealed
+recordings are deleted from the recording folder, and the new program must report them, list them, go quiet once they
+are accounted for, and still report a later one. The old program must accept the log afterwards. The statement is
+written from this repository's source, because `Sentinel.exe removed-by-hand` needs an administrator. Results:
+`validation/results/rehearsal-0.3.38/`.

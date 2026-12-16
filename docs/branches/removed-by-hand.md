@@ -50,10 +50,13 @@ dialog and the button through to the log.
 1,400 missing recordings (two weeks in 15-minute files) in a synthetic log: listed in 0.1 s, stated in 0.8 s, in
 transactions of 100; the log check then passes.
 
-Not tried: the built program; the laptop and its log.
+With the built 0.3.38 (2026-12-16, `validation/results/rehearsal-0.3.38`): from 0.3.28 and from 0.3.37, 27 of 27 checks
+each. The statement itself was written from the source there, because the command needs an administrator.
+
+Not tried: the statement as an administrator in the built program; the laptop and its log.
 
 Full suite on `47865b9`, 2026-12-15: 2288 passed, 1 failed, 2 skipped, 1 deselected. The failure,
 `test_credentials_never_leak`, is a race in the test's own reading of the log (O-4 in
 `validation/14_PLAN_TO_SUBMISSION.md`). It was reproduced, the test's reader was corrected, and the test then passed 8
-times in a row and once more with the other tests that use that reader. The full suite was not run again after that;
-only the two test files changed.
+times in a row and once more with the other tests that use that reader. The full suite on the
+version (`36955b9`, 2026-12-16): 2289 passed, none failed, 2 skipped, 1 deselected.

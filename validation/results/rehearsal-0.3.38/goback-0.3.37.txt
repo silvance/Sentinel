@@ -1,0 +1,30 @@
+OLD: Sentinel 0.3.37  (built program)
+NEW: Sentinel 0.3.38  (built program)
+
+== 1. The old program records
+PASS  old program: recorded and sealed 3 more files  3 sealed; recorder running
+PASS  old program: stopped properly  exit 0; urrent recording segment is closed and saved first)...
+The recorder has stopped.
+PASS  old program, before the update: the log and every file check as intact (exit 0)  exit 0: RECORDING LOG CHECK
+
+== 2. The new program records on the same folders, sound still off
+PASS  new program accepts the settings  \Temp\claude\c201c39b182c3269\51da71bc-aa8d-4485-9f5f-a857c65adaf5\scratchpad\r338\site-goback-37\spool
+configuration OK
+PASS  new program: recorded and sealed 3 more files  3 sealed; recorder running
+PASS  new program: stopped properly  exit 0; urrent recording segment is closed and saved first)...
+The recorder has stopped.
+PASS  new program: the log and every file check as intact (exit 0)  exit 0: RECORDING LOG CHECK
+      tables in the log now: archive_copies, archive_drive_sessions, archive_indexes, archive_problems, audio_files, clock_observations, drives, events, export_batches, export_items, ledger_chain, ledger_chain_pending, recording_gaps, recording_runs, retention_deletions, schema_meta, segments, sqlite_sequence
+      sound files recorded by the new program: 0
+
+== 3. Back to the old program
+PASS  old program accepts the settings again  \Temp\claude\c201c39b182c3269\51da71bc-aa8d-4485-9f5f-a857c65adaf5\scratchpad\r338\site-goback-37\spool
+configuration OK
+PASS  old program, on the log the new program wrote to: the log and every file check as intact (exit 0)  exit 0: RECORDING LOG CHECK
+PASS  old program again: recorded and sealed 3 more files  3 sealed; recorder running
+PASS  old program again: stopped properly  exit 0; urrent recording segment is closed and saved first)...
+The recorder has stopped.
+PASS  old program, after recording again: the log and every file check as intact (exit 0)  exit 0: RECORDING LOG CHECK
+PASS  new program, on the log after going back (for a later update): the log and every file check as intact (exit 0)  exit 0: RECORDING LOG CHECK
+
+GOING BACK Sentinel 0.3.38  (built program) -> Sentinel 0.3.37  (built program): PASS (13 of 13)

@@ -75,11 +75,12 @@ def sealed() -> int:
     return len(q(f"SELECT 1 FROM segments WHERE {SEALED}")) if db.exists() else 0
 
 
-def alerts() -> list[str]:
+def alerts() -> list[str] | None:
+    """The codes the recorder's status shows; None when the status cannot be read just now."""
     try:
         return [str(a.get("code")) for a in json.loads((site / "status" / "status.json").read_text("utf-8"))["alerts"]]
     except (OSError, ValueError, KeyError):
-        return []
+        return None
 
 
 def wait(pred, seconds: float) -> float | None:  # noqa: ANN001
@@ -129,6 +130,7 @@ def delete(rows: list[sqlite3.Row]) -> int:
         if q("SELECT 1 FROM sqlite_master WHERE name='audio_files'"):
             files += [a["rel_path"] for a in q(f"SELECT rel_path FROM audio_files WHERE segment_id='{r['segment_id']}'")]
         for f in files:
+            (spool / f).chmod(0o600)            # sealed files are read-only; File Explorer deletes them all the same
             (spool / f).unlink()
             n += 1
     return n
@@ -169,7 +171,7 @@ def main() -> int:
 
         print("\n== 2. The new program on the same folders", flush=True)
         p = start(NEW, "new")
-        t = wait(lambda: "V-001" in alerts(), 240)
+        t = wait(lambda: "V-001" in (alerts() or []), 240)
         check("new program reports them (V-001)", t is not None, f"after {t:.0f} s" if t else f"alerts {alerts()}")
         verify(NEW, "new program, before the statement", False)
         r = run(NEW, "removed-by-hand", "--list", "--config", str(cfg_path))
@@ -196,8 +198,10 @@ def main() -> int:
             led.close()
         check("4 recordings were stated; the source and the built program see the same list",
               len(res.segment_ids) == 4 and not res.skipped)
-        t = wait(lambda: alerts() is not None and "V-001" not in alerts(), 240)
+        t = wait(lambda: (a := alerts()) is not None and "V-001" not in a, 240)
         check("the alert ends while the recorder goes on", t is not None, f"after {t:.0f} s" if t else str(alerts()))
+        time.sleep(75)                          # longer than it took to be found the first time
+        check("... and does not come back", (a := alerts()) is not None and "V-001" not in a, f"alerts {a}")
         n = sealed()
         check("recording goes on", wait(lambda: sealed() >= n + 2, 90) is not None, f"{sealed()} sealed")
         text = verify(NEW, "new program, after the statement", True)
